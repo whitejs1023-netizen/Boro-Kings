@@ -111,9 +111,11 @@ body.gmOn #title h1{color:#6ad0ff;text-shadow:4px 4px 0 #ff2a8a,8px 8px 0 #1a0f3
 <div id="panel"></div>
 <div id="story"></div>
 <div id="title">
+ <div class="row" id="acctRow" style="display:none"></div>
  <div class="row" id="gmRow"><button class="ch gm on" data-gm="story"><b>BORO KINGS</b><br><small>STORY · SINGLE PLAYER</small></button><button class="ch gm" data-gm="online"><b>BORO KINGS ONLINE</b><br><small>MULTIPLAYER · ONLINE JOBS</small></button></div>
  <h1 id="gmTitle">BORO KINGS</h1>
  <p class="desc" id="gmDesc">You're 15. You got nothing but a name and a set. Hustle the five boroughs, flip turf, build the empire, and run New York.</p>
+ <div class="row" id="slotRow" style="display:none;align-items:flex-start"></div>
  <div class="row"><span class="lab">Name</span><input id="tName" maxlength="14" value="Lil Boro"></div>
  <div class="row"><span class="lab">Path</span><button class="ch on" data-g="path" data-v="dealer">DEALER</button><button class="ch" data-g="path" data-v="banger">BANGER</button><button class="ch" data-g="path" data-v="civ">CIVILIAN</button></div>
  <p class="desc" id="pathDesc"></p>
@@ -1710,8 +1712,8 @@ function ojDraw(){if(!OJ)return;const j=OJI[OJ.id],t=performance.now()/1000;
 
 /* ---------- TRANSFER between BORO KINGS and BORO KINGS ONLINE ---------- */
 const VK='borokings_vault';
-function vGet(){try{return JSON.parse(localStorage.getItem(VK))||{}}catch(e){return{}}}
-function vSet(v){try{localStorage.setItem(VK,JSON.stringify(v))}catch(e){note('Could not save the transfer.','#ff3344')}}
+function vGet(){if(CL.user)return JSON.parse(JSON.stringify(CL.vault||{}));try{return JSON.parse(localStorage.getItem(VK))||{}}catch(e){return{}}}
+function vSet(v){if(CL.user){CL.vault=v;clPut('vault',JSON.stringify(v));return}try{localStorage.setItem(VK,JSON.stringify(v))}catch(e){note('Could not save the transfer.','#ff3344')}}
 function vBox(v,to){v[to]=v[to]||{cash:0,cars:[],fits:[],acc:{},flags:{}};return v[to]}
 const GMN=m=>m==='online'?'BORO KINGS ONLINE':'BORO KINGS (story)';
 function xferTab(){const other=GM==='online'?'story':'online',v=vGet(),inb=vBox(v,GM),out=vBox(v,other),items=[];
@@ -2105,7 +2107,7 @@ function lsDeath(){if(state==='story')exitStory();const L=P.ls,homes=POIS.filter
  job=L.job?CAR[L.job].rk[L.jr]+' at '+CAR[L.job].n:L.ret?'Retired':'none',deg=L.edu.deg.map(d=>DEGN[d.p]+' ('+d.sch+')').join(', ')||(L.edu.hs?'High school diploma':'No diploma'),kids=P.love.kids;
  enterStory({bg:'park',who:null,title:'Rest in Peace'});
  storyBox(null,`<b class="st">R.I.P. ${esc(P.name)}</b><br>Died of old age at ${P.age}. Generation ${L.gen}.<br><small>Net worth ${money(net)} · Career: ${esc(job)} · Education: ${esc(deg)} · Rep ${P.rep} · Fame ${P.music.fame} · FLIKZ ${P.ig?fmtK(P.ig.fol):0} followers · Arrests ${L.record} · Kids ${kids.length}${L.sp?' · Married to '+esc(L.sp.n):''}</small><br>${kids.length?'Your legacy lives on. Keep playing as one of your kids: they inherit 80% of your money, your homes, cars and businesses.':'No kids to carry on the name.'}`,
-  [...kids.map(k=>({l:`Continue as ${esc(k.n)} (age ${Math.max(18,k.age||0)})`,f:()=>lsHeir(k)})),{l:'Start a brand new life',f:()=>{try{localStorage.removeItem(SK)}catch(e){}location.reload()}}])}
+  [...kids.map(k=>({l:`Continue as ${esc(k.n)} (age ${Math.max(18,k.age||0)})`,f:()=>lsHeir(k)})),{l:'Start a brand new life',f:()=>{try{localStorage.removeItem(SK)}catch(e){}clDelSlot().then(()=>location.reload())}}])}
 function lsHeir(k){const L=P.ls,kids=P.love.kids.filter(x=>x!==k),cash=Math.round((P.cash+P.safe.cash)*.8);
  P.name=k.n.slice(0,14);P.age=Math.max(18,k.age||0);P.cash=cash;P.safe.cash=0;P.rep=Math.round(P.rep/2);P.maxHp=100;P.hp=100;P.gymHp=0;P.heat=0;P.kills=0;
  P.school={on:false,skill:0,gpa:50,days:0,lastC:0,lastP:0};P.job={on:false,rank:0,xp:0,last:0,miss:0};
@@ -2616,7 +2618,7 @@ function phone(tab='MAP'){
  else if(tab==='STORY')storyTab();else if(tab==='LIFE')lifeTab();else if(tab==='MUSIC')musicTab();else if(tab==='LINKS')linksTab();else if(tab==='FLIKZ')flikzTab();else if(tab==='CAREER')careerTab();else if(tab==='HOOPS')hoopsTab();else if(tab==='BODY')bodyTab();else if(tab==='UPDATES')updatesTab();else if(tab==='TO-DO')todoTab();else if(tab==='ONLINE')onlineTab();else if(tab==='TRANSFER')xferTab();else if(tab==='STYLE')styleTab();else if(tab==='FAMILY')familyTab();else if(tab==='GARAGE')garageTab();else if(tab==='HOME')homesTab();
  else if(tab==='SAVE'){menu('PHONE · SAVE',`<p>Game version <b>${gameV()}</b>. Your game saves to this browser. To keep it when a new version drops (or to move it to another device or the downloaded file), <b>download your save file</b> or <b>copy your save code</b>, then on the new version's title screen press <b>LOAD SAVE FILE</b>. Old saves from every version load into newer ones.</p>${saveShow?`<textarea id="svCode" readonly style="width:100%;height:7em;background:#130d22;color:#fff;border:2px solid #2c2748;font:11px monospace">${saveCode()}</textarea>`:''}`,[{l:'Save game',f:()=>{save();note('Saved')}},
 {l:'Download save file',r:'.json',f:()=>{save();saveDownload()}},
-{l:'Copy save code',r:'BK1',f:()=>{save();saveShow=1;phone('SAVE');const t=document.getElementById('svCode');if(t){t.select();try{(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>note('Save code copied. Paste it somewhere safe.','#7dff6a'),()=>{document.execCommand&&document.execCommand('copy');note('Code selected. Copy it (Ctrl+C) and keep it safe.','#7dff6a')})}catch(e){}}}},{l:'Quit to title',r:'switch BORO KINGS ⇄ ONLINE',f:()=>{save();location.reload()}},{l:music?'Music: ON':'Music: OFF',f:()=>{music=!music;phone('SAVE')}},{l:'<b style="color:#7dff6a">Unstuck me</b> · clears effects, frees a frozen screen',r:'FIX',f:()=>{unstuck();save()}},{l:'Graphics: '+(GFX?'HIGH (weather, glow, lighting)':'LOW (faster on old laptops)'),r:GFX?'HIGH':'LOW',f:()=>{setGfx(GFX?0:1);phone('SAVE')}}],'SAVE')}
+{l:'Copy save code',r:'BK1',f:()=>{save();saveShow=1;phone('SAVE');const t=document.getElementById('svCode');if(t){t.select();try{(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>note('Save code copied. Paste it somewhere safe.','#7dff6a'),()=>{document.execCommand&&document.execCommand('copy');note('Code selected. Copy it (Ctrl+C) and keep it safe.','#7dff6a')})}catch(e){}}}},{l:'Quit to title',r:'switch BORO KINGS ⇄ ONLINE',f:()=>{save();note(CL.user?'Saving to your account...':'Saved');clFlush().then(()=>location.reload())}},{l:music?'Music: ON':'Music: OFF',f:()=>{music=!music;phone('SAVE')}},{l:'<b style="color:#7dff6a">Unstuck me</b> · clears effects, frees a frozen screen',r:'FIX',f:()=>{unstuck();save()}},{l:'Graphics: '+(GFX?'HIGH (weather, glow, lighting)':'LOW (faster on old laptops)'),r:GFX?'HIGH':'LOW',f:()=>{setGfx(GFX?0:1);phone('SAVE')}}],'SAVE')}
 }
 let mapV=null,miniOv=null,saveShow=0;
 function mapItems(){const z=k=>()=>{mapV=k(mapV||{cx:P.x/TS,cy:P.y/TS,z:.5});phone('MAP')};return[
@@ -2918,7 +2920,7 @@ function hud(){lsHud();const h=HOODS[curHood];
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
 function saveObj(){return {P,h:HOODS.map(h=>[h.owner,h.cap]),street,plugPx,log,gv:gameV(),at:Date.now()}}
-function save(){try{localStorage.setItem(SK,JSON.stringify(saveObj()))}catch(e){}}
+function save(){if(CL.user&&CL.slot){cloudSave();return}try{localStorage.setItem(SK,JSON.stringify(saveObj()))}catch(e){}}
 function saveCode(){return 'BK1:'+btoa(unescape(encodeURIComponent(JSON.stringify(saveObj()))))}
 function readSave(t){t=(t||'').trim();if(/^BK1:/.test(t))t=decodeURIComponent(escape(atob(t.slice(4).replace(/\s/g,''))));const o=JSON.parse(t);if(!o||!o.P||typeof o.P!=='object'||!Array.isArray(o.h))throw new Error('bad');return o}
 let dlNS=null;try{if(window.claude&&claude.use)claude.use('downloads').then(n=>{dlNS=n},()=>{})}catch(e){}
@@ -2927,7 +2929,75 @@ function saveDownload(){const fn='BoroKings-save-'+String(P.name||'player').repl
  if(window.claude){note('Download not available here. Use Copy save code instead.','#ffcc33');return}
  try{const b=new Blob([js],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);note('Save file downloading. Keep it for the next version.','#7dff6a')}catch(e){note('Download blocked here. Use Copy save code instead.','#ffcc33')}}
 let impSave=null;
-function load(){try{const s=impSave||JSON.parse(localStorage.getItem(SK));impSave=null;if(!s||!s.P)return false;P=s.P;if(!P.wv){P.x+=720*TS;P.y+=168*TS;P.wv=2;HOODS.forEach(h=>{if(h.nj){const r=Math.random();h.owner=r<.4?'crips':r<.8?'bloods':'none'}})}s.h.forEach(([o,c],i)=>{if(HOODS[i]){HOODS[i].owner=o;HOODS[i].cap=c}});HOODS.forEach(h=>{if(h.safe){h.owner='none';h.cap=0}});if(P.wv===3){P.x*=2;P.y*=2;P.car=null;P.wv=4}if(P.wv===2){P.x=(P.x*2-40*TS)*2;P.y=(P.y*2-200*TS)*2;P.car=null;P.wv=4;const k=tidx(P.x,P.y);if(!walk(tile[k])){const h=HOODS.find(h=>h.i===hoodOf[k])||HOODS[6];P.x=h.trap.x;P.y=h.trap.y}}street=s.street;plugPx=s.plugPx;if(!street||street.length<BN.length||!plugPx||plugPx.length<BN.length)rollPrices();log=s.log||[];return true}catch(e){return false}}
+function load(){try{const s=impSave||(CL.user?CL.data:JSON.parse(localStorage.getItem(SK)));impSave=null;if(!s||!s.P)return false;P=s.P;if(!P.wv){P.x+=720*TS;P.y+=168*TS;P.wv=2;HOODS.forEach(h=>{if(h.nj){const r=Math.random();h.owner=r<.4?'crips':r<.8?'bloods':'none'}})}s.h.forEach(([o,c],i)=>{if(HOODS[i]){HOODS[i].owner=o;HOODS[i].cap=c}});HOODS.forEach(h=>{if(h.safe){h.owner='none';h.cap=0}});if(P.wv===3){P.x*=2;P.y*=2;P.car=null;P.wv=4}if(P.wv===2){P.x=(P.x*2-40*TS)*2;P.y=(P.y*2-200*TS)*2;P.car=null;P.wv=4;const k=tidx(P.x,P.y);if(!walk(tile[k])){const h=HOODS.find(h=>h.i===hoodOf[k])||HOODS[6];P.x=h.trap.x;P.y=h.trap.y}}street=s.street;plugPx=s.plugPx;if(!street||street.length<BN.length||!plugPx||plugPx.length<BN.length)rollPrices();log=s.log||[];return true}catch(e){return false}}
+
+/* ---------- ACCOUNTS + CLOUD SAVES (4 story slots + 1 online slot, kept on the server) ---------- */
+const CL={api:null,tok:null,user:null,slot:null,slots:{},data:null,vault:{},busy:0,pend:null,fly:null,retry:null,warned:0,sure:null};
+(()=>{const w=mpServer();if(w&&/^wss?:\/\//.test(w))CL.api=w.replace(/^ws/,'http').replace(/\/ws\/?$/,'')})();
+try{CL.tok=localStorage.getItem('bk_tok');CL.user=CL.tok?localStorage.getItem('bk_user'):null}catch(e){}
+const SLOTN={s1:'SLOT 1',s2:'SLOT 2',s3:'SLOT 3',s4:'SLOT 4',online:'ONLINE SAVE'};
+async function clReq(method,path,body,keep){if(!CL.api)throw new Error('offline');const h={'Content-Type':'application/json'};if(CL.tok)h.Authorization='Bearer '+CL.tok;
+ const r=await fetch(CL.api+path,{method,headers:h,body:body?JSON.stringify(body):undefined,keepalive:!!keep});let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401&&CL.tok&&!/login|signup/.test(path)){clForget();clTitle();throw new Error('Logged out. Please log in again.')}
+ if(!r.ok)throw new Error(j.error||('Server error '+r.status));return j}
+function clForget(){CL.tok=null;CL.user=null;CL.slot=null;CL.slots={};CL.data=null;CL.vault={};try{localStorage.removeItem('bk_tok');localStorage.removeItem('bk_user')}catch(e){}}
+function clMeta(o){const p=o.P||{};return{n:String(p.name||'').slice(0,14),d:p.day|0,c:Math.round(p.cash||0),a:p.age|0,path:p.path||'',gv:o.gv||gameV(),at:o.at||Date.now()}}
+function clAgo(t){const s=(Date.now()-t)/1e3;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' hr ago':Math.round(s/86400)+' days ago'}
+function clMsg(t,c){const m=$('#slotMsg');if(m){m.textContent=t||'';m.style.color=c||'var(--dim)'}}
+/* ----- saving to the cloud (save() calls this while logged in) ----- */
+function cloudSave(){const o=saveObj(),js=JSON.stringify(o);CL.pend={slot:CL.slot,js,meta:clMeta(o)};CL.data=null;
+ try{localStorage.setItem('bk_pend',JSON.stringify({u:CL.user,...CL.pend}))}catch(e){}
+ clearTimeout(CL.retry);CL.retry=setTimeout(clPush,1500)}
+function clPush(){if(!CL.pend||CL.fly)return CL.fly||Promise.resolve();const p=CL.pend;CL.pend=null;
+ CL.fly=clReq('PUT','/api/save/'+p.slot,{data:p.js,meta:p.meta}).then(r=>{CL.slots[p.slot]={meta:p.meta,updated:r.updated};CL.warned=0;
+   try{const q=JSON.parse(localStorage.getItem('bk_pend')||'null');if(q&&q.slot===p.slot&&q.meta&&q.meta.at===p.meta.at)localStorage.removeItem('bk_pend')}catch(e){}},
+  e=>{if(!CL.pend)CL.pend=p;if(!CL.warned&&state!=='title'){CL.warned=1;note('Cloud save failed ('+e.message+'). Will keep trying.','#ffcc33')}clearTimeout(CL.retry);CL.retry=setTimeout(clPush,15000)})
+  .finally(()=>{CL.fly=null;if(CL.pend){clearTimeout(CL.retry);CL.retry=setTimeout(clPush,1500)}});return CL.fly}
+async function clFlush(){if(!CL.user)return;const t0=Date.now();while((CL.pend||CL.fly)&&Date.now()-t0<10000){clearTimeout(CL.retry);try{await clPush()}catch(e){}if(CL.pend)await new Promise(r=>setTimeout(r,700))}}
+function clPut(slot,js){if(!CL.user)return;clReq('PUT','/api/save/'+slot,{data:js,meta:{at:Date.now()}}).catch(()=>{if(state!=='title')note('Cloud transfer save failed. Try again.','#ff3344')})}
+async function clDelSlot(slot){slot=slot||CL.slot;if(!CL.user||!slot)return;if(CL.pend&&CL.pend.slot===slot)CL.pend=null;clearTimeout(CL.retry);if(CL.fly){try{await CL.fly}catch(e){}}if(CL.pend&&CL.pend.slot===slot)CL.pend=null;try{const q=JSON.parse(localStorage.getItem('bk_pend')||'null');if(q&&q.slot===slot)localStorage.removeItem('bk_pend')}catch(e){}try{await clReq('DELETE','/api/save/'+slot)}catch(e){}delete CL.slots[slot];if(slot===CL.slot)CL.data=null}
+addEventListener('pagehide',()=>{if(CL.pend&&CL.pend.js.length<60000){try{clReq('PUT','/api/save/'+CL.pend.slot,{data:CL.pend.js,meta:CL.pend.meta},1).catch(()=>{})}catch(e){}}});
+addEventListener('beforeunload',e=>{if(CL.user&&(CL.pend||CL.fly)&&state!=='title'){clPush();e.preventDefault();e.returnValue=''}});
+/* ----- title screen: account row + slot picker ----- */
+function clTitle(){const a=$('#acctRow'),r=$('#slotRow');if(!a)return;
+ if(!CL.api){a.style.display='none';r.style.display='none';return}a.style.display='';
+ if(!CL.user){a.innerHTML=`<span class="lab">Account</span><span style="color:var(--dim)">Guest: saves stay on this device only.</span><button class="ch go" id="acLog">LOG IN / SIGN UP</button>`;
+  r.style.display='none';$('#acLog').onclick=()=>clBox();setGMcont();return}
+ a.innerHTML=`<span class="lab">Account</span><span>Logged in as <b style="color:var(--gold)">${esc(CL.user)}</b> · cloud saves on</span><button class="ch" id="acOut">LOG OUT</button>`;
+ $('#acOut').onclick=async()=>{await clFlush();try{await clReq('POST','/api/logout')}catch(e){}clForget();clTitle()};
+ r.style.display='';clSlots()}
+function clSlots(){const r=$('#slotRow');if(!r||!CL.user)return;const ids=GM==='online'?['online']:['s1','s2','s3','s4'];if(!ids.includes(CL.slot))CL.slot=clBest(ids);
+ const legacy=(()=>{try{return localStorage.getItem(SKS[GM])}catch(e){return null}})();
+ r.innerHTML=`<span class="lab">Save</span><span style="display:flex;flex-wrap:wrap;gap:.5em">${ids.map(id=>{const s=CL.slots[id],m=s&&s.meta||{};
+  return `<button class="ch${id===CL.slot?' on':''}" data-slot="${id}" style="text-align:left;min-width:11em">${SLOTN[id]}<br><small style="color:var(--dim)">${s?esc(m.n||'?')+' · Day '+(m.d||0)+' · '+money(m.c||0)+'<br>'+clAgo(s.updated):'empty'}</small></button>`}).join('')}</span>
+  <div style="width:100%;display:flex;flex-wrap:wrap;gap:.5em;align-items:center"><span class="lab"></span><button class="ch go" id="slPlay" style="display:none">▶ PLAY ${SLOTN[CL.slot]}</button>${CL.slots[CL.slot]?`<button class="ch" id="slDel">DELETE ${SLOTN[CL.slot]}</button>`:legacy?`<button class="ch" id="slImp">PUT THIS DEVICE'S SAVE IN ${SLOTN[CL.slot]}</button>`:''}<span id="slotMsg" style="color:var(--dim)"></span></div>`;
+ r.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{tone(660,.05);CL.slot=b.dataset.slot;try{localStorage.setItem('bk_slot_'+GM,CL.slot)}catch(e){}CL.sure=null;clSlots()});
+ $('#slPlay').onclick=()=>$('#contBtn').onclick();const d=$('#slDel');if(d)d.onclick=async()=>{if(CL.sure!=='del'){CL.sure='del';clMsg('Press DELETE again to erase '+SLOTN[CL.slot]+' for good.','#ff6a7a');return}CL.sure=null;await clDelSlot();clSlots();clMsg('Deleted.','#7dff6a')};
+ const im=$('#slImp');if(im)im.onclick=async()=>{try{const o=readSave(legacy);if(!o.P.savedIn)o.P.savedIn=o.gv||'an older version';clMsg('Uploading...');
+   await clReq('PUT','/api/save/'+CL.slot,{data:JSON.stringify(o),meta:clMeta(o)});CL.slots[CL.slot]={meta:clMeta(o),updated:Date.now()};clSlots();clMsg('Done. This save is in your account now.','#7dff6a')}catch(e){clMsg(e.message==='bad'?"That device save is broken.":e.message,'#ff6a7a')}};
+ clLoadSlot()}
+function clBest(ids){try{const l=localStorage.getItem('bk_slot_'+GM);if(ids.includes(l)&&CL.slots[l])return l}catch(e){}let b=null;for(const id of ids){const s=CL.slots[id];if(s&&(!b||s.updated>CL.slots[b].updated))b=id}return b||ids[0]}
+async function clLoadSlot(){const slot=CL.slot,c=$('#contBtn');CL.data=null;if(!CL.slots[slot]){setGMcont();return}c.style.display='';c.disabled=true;c.textContent='LOADING...';
+ try{const j=await clReq('GET','/api/save/'+slot);if(slot!==CL.slot)return;CL.data=j.data?JSON.parse(j.data):null}catch(e){if(slot===CL.slot)clMsg("Couldn't load: "+e.message,'#ff6a7a')}
+ if(slot===CL.slot)setGMcont()}
+function setGMcont(){const c=$('#contBtn');c.disabled=false;c.textContent='CONTINUE';if(CL.user){c.style.display=CL.data?'':'none';const pl=$('#slPlay');if(pl)pl.style.display=CL.data?'':'none';$('#startBtn').textContent=(GM==='online'?'NEW ONLINE CHARACTER':'NEW GAME IN '+SLOTN[CL.slot]);return}
+ let has=false;try{has=!!localStorage.getItem(SK)}catch(e){}c.style.display=has?'':'none';$('#startBtn').textContent=GM==='online'?'GO ONLINE':'START HUSTLE'}
+async function clRefresh(){if(!CL.user)return clTitle();try{const j=await clReq('GET','/api/saves');CL.slots=j.slots||{};CL.slot=null;const v=CL.slots.vault;delete CL.slots.vault;
+  CL.vault={};if(v){try{CL.vault=JSON.parse((await clReq('GET','/api/save/vault')).data)||{}}catch(e){}}
+  try{const q=JSON.parse(localStorage.getItem('bk_pend')||'null');if(q&&q.u===CL.user&&q.js){const s=CL.slots[q.slot];if(!s||!s.meta||(q.meta.at||0)>(s.meta.at||0)){await clReq('PUT','/api/save/'+q.slot,{data:q.js,meta:q.meta});CL.slots[q.slot]={meta:q.meta,updated:Date.now()}}localStorage.removeItem('bk_pend')}}catch(e){}
+ }catch(e){}clTitle()}
+function clBox(){let b=$('#acctBox');if(!b){b=document.createElement('div');b.id='acctBox';b.style.cssText='position:fixed;inset:0;z-index:60;overflow:auto;font-size:max(14px,1.6cqw);background:#0a0612f2;padding:3cqw';$('#title').appendChild(b)}
+ b.style.display='block';b.innerHTML=`<h2 style="color:var(--gold);margin:0 0 .4em">BORO KINGS ACCOUNT</h2><p>Log in on any computer and your games are there, even after new updates. You get 4 story save slots and 1 online save.</p>
+ <div class="row"><span class="lab" style="width:7.5em;color:var(--dim)">Username</span><input id="acU" maxlength="16" autocomplete="username" placeholder="3-16 letters/numbers"></div>
+ <div class="row"><span class="lab" style="width:7.5em;color:var(--dim)">Password</span><input id="acP" type="password" maxlength="128" autocomplete="current-password" placeholder="6+ characters"></div>
+ <p id="acM" style="color:var(--dim)">New here? Pick a username and password, then press SIGN UP. Write your password down: there is no email reset yet.</p>
+ <div class="row"><button class="ch go" id="acIn">LOG IN</button><button class="ch go" id="acUp">SIGN UP</button><button class="ch" id="acX">CANCEL</button></div>`;
+ const go=async kind=>{const u=$('#acU').value.trim(),p=$('#acP').value,m=$('#acM');if(!u||!p){m.style.color='#ff6a7a';m.textContent='Type a username and password.';return}
+  m.style.color='var(--dim)';m.textContent=kind==='signup'?'Making your account...':'Logging in...';
+  try{const j=await clReq('POST','/api/'+kind,{user:u,pass:p});CL.tok=j.token;CL.user=j.user;try{localStorage.setItem('bk_tok',j.token);localStorage.setItem('bk_user',j.user)}catch(e){}
+   b.style.display='none';tone(988,.15);await clRefresh();clMsg(kind==='signup'?'Account made! Pick a slot and start, or bring in this device\'s save.':'Welcome back, '+CL.user+'.','#7dff6a')}catch(e){m.style.color='#ff6a7a';m.textContent=e.message==='Failed to fetch'?"Can't reach the server. Check your internet.":e.message}};
+ $('#acIn').onclick=()=>go('login');$('#acUp').onclick=()=>go('signup');$('#acX').onclick=()=>{b.style.display='none'};
+ $('#acP').onkeydown=e=>{if(e.key==='Enter')go('login')};setTimeout(()=>$('#acU').focus(),50)}
 
 /* ---------- START ---------- */
 const sel={path:'dealer',set:'crips',b:3,age:'15'};
@@ -2938,9 +3008,10 @@ $('#title').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if
 const GMD={story:$('#gmDesc').textContent,online:"BORO KINGS ONLINE. A separate game with its own character and save. Everyone online shares one New York and New Jersey: run Online Jobs (deliveries, street races, chain hunts, crew-ups, dance battles, bank jobs), rank up for exclusive gear, and TRANSFER cash, cars and drip to and from your story game. Online characters are 18+."};
 function setGM(m){GM=m;SK=SKS[m];document.body.classList.toggle('gmOn',m==='online');$('#gmTitle').textContent=m==='online'?'BORO KINGS ONLINE':'BORO KINGS';$('#gmDesc').textContent=GMD[m];
  document.querySelectorAll('.ch.gm').forEach(b=>b.classList.toggle('on',b.dataset.gm===m));$('#ageRow').style.display=m==='online'?'none':'';$('#startBtn').textContent=m==='online'?'GO ONLINE':'START HUSTLE';
- let has=false;try{has=!!localStorage.getItem(SK)}catch(e){}$('#contBtn').style.display=has?'':'none';try{localStorage.setItem('bk_gm',m)}catch(e){}}
+ setGMcont();if(CL.user)clSlots();try{localStorage.setItem('bk_gm',m)}catch(e){}}
 document.querySelectorAll('.ch.gm').forEach(b=>b.onclick=()=>{tone(660,.05);setGM(b.dataset.gm)});
 try{setGM(localStorage.getItem('bk_gm')==='online'?'online':'story')}catch(e){setGM('story')}
+clRefresh();
 function begin(){ac();if(GM==='online'){P.gm='online';ojInit();mwStart();if(!MP.room)mpInit()}else P.gm='story';$('#title').style.display='none';$('#hud').style.display='block';state='play';curHood=-1;cam.x=clamp(P.x-VW/2,0,MW*TS-VW);cam.y=clamp(P.y-VH/2,0,MH*TS-VH)}
 $('#startBtn').onclick=()=>{
  HOODS.forEach(h=>{const r=Math.random();h.owner=h.safe?'none':r<.4?'crips':r<.8?'bloods':'none';h.cap=0});
@@ -2953,6 +3024,9 @@ $('#startBtn').onclick=()=>{
  setTimeout(()=>note(civ?'Gold ★ stars are things to do. Walk up and press E. Press N for the big map.':banger?'Take rival hoods: clear them out and hold the block.':'Buyers with a green $ want product. Walk up and press E.'),1800);
  setTimeout(()=>note('Press P for your phone: map, Ryde, prices.'),3600);setTimeout(()=>note("Press G to find Mom's apartment. Run home to lose the cops.",'#7dff6a'),5400)};
 $('#contBtn').onclick=()=>{if(load()){P.edibles=P.edibles||[];fitInit();lifeInit();P.garage=P.garage||[];P.car=null;homeInit();bodyFix();P.flags=P.flags||{};P.acct=P.acct||0;P.beats=P.beats||[];actInit();fixP();if(!P.wx)wxRoll();phApply();const gv0=P.savedIn;P.savedIn=gameV();begin();note('Welcome back, '+P.name+(gv0&&gv0!==gameV()?` · save from ${gv0} upgraded to ${gameV()}`:''));save()}};
+{const st0=$('#startBtn').onclick,ct0=$('#contBtn').onclick;
+ $('#startBtn').onclick=()=>{if(CL.user){if(!CL.slot)return;if(CL.slots[CL.slot]&&CL.sure!=='new'){CL.sure='new';clMsg(SLOTN[CL.slot]+' already has a game. Press NEW GAME again to start over there, or pick an empty slot.','#ff6a7a');return}CL.sure=null}st0();if(CL.user)save()};
+ $('#contBtn').onclick=()=>{if(CL.user&&!CL.data&&!impSave)return;ct0()}}
 $('#impBtn').onclick=()=>{$('#impBox').style.display='block';$('#impMsg').textContent=''};
 $('#impX').onclick=()=>{$('#impBox').style.display='none'};
 $('#impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#impTxt').value=r.result;$('#impMsg').style.color='#7dff6a';$('#impMsg').textContent='File ready: '+f.name+'. Press LOAD GAME.'};r.readAsText(f)};

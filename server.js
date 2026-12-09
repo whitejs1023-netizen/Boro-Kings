@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
+const { createAccounts } = require('./accounts');
 
 const PORT = process.env.PORT || 3000;
 // index.html can sit next to server.js (easiest) or in a public/ folder
@@ -37,8 +38,10 @@ function cleanChat(text) {
 }
 
 // ---------- static files ----------
-const server = http.createServer((req, res) => {
+const accounts = createAccounts();
+const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
+  if (url.startsWith('/api/')) { await accounts.handle(req, res); return; }
   if (url === '/' || url === '/index.html') {
     fs.readFile(GAME, (err, data) => {
       if (err) { res.writeHead(500); return res.end('Game file missing: upload index.html next to server.js'); }
@@ -47,7 +50,7 @@ const server = http.createServer((req, res) => {
     });
   } else if (url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, players: clients.size, turf: Object.keys(world.turf).length }));
+    res.end(JSON.stringify({ ok: true, players: clients.size, turf: Object.keys(world.turf).length, accounts: accounts.kind }));
   } else { res.writeHead(404); res.end('Not found'); }
 });
 
