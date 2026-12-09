@@ -67,6 +67,18 @@ body{background:radial-gradient(ellipse at 50% -10%,#2a1640 0,#0a0a10 60%) fixed
 .tabs{display:flex;flex-wrap:wrap;gap:.3em;padding:.5em .8em 0}
 .tabs button{font:max(7px,.95cqw) "Press Start 2P",monospace;background:#17142a;color:var(--ink);border:1px solid #2c2748;padding:.7em .6em;cursor:pointer}
 .tabs button.on{background:var(--neon);color:#000}
+.win.phone.mob{width:min(94%,470px);height:94%;border-radius:28px;border-width:6px;box-shadow:0 0 0 2px #000,6px 6px 0 #000}
+.win.pc{width:min(97%,1100px);height:94%;border-radius:6px;border:10px solid #2a2a33;border-bottom-width:22px;background:#0b0f14;box-shadow:0 0 0 2px #000,0 0 40px #4ad0ff33}
+.win.pc .wt{background:linear-gradient(#2d3a66,#1d1830)}
+.phbar{display:flex;align-items:center;gap:.6em;padding:.45em .8em;background:#06080c;font:max(7px,.9cqw) "Press Start 2P",monospace;color:#cfd3e0}
+.phbar button{font:inherit;background:#1b2130;color:#fff;border:1px solid #344;padding:.6em .7em;cursor:pointer;border-radius:8px}
+.phbar .sp{flex:1;text-align:center;color:var(--gold)}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:1em .5em;padding:.8em .2em}
+.app{display:flex;flex-direction:column;align-items:center;gap:.35em;background:none;border:0;color:var(--ink);cursor:pointer;font:max(6px,.8cqw) "Press Start 2P",monospace;padding:.2em}
+.app .ic{width:3.1em;height:3.1em;border-radius:22%;display:grid;place-items:center;font-size:max(20px,2.6cqw);line-height:1;box-shadow:inset 0 -3px 0 #0005,0 2px 0 #000;font-family:system-ui,'Noto Color Emoji',sans-serif}
+.app:hover .ic,.app:focus .ic{outline:2px solid #fff}
+.phhome{display:flex;justify-content:center;padding:.4em 0 .6em;background:#06080c}
+.phhome button{width:38%;height:.7em;border-radius:1em;background:#cfd3e0;border:0;cursor:pointer}
 .bul{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;font:max(7px,.9cqw) "Press Start 2P",monospace;color:#fff;margin-right:.15em;vertical-align:middle}
 table.pr{border-collapse:collapse;width:100%}table.pr td,table.pr th{padding:.15em .35em;border-bottom:1px solid #2c2748;text-align:right;white-space:nowrap}table.pr th:first-child,table.pr td:first-child{text-align:left}
 #mapC{height:min(36cqw,560px);width:auto;max-width:100%;margin:0 auto;image-rendering:pixelated;cursor:crosshair;border:1px solid #333;display:block}
@@ -469,9 +481,10 @@ setInterval(()=>{if(state!=='play'||!music||muted||!AC)return;const s=step++%16;
 function note(msg,c='#ffd23f'){const d=document.createElement('div');d.textContent=msg;d.style.borderColor=c;$('#feed').prepend(d);setTimeout(()=>d.remove(),5200);while($('#feed').children.length>5)$('#feed').lastChild.remove();log.unshift('D'+P.day+' '+fmtT()+' · '+msg);log.length=Math.min(log.length,60)}
 let menuItems=[],menuBack=null;
 function menu(title,html,items,phone){menuItems=items||[];state='menu';const p=$('#panel');p.style.display='grid';
- p.innerHTML=`<div class="win${phone?' phone':''}"><div class="wt"><span>${esc(title)}</span><button data-x>X</button></div>${phone?phoneTabs(phone):''}<div class="wb">${html||''}${menuItems.map((it,i)=>`<button class="it" data-i="${i}" ${it.dis?'disabled':''}><span>${it.l}</span><span>${it.r||''}</span></button>`).join('')}</div></div>`;
+ if(phone&&PCM)title=title.replace(/^PHONE( · )?/,'COMPUTER · ');else if(phone)title=title.replace(/^PHONE · /,'');
+ p.innerHTML=`<div class="win${phone?(PCM?' pc':' phone mob'):''}"><div class="wt"><span>${phone==='APPS'?title:esc(title)}</span><button data-x>X</button></div>${phone?phoneTabs(phone):''}<div class="wb">${html||''}${menuItems.map((it,i)=>`<button class="it" data-i="${i}" ${it.dis?'disabled':''}><span>${it.l}</span><span>${it.r||''}</span></button>`).join('')}</div>${phone&&!PCM?'<div class="phhome"><button data-tab="APPS" title="Home"></button></div>':''}</div>`;
  const f=p.querySelector('.it:not(:disabled)');if(f)f.focus({preventScroll:true})}
-function closeMenu(){$('#panel').style.display='none';$('#panel').innerHTML='';if(state==='menu')state='play';mouse.down=false}
+function closeMenu(){PCM=false;$('#panel').style.display='none';$('#panel').innerHTML='';if(state==='menu')state='play';mouse.down=false}
 $('#panel').addEventListener('click',e=>{if(e.target.closest('[data-x]'))return closeMenu();const t=e.target.closest('[data-tab]');if(t)return phone(t.dataset.tab);const b=e.target.closest('.it');if(b&&!b.disabled){tone(660,.05);menuItems[+b.dataset.i].f()}});
 const fmtT=()=>{const m=Math.floor(P.time),h=Math.floor(m/60);return`${String(h).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
 const money=n=>'$'+Math.round(n).toLocaleString();
@@ -973,7 +986,8 @@ const UPDATES=[
 ['v27','1796834318-58fd','ONLINE MULTIPLAYER. Everyone playing the Boro Kings link is in the same world: see other players walk, drive their whips and dance live, with name tags and their set color. Press T to chat (speech bubbles over your head). New ONLINE phone tab lists who is on, where they are, and GPS to them. Blue dots on the radar.'],
 ['v27.1','1796835069-9ef9','Play outside Claude: Boro Kings can run on its own website with its own multiplayer server. Chat now blocks slurs.'],
 ['v28','1796837296-85da','Two games in one: BORO KINGS (single-player story) and BORO KINGS ONLINE (multiplayer), each with its own save. Online has 10 Online Jobs (Corner Drop, Pizza Rush, Long Haul, Street Sprint, Borough Race, Tag the Block, Chain Hunt, Crew Up, Dance Battle, Bank Job), Online Rank with rewards, and a daily double. New TRANSFER tab moves cash and cars and copies clothes and unlocks between the two games.'],
-['v29','this update','ONLINE is one shared world per server. Everyone sees the same clock, day, weather and street prices. Turf is shared: when the Bloods take a hood, it turns red for every player, and the server remembers it. Players near each other see the same pedestrians, traffic, parked cars and police, and the cops chasing another player. Shoot or jack them and it happens for everyone.']];
+['v29','1796857000-a7c1','ONLINE is one shared world per server. Everyone sees the same clock, day, weather and street prices. Turf is shared: when the Bloods take a hood, it turns red for every player, and the server remembers it. Players near each other see the same pedestrians, traffic, parked cars and police, and the cops chasing another player. Shoot or jack them and it happens for everyone.'],
+['v30','this update','ACCOUNTS + CLOUD SAVES: sign up on the title screen and your games live on the server, so updates never wipe them. 4 story slots and 1 online slot, on any computer. Already have a save on this device? Log in and put it in a slot. NEW PHONE: press P for a real phone home screen, tap an app to open it. Buy a Computer for your crib (or a laptop for your room at Mom\'s) to get the full menu with every tab on one big screen.']];
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -2444,7 +2458,7 @@ function garageTab(){const items=P.garage.map(gC=>{const M=CM[gC.m];return{l:`<s
 
 /* ---------- HOMES: your crib, safehouse, stash, upgrades ---------- */
 const HKIND={mom:{n:"Mom's Apartment",wall:'#8a7a5a',floor:'#6a4a3a'},apt:{n:'Apartment',wall:'#5a6a7a',floor:'#7a5a3a'},brown:{n:'Brownstone',wall:'#7a4a3a',floor:'#8a6a4a'},house:{n:'House',wall:'#c8b89a',floor:'#9a7a52'},mansion:{n:'Mansion',wall:'#e8e0d0',floor:'#d8d0c0'},pent:{n:'Penthouse',wall:'#20202a',floor:'#3a3a44'}};
-const HUP={bed:['King bed','Sleep heals everything and gives +25 armor',2000],tv:['Big TV + console','Play games to chill and heal',1500],safe:['Floor safe','Store cash. Cash at home is safe when you die or get booked',2500],grow:['Grow tent','Grows 4 weed a day into your stash',4000],booth:['Home studio','Record songs at home for free',8000],gym:['Home gym','Work out once a day: +2 max HP (up to +50)',5000],cams:['Security cameras','Stops home invasions when your fame or beef is high',3000],crib:['Nursery','Cuts kid costs in half',1500]};
+const HUP={bed:['King bed','Sleep heals everything and gives +25 armor',2000],tv:['Big TV + console','Play games to chill and heal',1500],safe:['Floor safe','Store cash. Cash at home is safe when you die or get booked',2500],grow:['Grow tent','Grows 4 weed a day into your stash',4000],booth:['Home studio','Record songs at home for free',8000],gym:['Home gym','Work out once a day: +2 max HP (up to +50)',5000],cams:['Security cameras','Stops home invasions when your fame or beef is high',3000],crib:['Nursery','Cuts kid costs in half',1500],pc:['Computer','Use every phone app on one big screen: the full menu',1200]};
 const bestHome=()=>{let b=null,bp=-1;for(const p of POIS)if(p.type==='home'&&ownsHome(p)&&!homeHidden(p)&&(p.price||0)>bp){bp=p.price||0;b=p}return b};
 const homeHidden=p=>p.type==='home'&&p.hk==='mom'&&P&&p.b!==P.home;
 const ownsHome=p=>p.hk==='mom'?p.b===P.home:!!(P.houses&&P.houses[p.hid]);
@@ -2467,6 +2481,7 @@ function homeMain(msg){const p=S.home,K=HKIND[p.hk],mom=p.hk==='mom',b=[];
  if(hUp(p,'booth'))b.push({l:'Record a song (free)',f:()=>{runGame('rap',{n:8},(sc,h,G)=>{const r=rapSong(sc,h,G);homeMain('Recorded in your own booth: '+r.txt.replace(/<[^>]+>/g,''))})}});b.push({l:'Practice in the booth (+skill, free)',f:()=>runGame('rap',{n:10,bpm:80+Math.round(rapSk()/5)},(sc,h,G)=>homeMain(`Practice: ${h}/10 on beat, best combo ${G.best}. Skill now ${Math.round(rapSk())}/100.`))});
  if(hUp(p,'gym'))b.push({l:'Work out',dis:P.gymDay===P.day,f:()=>{P.gymDay=P.day;advance(60);if(P.gymHp<50){P.gymHp+=2;P.maxHp+=2;P.hp=Math.min(P.maxHp,P.hp+10)}homeMain(P.gymHp<50?`Good pump. Max HP ${P.maxHp}.`:'You\'re already maxed out. Still felt good.')}});
  if(p.garage&&P.garage&&P.garage.length)b.push({l:'Take a car from the garage',f:()=>{const btn=P.garage.map(gC=>({l:CM[gC.m].n,f:()=>{deliverAt(gC.m,gC.id,p.x,p.y);exitStory();note(`Your ${CM[gC.m].n} is out front.`,'#ffd23f')}}));btn.push({l:'Back',f:()=>homeMain()});storyBox(null,'<b class="st">GARAGE</b><br>Which one?',btn)}});
+ if(mom?P.momPC:hUp(p,'pc'))b.push({l:'💻 Use the computer (full menu)',f:()=>{exitStory();PCM=true;phone('MAP')}});else if(mom)b.push({l:'Buy a laptop for your room ($900)',f:()=>{if(P.cash<900)return homeMain('You need $900 for the laptop.');P.cash-=900;P.momPC=1;tone(990,.08);homeMain('New laptop set up in your room. Use it for the full menu.')}});
  if(!mom)b.push({l:'Upgrade the crib',f:upMenu});
  b.push({l:'Leave',f:exitStory});
  const ups=mom?'':Object.keys(HUP).filter(k=>hUp(p,k)).map(k=>HUP[k][0]).join(', ');
@@ -2575,7 +2590,13 @@ function flikzTab(){flInit();const ig=P.ig;
  menu('PHONE · FLIKZ',head+tabs+grid+`<p>Posts today: ${ig.n}/3. Different spots and flexes get more likes (your whip, boat, crib, drip, stacks). Night posts do better. ${ig.fol<5000?'Brand deals start paying daily at 5k followers.':'Brand deals pay you daily while you keep posting.'} ${ig.ver?'':'Blue check at 10k.'}</p>`,items,'FLIKZ')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fl]');if(!b)return;e.stopPropagation();flView=b.dataset.fl;flikzTab()},true);
 const TABS=['MAP','STORY','LIFE','BODY','CAREER','HOOPS','FAMILY','MUSIC','FLIKZ','LINKS','HOME','GARAGE','RYDE','CLOSET','PRICES','EMPIRE','STATS','TEXTS','ONLINE','TRANSFER','TO-DO','STYLE','UPDATES','SAVE'];
-const phoneTabs=cur=>`<div class="tabs">${TABS.map(t=>`<button data-tab="${t}" class="${t===cur?'on':''}">${GM==='online'&&t==='STORY'?'JOBS':t}</button>`).join('')}</div>`;
+const APPI={MAP:['🗺️','#2f8f5b'],STORY:['📖','#b0402a'],LIFE:['❤️','#c2335d'],BODY:['💪','#b8743a'],CAREER:['💼','#5a4a8a'],HOOPS:['🏀','#d0662a'],FAMILY:['👪','#3a7ab8'],MUSIC:['🎤','#8a3ab8'],FLIKZ:['📸','#d64f9a'],LINKS:['💬','#2a9a6a'],HOME:['🏠','#6a7a3a'],GARAGE:['🚗','#4a5a6a'],RYDE:['🚕','#d6a82a'],CLOSET:['👕','#7a4ab8'],PRICES:['💲','#2a8a3a'],EMPIRE:['👑','#a88a1a'],STATS:['📊','#3a5ab8'],TEXTS:['✉️','#2aa84a'],ONLINE:['🌐','#1a7ab8'],TRANSFER:['🔁','#4a8a9a'],'TO-DO':['⭐','#b88a1a'],STYLE:['✂️','#9a3a6a'],UPDATES:['🆕','#3a3a8a'],SAVE:['💾','#5a5a6a']};
+let PCM=false; // true while using a home computer: the full menu with every tab
+const tabName=t=>GM==='online'&&t==='STORY'?'JOBS':t;
+const phoneTabs=cur=>PCM?`<div class="tabs">${TABS.map(t=>`<button data-tab="${t}" class="${t===cur?'on':''}">${tabName(t)}</button>`).join('')}</div>`
+ :`<div class="phbar">${cur==='APPS'?'<span>📶</span>':'<button data-tab="APPS">◀ APPS</button>'}<span class="sp">${P?fmtT():''}</span><span>🔋${P?Math.max(5,100-Math.round((P.time%1440)/1440*60)):100}%</span></div>`;
+function appsHome(){const html=`<div class="apps">${TABS.map(t=>{const[ic,c]=APPI[t]||['📱','#444'];return`<button class="app" data-tab="${t}"><span class="ic" style="background:${c}">${ic}</span>${tabName(t)}</button>`}).join('')}</div><p style="text-align:center;color:var(--dim)"><small>Buy a computer for your crib (home upgrades) to see everything on one big screen.</small></p>`;
+ menu(P&&P.name?esc(P.name)+"'s phone":'PHONE',html,[],'APPS')}
 let miniBase=null;
 
 /* ---------- RYDE: pick any destination, price by distance ---------- */
@@ -2605,7 +2626,8 @@ function rydeQuote(d){const{km,mins}=rydeTrip(d.x,d.y);
  const items=RYDE_T.map(t=>{const c=rydePrice(t,km,mins),m=Math.round(mins/t.sp);return{l:`${t.n} <small>· ${m} min</small>`,r:money(c),f:()=>{if(P.cash<c)return note('Not enough for the ride','#ff3344');P.cash-=c;rydeCat=null;closeMenu();if(t.heat)P.heat=Math.max(0,P.heat-15);startTransit('ride',d,null,m);note(`${t.n} to ${d.name}: ${money(c)}.`,'#7dff6a')}}});
  items.push({l:'← Back',r:'',f:()=>rydeCat?rydeList(rydeCat):rydeMain()});
  menu('RYDE TO '+d.name.toUpperCase().slice(0,40),`<p>${km.toFixed(1)} km · about ${mins} min${P.time>=1320||P.time<300?' · late-night pricing (+30%)':P.time>=1020&&P.time<1140?' · rush hour (+20%)':''}</p>`,items,'RYDE')}
-function phone(tab='MAP'){
+function phone(tab='APPS'){
+ if(tab==='APPS'){if(PCM)tab='MAP';else return appsHome()}
  if(tab==='MAP'){menu('PHONE · MAP',`<canvas id="mapC" width="628" height="952"></canvas><div class="leg"><span><b style="background:${GC.crips}"></b>Crips</span><span><b style="background:${GC.bloods}"></b>Bloods</span><span><b style="background:#888"></b>Unclaimed</span><span><b style="background:#fff"></b>Subway</span><span><b style="background:#ff4040"></b>Guns</span><span><b style="background:#5f5"></b>Weed</span><span><b style="background:#c070ff"></b>Plug</span><span><b style="background:#ff7ad9"></b>Drip</span><span><b style="background:#b070ff"></b>Studio</span><span><b style="background:#6ad0ff"></b>School</span><span><b style="background:#ff9a2a"></b>Court</span><span><b style="background:#ff2a8a"></b>Club 21+</span><span><b style="background:#4fd0ff"></b>Marina</span><span><b style="background:#e8f0ff"></b>Airport</span><span><b style="background:#3affd0"></b>Car dealer</span><span><b style="background:#c8c8c8"></b>Chop shop</span><span><b style="background:#ffd23f"></b>Your trap</span><span>? = not found yet</span></div><p>Tap the map to drop a waypoint.</p>`,mapItems(),'MAP');drawMini()}
  else if(tab==='RYDE'){rydeMain()}
  else if(tab==='CLOSET'){const items=[{l:P.fit.band?'Take bandana off':'Put bandana on',r:P.fit.band?'ON':'OFF',f:()=>{P.fit.band=!P.fit.band;fitChanged();phone('CLOSET')}}];
@@ -3038,7 +3060,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
  if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.code==='Escape'&&state==='menu')return closeMenu();
  if(state==='story'){if(S&&S.game){if((e.code==='Space'||e.code==='Enter')&&!e.repeat)gameTap()}else if(S&&S.btns&&S.btns.length===1&&(e.code==='Enter'||e.code==='Space')&&!e.repeat){tone(660,.05);S.btns[0].f()}return}
- if((e.code==='KeyP'||e.code==='Tab')){if(state==='menu')return closeMenu();if(state==='play')return phone('MAP')}
+ if((e.code==='KeyP'||e.code==='Tab')){if(state==='menu')return closeMenu();if(state==='play'){PCM=false;return phone('APPS')}}
  if(e.code==='KeyM'){muted=!muted}
  if(e.code==='Backquote'&&P&&state!=='title'){unstuck();return}
  if(state!=='play')return;
