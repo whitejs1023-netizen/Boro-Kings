@@ -1,0 +1,91 @@
+// Boro Kings multiplayer server: serves the game and relays players live.
+// Run: npm install && npm start   (PORT env var, default 3000)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const GAME = path.join(__dirname, 'public', 'index.html');
+const MAX_PLAYERS = +(process.env.MAX_PLAYERS || 150);
+const MAX_MSG = 4096;
+
+// ---------- chat filter (slurs always blocked) ----------
+const BAD = [
+  'n+i+g+g+(?:a|e+r|uh|az|ers|as)?s?', 'n+i+g+s?', 'n+i+g+l+e+t', 'f+a+g+(?:g+o+t+)?s?', 'f+a+g+o+t+s?', 'd+y+k+e+s?', 'k+i+k+e+s?', 'c+h+i+n+k+s?', 's+p+i+c+s?', 'w+e+t+b+a+c+k+s?',
+  'g+o+o+k+s?', 't+r+a+n+n+(?:y|i+e)s?', 'r+e+t+a+r+d+(?:e+d)?s?', 'c+o+o+n+s?', 'b+e+a+n+e+r+s?', 'p+a+k+i+s?', 'r+a+g+h+e+a+d+s?', 't+o+w+e+l+h+e+a+d+s?', 'c+u+n+t+s?', 'w+h+o+r+e+s?', 'b+i+t+c+h+(?:e+s)?',
+];
+const BAD_RE = new RegExp('^(?:' + BAD.join('|') + ')$');
+const LEET = { '0': 'o', '1': 'i', '!': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '9': 'g' };
+function cleanChat(text) {
+  return String(text).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯]/g, '').slice(0, 80)
+    .split(/(\s+)/).map(w => {
+      const n = w.toLowerCase().split('').map(c => LEET[c] || c).join('').replace(/[^a-z]/g, '');
+      return n && BAD_RE.test(n) ? '*'.repeat(Math.min(8, w.length)) : w;
+    }).join('');
+}
+
+// ---------- static files ----------
+const server = http.createServer((req, res) => {
+  const url = req.url.split('?')[0];
+  if (url === '/' || url === '/index.html') {
+    fs.readFile(GAME, (err, data) => {
+      if (err) { res.writeHead(500); return res.end('Game file missing: put index.html in server/public/'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+  } else if (url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, players: clients.size }));
+  } else { res.writeHead(404); res.end('Not found'); }
+});
+
+// ---------- relay ----------
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG });
+const clients = new Map(); // ws -> {peer, presence, tokens, last}
+let seq = 0, dirty = false;
+const newPeer = () => (Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 6));
+
+wss.on('connection', ws => {
+  if (clients.size >= MAX_PLAYERS) { ws.send(JSON.stringify({ t: 'full' })); return ws.close(); }
+  const c = { peer: newPeer(), presence: {}, tokens: 40, alive: true };
+  clients.set(ws, c);
+  ws.send(JSON.stringify({ t: 'hello', peer: c.peer }));
+  dirty = true;
+  ws.on('pong', () => { c.alive = true; });
+  ws.on('message', raw => {
+    if (c.tokens <= 0) return; // rate limit
+    c.tokens--;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || m.t !== 'p' || typeof m.d !== 'object' || Array.isArray(m.d)) return;
+    const next = { ...c.presence };
+    for (const [k, v] of Object.entries(m.d)) {
+      if (!/^[a-z]{1,4}$/.test(k)) continue;
+      if (v === null) delete next[k]; else next[k] = v;
+    }
+    if (next.say && typeof next.say === 'object') next.say = { t: Date.now(), m: cleanChat(next.say.m || '') };
+    if (typeof next.n === 'string') next.n = cleanChat(next.n).slice(0, 14);
+    if (JSON.stringify(next).length > MAX_MSG) return;
+    c.presence = next; dirty = true;
+  });
+  ws.on('close', () => { clients.delete(ws); dirty = true; });
+});
+
+// refill rate-limit tokens (about 20 messages/s per player)
+setInterval(() => { for (const c of clients.values()) c.tokens = Math.min(40, c.tokens + 2); }, 100);
+// broadcast snapshot at most 10x/s when something changed
+setInterval(() => {
+  if (!dirty) return; dirty = false;
+  const all = [...clients.values()].map(c => ({ peer: c.peer, presence: c.presence }));
+  for (const [ws, c] of clients) {
+    if (ws.readyState !== 1) continue;
+    ws.send(JSON.stringify({ t: 'peers', peers: all.filter(p => p.peer !== c.peer) }));
+  }
+}, 100);
+// drop dead connections
+setInterval(() => {
+  for (const [ws, c] of clients) { if (!c.alive) { ws.terminate(); clients.delete(ws); dirty = true; continue; } c.alive = false; try { ws.ping(); } catch {} }
+}, 15000);
+
+server.listen(PORT, () => console.log(`Boro Kings server on http://localhost:${PORT}`));
+module.exports = { cleanChat };
