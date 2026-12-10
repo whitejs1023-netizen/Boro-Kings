@@ -87,3 +87,9 @@ To play-test without paying, make a separate TEST service on Render from the
 premium branch and add PREMIUM_TEST_MODE = 1 there (and no Stripe key). The
 GET PREMIUM button then unlocks Premium for free. Never set it on the real game.
 Premium needs DATABASE_URL set too, or purchases are lost when Render redeploys.
+
+## Owner admin page
+
+Open `/admin` on your game's address (for example `https://your-game.onrender.com/admin`) to see every player's username, join date and last save, and to give a player a new temporary password if they forget theirs. Passwords themselves are never stored or shown.
+
+It is off until you add an environment variable on your host: `ADMIN_KEY` set to a long secret (12+ characters) that only you know. On Render: your service › Environment › Add Environment Variable, then save (it redeploys). Type that key on the admin page to log in.

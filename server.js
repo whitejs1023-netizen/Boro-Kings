@@ -40,6 +40,18 @@ function cleanChat(text) {
     }).join('');
 }
 
+// ---------- owner admin page (/admin). Needs ADMIN_KEY set on the host. ----------
+const ADMIN_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Boro Kings admin</title>
+<style>body{font:15px system-ui,sans-serif;background:#120e1e;color:#eee;margin:0;padding:24px;max-width:860px}h1{font-size:20px}input,button{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #444;background:#1e1830;color:#eee}button{cursor:pointer;background:#3a2a6a}table{border-collapse:collapse;width:100%;margin-top:14px}td,th{padding:7px 8px;border-bottom:1px solid #2c2748;text-align:left}th{color:#aaa;font-weight:600}.note{color:#aaa;font-size:13px}.temp{background:#103a20;padding:10px;border-radius:6px;margin:10px 0}.err{color:#ff7a7a}</style></head><body>
+<h1>Boro Kings · players</h1><p class="note">Passwords are never stored or shown. You can give a player a new temporary password; they log in with it and their saves stay.</p>
+<p><input id="k" type="password" placeholder="Admin key" autocomplete="current-password" size="28"> <button id="go">Show players</button></p><div id="msg"></div><div id="out"></div>
+<script>const $=s=>document.querySelector(s);let K='';const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const dt=t=>t?new Date(t).toLocaleString():'-';
+async function api(p,o={}){const r=await fetch('/api/admin/'+p,{...o,headers:{'X-Admin-Key':K,'Content-Type':'application/json'}});const j=await r.json().catch(()=>({error:'Server problem'}));if(!r.ok)throw new Error(j.error||'Error');return j}
+async function load(){$('#msg').innerHTML='';try{const j=await api('users');$('#out').innerHTML='<p class="note">'+j.users.length+' players · storage: '+esc(j.storage)+(j.storage==='file'?' (wiped on every Render redeploy)':'')+'</p><table><tr><th>Username</th><th>Joined</th><th>Saves</th><th>Last save</th><th></th></tr>'+j.users.map(u=>'<tr><td>'+esc(u.user)+'</td><td>'+dt(u.created)+'</td><td>'+u.saves+'</td><td>'+dt(u.last)+'</td><td><button data-r="'+esc(u.user)+'">Reset password</button></td></tr>').join('')+'</table>'}catch(e){$('#msg').innerHTML='<p class="err">'+esc(e.message)+'</p>'}}
+$('#go').onclick=()=>{K=$('#k').value;load()};$('#k').onkeydown=e=>{if(e.key==='Enter'){K=$('#k').value;load()}};
+$('#out').onclick=async e=>{const u=e.target.dataset&&e.target.dataset.r;if(!u||!confirm('Give '+u+' a new temporary password? Their old password stops working.'))return;try{const j=await api('reset',{method:'POST',body:JSON.stringify({user:u})});$('#msg').innerHTML='<div class="temp">New temporary password for <b>'+esc(u)+'</b>: <b>'+esc(j.temp)+'</b><br><span class="note">Send it to them privately. This is the only time it is shown.</span></div>'}catch(er){$('#msg').innerHTML='<p class="err">'+esc(er.message)+'</p>'}};
+</script></body></html>`;
+
 // ---------- static files ----------
 const accounts = createAccounts();
 const server = http.createServer(async (req, res) => {
@@ -51,6 +63,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end(data);
     });
+  } else if (url === '/admin') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    res.end(ADMIN_HTML);
   } else if (url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, players: clients.size, turf: Object.keys(world.turf).length, accounts: accounts.kind }));
