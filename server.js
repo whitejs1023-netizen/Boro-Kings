@@ -19,6 +19,9 @@ const DATA = process.env.DATA_FILE || path.join(__dirname, 'world.json');
 let world = { turf: {}, seeded: false };
 try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded }; } catch {}
 const SETS = new Set(['crips', 'bloods', 'opp', 'solo', 'none']);
+// player crews: "c:Name|#rrggbb"
+const CREW_RE = /^c:([A-Za-z0-9 .'-]{2,16})\|(#[0-9a-f]{6})$/;
+const turfOK = o => typeof o === 'string' && (SETS.has(o) || (CREW_RE.test(o) && !cleanChat(o.match(CREW_RE)[1]).includes('*')));
 let saveT = null;
 const saveWorld = () => { clearTimeout(saveT); saveT = setTimeout(() => fs.writeFile(DATA, JSON.stringify(world), () => {}), 2000); };
 
@@ -81,18 +84,24 @@ wss.on('connection', ws => {
     }
     if (m.t === 'ev') { // event to one player (shot their NPC, jacked their car)
       if (typeof m.to !== 'string' || raw.length > 512 || typeof c.presence.id !== 'string') return;
+      if (m.d && m.d.k === 'pvp') { // PvP hit: cap damage, rate and range
+        const now = Date.now(); c.pvp = (c.pvp || []).filter(t => now - t < 1000); if (c.pvp.length >= 20) return; c.pvp.push(now);
+        const dmg = +m.d.dmg; if (!(dmg >= 0 && dmg <= 260)) return;
+        let ok = false; for (const c2 of clients.values()) if (c2.presence.id === m.to && typeof c2.presence.x === 'number' && typeof c.presence.x === 'number' && Math.hypot(c2.presence.x - c.presence.x, c2.presence.y - c.presence.y) < 700) ok = true;
+        if (!ok) return;
+      }
       for (const [w2, c2] of clients) if (c2.presence.id === m.to) send(w2, { t: 'ev', id: c.presence.id, d: m.d });
       return;
     }
     if (m.t === 'tf') { // a hood changed hands
-      const k = +m.k; if (!Number.isInteger(k) || k < 0 || k > 5000 || !SETS.has(m.o)) return;
+      const k = +m.k; if (!Number.isInteger(k) || k < 0 || k > 5000 || !turfOK(m.o)) return;
       world.turf[k] = m.o; world.seeded = true; saveWorld();
       for (const [w2, c2] of clients) if (c2 !== c) send(w2, { t: 'tf', k, o: m.o });
       return;
     }
     if (m.t === 'tfa') { // first player ever seeds the turf map
       if (world.seeded || !Array.isArray(m.d) || m.d.length > 5000) return;
-      const turf = {}; m.d.forEach((o, k) => { if (SETS.has(o)) turf[k] = o; });
+      const turf = {}; m.d.forEach((o, k) => { if (turfOK(o)) turf[k] = o; });
       world = { turf, seeded: true }; saveWorld();
       for (const [w2, c2] of clients) if (c2 !== c) send(w2, { t: 'tfall', turf });
       return;
