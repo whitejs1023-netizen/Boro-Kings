@@ -82,6 +82,8 @@ function pgStore(url) {
     },
     async delSave(uid, slot) { await go(); await q('DELETE FROM bk_saves WHERE uid=$1 AND slot=$2', [uid, slot]); },
     async cleanup() { await go(); await q('DELETE FROM bk_sessions WHERE exp < now()'); },
+    async listUsers() { await go(); const r = await q('SELECT u.display, u.created, COUNT(s.slot) AS saves, MAX(s.updated) AS last FROM bk_users u LEFT JOIN bk_saves s ON s.uid=u.id GROUP BY u.id ORDER BY u.created DESC'); return r.rows.map(x => ({ user: x.display, created: x.created ? new Date(x.created).getTime() : null, saves: +x.saves, last: x.last ? new Date(x.last).getTime() : null })); },
+    async setHash(name, hash) { await go(); const r = await q('UPDATE bk_users SET hash=$2 WHERE name=$1 RETURNING id', [name, hash]); const id = r.rows[0] && r.rows[0].id; if (!id) return false; await q('DELETE FROM bk_sessions WHERE uid=$1', [id]); return true; },
   };
 }
 
@@ -105,6 +107,8 @@ function fileStore(file) {
     async putSave(uid, slot, data, meta) { (db.saves[uid] = db.saves[uid] || {})[slot] = { data, meta, updated: Date.now() }; persist(); return db.saves[uid][slot].updated; },
     async delSave(uid, slot) { if (db.saves[uid]) delete db.saves[uid][slot]; persist(); },
     async cleanup() { const now = Date.now(); for (const [k, s] of Object.entries(db.sessions)) if (s.exp < now) delete db.sessions[k]; persist(); },
+    async listUsers() { return Object.values(db.users).map(u => { const sv = Object.values(db.saves[u.id] || {}); return { user: u.display, created: u.created || null, saves: sv.length, last: sv.length ? Math.max(...sv.map(x => x.updated)) : null }; }).sort((a, b) => (b.created || 0) - (a.created || 0)); },
+    async setHash(name, hash) { const u = db.users[name]; if (!u) return false; u.hash = hash; for (const [k, s] of Object.entries(db.sessions)) if (s.uid === u.id) delete db.sessions[k]; persist(); return true; },
   };
 }
 
@@ -174,6 +178,25 @@ function createAccounts(opts = {}) {
         return json(res, 200, { token: await newSession(u.id), user: u.display }), true;
       }
 
+      // ---- owner admin: only works when ADMIN_KEY is set on the host. Never shows passwords. ----
+      if (url.startsWith('/api/admin/')) {
+        const key = process.env.ADMIN_KEY || '';
+        if (key.length < 12) return json(res, 403, { error: 'Admin is off. Set ADMIN_KEY (12+ characters) on your host to turn it on.' }), true;
+        if (limited(ipOf(req) + 'admin', 30, 15 * 60e3)) return json(res, 429, { error: 'Too many tries. Wait 15 minutes.' }), true;
+        const got = Buffer.from(sha(String(req.headers['x-admin-key'] || ''))), want = Buffer.from(sha(key));
+        if (!crypto.timingSafeEqual(got, want)) return json(res, 401, { error: 'Wrong admin key.' }), true;
+        hits.delete(ipOf(req) + 'admin');
+        if (url === '/api/admin/users' && req.method === 'GET') return json(res, 200, { users: await store.listUsers(), storage: store.kind }), true;
+        if (url === '/api/admin/reset' && req.method === 'POST') {
+          const b = await readBody(req, 4096), name = String(b.user || '').trim().toLowerCase();
+          if (!NAME_RE.test(name)) return json(res, 400, { error: 'Bad username.' }), true;
+          const temp = crypto.randomBytes(6).toString('base64').replace(/[+/=]/g, '').slice(0, 8) + Math.floor(Math.random() * 90 + 10);
+          const ok = await store.setHash(name, await hashPass(temp));
+          if (!ok) return json(res, 404, { error: 'No such user.' }), true;
+          return json(res, 200, { user: name, temp }), true;
+        }
+        return json(res, 404, { error: 'Not found' }), true;
+      }
       const me = await auth(req);
       if (!me) return json(res, 401, { error: 'Please log in again.' }), true;
       const m = /^\/api\/save\/([a-z0-9]+)$/.exec(url);

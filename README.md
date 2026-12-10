@@ -54,3 +54,9 @@ The server keeps one world for everyone: the same clock, day and weather
 Players near each other share the same pedestrians, traffic and police.
 On Render's free plan world.json resets when the server redeploys; turf then
 restarts from the first player who joins.
+
+## Owner admin page
+
+Open `/admin` on your game's address (for example `https://your-game.onrender.com/admin`) to see every player's username, join date and last save, and to give a player a new temporary password if they forget theirs. Passwords themselves are never stored or shown.
+
+It is off until you add an environment variable on your host: `ADMIN_KEY` set to a long secret (12+ characters) that only you know. On Render: your service › Environment › Add Environment Variable, then save (it redeploys). Type that key on the admin page to log in.
