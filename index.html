@@ -478,7 +478,7 @@ const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)
 function tone(f,d,type='square',v=.05,slide=0){const a=ac();if(!a||muted)return;const o=a.createOscillator(),gn=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+d+.02)}
 let nbuf=null;function noise(d,v=.1,f=900){const a=ac();if(!a||muted)return;if(!nbuf){nbuf=a.createBuffer(1,a.sampleRate*.5,a.sampleRate);const c=nbuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}const s=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain(),t=a.currentTime;s.buffer=nbuf;fl.type='lowpass';fl.frequency.value=f;gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(gn).connect(a.destination);s.start(t);s.stop(t+d)}
 const BASS=[55,0,55,0,65.4,0,55,49,55,0,55,0,73.4,65.4,61.7,0],LEAD=[0,0,440,0,0,0,523,0,0,0,494,0,0,440,0,0];let step=0;
-setInterval(()=>{if(state!=='play'||!music||muted||!AC)return;const s=step++%16;if(BASS[s])tone(BASS[s],.22,'triangle',.07);if(s%8===0)tone(110,.15,'sine',.12,-70);if(s%8===4)noise(.12,.07,2500);if(s%2===1)noise(.03,.025,6000);if(LEAD[s]&&(step>>4)%2)tone(LEAD[s],.1,'square',.015)},140);
+setInterval(()=>{if(state!=='play'||!music||muted||!AC||dfcOn)return;const s=step++%16;if(BASS[s])tone(BASS[s],.22,'triangle',.07);if(s%8===0)tone(110,.15,'sine',.12,-70);if(s%8===4)noise(.12,.07,2500);if(s%2===1)noise(.03,.025,6000);if(LEAD[s]&&(step>>4)%2)tone(LEAD[s],.1,'square',.015)},140);
 
 /* ---------- UI ---------- */
 function note(msg,c='#ffd23f'){const d=document.createElement('div');d.textContent=msg;d.style.borderColor=c;$('#feed').prepend(d);setTimeout(()=>d.remove(),5200);while($('#feed').children.length>5)$('#feed').lastChild.remove();log.unshift('D'+P.day+' '+fmtT()+' · '+msg);log.length=Math.min(log.length,60)}
@@ -794,7 +794,7 @@ Object.assign(MIS,{club:[
 ["Raid","precinct","Detective","The club gets raided over licenses. Cops are checking everybody's pockets.",[["Stay calm and show ID","math","You were clean. They let you walk.","r4","They took you in for a night.","x20"],["Slip out the kitchen","c55","Gone before they got to your table.","r5","Caught at the back door.","x30"]]],
 ["Rival Club","street","Ms. Vee","The club across the highway is poaching Vee's best dancers with fake promises.",[["Go talk to the owner","c60","He backs off. Vee's lineup is safe.","r8 $2000","Things got heated.","h-20 b5"],["Throw a bigger party here","","Everybody came back.","f10 $-3000"]]],
 ["Partner","stage","Ms. Vee","Vee wants to retire and asks if you want in on the business.",[["Shake on it","","You're a partner now. The club pays you a cut every week.","$15000 r15 f15"]]]]});
-const MIS_TOTAL=Object.values(MIS).reduce((s,a)=>s+a.length,0);
+let MIS_TOTAL=Object.values(MIS).reduce((s,a)=>s+a.length,0);
 function lifeInit(){flInit();P.love=P.love||{contacts:[],preg:null,kids:[],feed:[],feedDay:0};P.job=P.job||{on:false,rank:0,xp:0,last:0,miss:0};P.school=P.school||{on:false,skill:0,gpa:0,days:0,lastC:0,lastP:0};P.music=P.music||{songs:0,fame:0,beef:0,last:0};
  P.love=P.love||{contacts:[],preg:null,kids:[],feed:[],feedDay:0};P.biz=P.biz||{};P.mis=P.mis||{};for(const k in MIS)P.mis[k]=P.mis[k]||0;P.misDone=P.misDone||0;P.events=P.events||[];P.flags=P.flags||{}}
 // effects: $ cash, r rep, f fame, h hp, x heat, k hoop skill, a academics, b beef, !flag
@@ -990,7 +990,8 @@ const UPDATES=[
 ['v27.1','1796835069-9ef9','Play outside Claude: Boro Kings can run on its own website with its own multiplayer server. Chat now blocks slurs.'],
 ['v28','1796837296-85da','Two games in one: BORO KINGS (single-player story) and BORO KINGS ONLINE (multiplayer), each with its own save. Online has 10 Online Jobs (Corner Drop, Pizza Rush, Long Haul, Street Sprint, Borough Race, Tag the Block, Chain Hunt, Crew Up, Dance Battle, Bank Job), Online Rank with rewards, and a daily double. New TRANSFER tab moves cash and cars and copies clothes and unlocks between the two games.'],
 ['v29','1796857000-a7c1','ONLINE is one shared world per server. Everyone sees the same clock, day, weather and street prices. Turf is shared: when the Bloods take a hood, it turns red for every player, and the server remembers it. Players near each other see the same pedestrians, traffic, parked cars and police, and the cops chasing another player. Shoot or jack them and it happens for everyone.'],
-['v30','this update','ACCOUNTS + CLOUD SAVES: sign up on the title screen and your games live on the server, so updates never wipe them. 4 story slots and 1 online slot, on any computer. Already have a save on this device? Log in and put it in a slot. NEW PHONE: press P for a real phone home screen, tap an app to open it. Buy a Computer for your crib (or a laptop for your room at Mom\'s) to get the full menu with every tab on one big screen. LONG ISLAND: the whole island, from Nassau out to the Hamptons, the North Fork and Montauk Point. Jones Beach, Long Beach, Fire Island, the parkways and the LIRR from Penn Station to Montauk and Greenport. Start your life in Nassau or Suffolk. LA TAVOLA: a secret Italian family runs New York. 42 missions in 6 acts, phone app TAVOLA. COMMUNITIES: 32 neighborhoods across the city with their own people, food and festivals (phone app HOODS). 53RD ST PARADE: the Puerto Rican Parade fills 53rd St in Sunset Park every 4 days, and a memorial mural for Nereida Martinez stands on the block. SPORTS: every New York team. Buy tickets in the TICKETS app and go to the game. FAMILY: spend real time with your kids, talk with co-parents, get married. DANCER STUDIO: design the club dancers pixel by pixel, with 16 presets.']];
+['v30','1796900000-v30','ACCOUNTS + CLOUD SAVES: sign up on the title screen and your games live on the server, so updates never wipe them. 4 story slots and 1 online slot, on any computer. Already have a save on this device? Log in and put it in a slot. NEW PHONE: press P for a real phone home screen, tap an app to open it. Buy a Computer for your crib (or a laptop for your room at Mom\'s) to get the full menu with every tab on one big screen. LONG ISLAND: the whole island, from Nassau out to the Hamptons, the North Fork and Montauk Point. Jones Beach, Long Beach, Fire Island, the parkways and the LIRR from Penn Station to Montauk and Greenport. Start your life in Nassau or Suffolk. LA TAVOLA: a secret Italian family runs New York. 42 missions in 6 acts, phone app TAVOLA. COMMUNITIES: 32 neighborhoods across the city with their own people, food and festivals (phone app HOODS). 53RD ST PARADE: the Puerto Rican Parade fills 53rd St in Sunset Park every 4 days, and a memorial mural for Nereida Martinez stands on the block. SPORTS: every New York team. Buy tickets in the TICKETS app and go to the game. FAMILY: spend real time with your kids, talk with co-parents, get married. DANCER STUDIO: design the club dancers pixel by pixel, with 16 presets.']];
+['v31','this update','LONG STORYLINES: every storyline now runs 60 missions with Part 2 and Part 3, and every mission after the first has legwork out in the world first (scope spots across the map, fights, holding a block, night meets, minigames, paying people, laying low). La Tavola jobs get legwork too. Each storyline is about 10 to 12 hours. 112 NEW GUNS (127 total) in 9 classes: pistols, revolvers, SMGs, shotguns, rifles, snipers, machine guns, melee and specials; gun stores now have a category menu. 160 NEW CLOTHES (216 total) with Tops, Bottoms, Hats and Shoes sections. PREMIUM members get starred guns and drip. DEAD FRESH CUTZ: a new barbershop on Fulton St in Bed-Stuy with its own beat, "Dead Fresh", on the speaker. Grab the beat for your BEAT MAKER.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -2700,7 +2701,7 @@ function shoot(e,tx,ty,spread,dmg,from){const a=Math.atan2(ty-e.y,tx-e.x)+(Math.
 function hurtP(d,from){if(P.inv_t>0)return;if(P.armor>0){const a=Math.min(P.armor,d*.7);P.armor-=a;d-=a}P.hp-=d*(P.path==='banger'?.85:1);P.hitT=.15;tone(150,.08,'sawtooth',.05);if(P.hp<=0)die()}
 function hurt(e,d,from){e.hp-=d;e.hitT=.12;for(let i=0;i<4;i++)parts.push({x:e.x,y:e.y-2,vx:rnd(-40,40),vy:rnd(-40,40),life:.4,c:'#b0101a'});
  if(e.kind==='civ'||e.kind==='buyer')e.fear=5;if(e.kind==='cop'&&from==='p')P.heat=Math.max(P.heat,60);if(e.kind==='ally'&&from==='p'){}if(e.hp<=0)kill(e,from)}
-function kill(e,from){if(e.mob&&P.v3&&P.v3.mob)P.v3.mob.mk++;ents.splice(ents.indexOf(e),1);for(let i=0;i<10;i++)parts.push({x:e.x,y:e.y,vx:rnd(-60,60),vy:rnd(-60,60),life:.6,c:'#8a0010'});
+function kill(e,from){if(e.mob&&P.v3&&P.v3.mob)P.v3.mob.mk++;if(e.leg){const L=e.leg==='m'?P.legM:P.leg;if(L)L.mk=(L.mk||0)+1}ents.splice(ents.indexOf(e),1);for(let i=0;i<10;i++)parts.push({x:e.x,y:e.y,vx:rnd(-60,60),vy:rnd(-60,60),life:.6,c:'#8a0010'});
  const h=HOODS[curHood];
  if(from==='p'){P.kills++;if(e.kind==='rival'){const c=ri(15,70);P.cash+=c;P.rep+=3;P.heat+=10*hm();pop(e.x,e.y-10,'+'+money(c),'#7dff6a');if(h&&!h.safe&&h.owner!==P.set)h.cap=Math.min(100,h.cap+(P.path==='banger'?18:12))}
   else if(e.kind==='cop'){P.heat+=40*hm();P.rep+=2;note('Cop down. Every precinct wants you.','#ff3344')}
@@ -3343,6 +3344,238 @@ function v3Prompt(){if(!P||GM==='online'||P.car||state!=='play')return;const pr=
 function v3Day(){if(GM==='online')return;v3P();spDay();if(P.day%4===0)note('Today: Puerto Rican Parade on 53rd St, Sunset Park, noon to 6 PM.','#ffd23f');if(P.day===3&&!P.v3.mob.m)note('A note under your door: "Arthur Ave, Belmont. Ask for Nico." (phone > LA TAVOLA)','#ff8f99');
  const fest=CMTY.filter(c=>cmFest(c));if(fest.length)note('Festival today: '+fest.map(c=>c[1].split(' (')[0]).join(', ')+' (phone > HOODS)','#3affd0')}
 cmInit();parInit();
+
+/* ---------- v31: LONG STORYLINES (legwork + parts 2 and 3), 100+ GUNS, MORE DRIP, DEAD FRESH CUTZ ---------- */
+const prem=()=>typeof isPremium==='function'&&!!isPremium();
+/* --- more missions: every storyline runs to 60 missions --- */
+const V31CAT={hustle:'crime',set:'crime',run:'crime',score:'crime',pk:'crime',drill:'music',producer:'music',jbrem:'music',hoop:'hoop',league:'hoop',jow:'hoop',school:'school',campus:'school',work:'work',career:'work',money:'work',love:'family',blood:'family',club:'club'};
+const V31G={crime:'gun',music:'rap',hoop:'hoop',school:'math',work:'math',family:'',club:''};
+const V31T={
+ crime:[['Word on {h}','{w} says a new crew is moving in on {h}. Nobody knows who they answer to.','Find out who they are','Ride on them','You ran them off {h}. The block is yours again.','$+ r+','They had more people than you thought.','h-25 x10'],
+  ['Short Count','Somebody in {h} has been skimming. {w} wants it handled quiet.','Count it back','Look the other way','The numbers line up now. Whoever it was stopped.','$+ r+','You missed it. The money keeps leaking.','$-'],
+  ['Hot Block','Cops are parked on every corner in {h}. {w} wants to know if you can still move.','Move it through the back way','Wait it out','Back alleys, no problems.','$+ r+','A plainclothes saw you.','x20'],
+  ['The Meet','{w} set up a meeting in {h} with people from out of town.','Go in confident','Send someone else','They respect you. A new pipeline opens.','$+ r+','The meeting went sideways.','h-20 r-'],
+  ['Payback','The crew that robbed you last month was seen in {h}.','Run up on them','Let it go','You got your money back and then some.','$+ r+','They saw you coming.','h-30'],
+  ['New Recruit','A kid from {h} wants in. {w} says it is on you.','Test him with a run','Send him home','He came back with every dollar.','$+ r+','He got scared and ran with the bag.','$-'],
+  ['Wire Check','{w} thinks somebody in {h} is wearing a wire.','Pat everybody down','Shut it all down for a day','Clean. Business keeps moving.','r+','Paranoia cost you a day of money.','$-'],
+  ['Stash House','The {h} stash house is getting too much foot traffic.','Move everything tonight','Leave it','Moved clean before sunrise.','$+ r+','Somebody followed the van.','x25 $-'],
+  ['Bail Money','One of yours got picked up in {h}. {w} wants to know if you are paying bail.','Pay it','Leave him in there','He walks out and he will never forget it.','r+ $-','He is mad. Word gets around.','r-'],
+  ['Turf Line','Two crews are arguing over a corner in {h}. Both want you to pick a side.','Settle it face to face','Stay out of it','Everybody shook hands. You got a cut.','$+ r+','Both sides blame you now.','h-20 r-'],
+  ['Long Night','{w} needs you on the block in {h} all night.','Hold it down','Go home','Sunrise. Pockets full.','$+ r+','Jumped on the way home.','h-25'],
+  ['Big Move','{w} has one last thing to handle in {h} before things change for good.','Handle it','Ask for more time','It is done. Everybody knows your name now.','$+ r+','It went loud.','h-30 x20']],
+ music:[['Studio Run','A studio in {h} gave you the whole night. {w} wants a full song by sunrise.','Cook it up','Freestyle it','The engineer stood up when it played back.','f+ $+','Rough take. Back to the booth tomorrow.','f-'],
+  ['Open Mic','There is an open mic in {h} tonight. The room is packed.','Hit the stage','Just watch','They chanted your name.','f+','Mic cut out halfway.','f-'],
+  ['Feature Ask','A rapper from {h} wants a verse from you.','Lay the verse','Charge him first','Your verse is the one everybody quotes.','f+ $+','He used somebody else.','f-'],
+  ['Blog Interview','A music blog wants to film you walking around {h}.','Talk real','Keep it short','The clip went everywhere.','f+','You said too much. People are mad.','b5'],
+  ['Video Shoot','{w} found a spot in {h} for the next video.','Shoot it all in one day','Rent a better spot','The video looks expensive.','f+ $-','Rain ruined the shoot.','$-'],
+  ['Beef Diss','Somebody from {h} dropped a diss with your name in it.','Answer it on the beat','Ignore it','Your answer is the one people play.','f+ b5','The internet says you lost.','f- b5'],
+  ['Pop-Up Show','A pop-up show in {h}. No promo, just word of mouth.','Rock the crowd','Cancel it','Packed out. Phones up everywhere.','f+ $+','Ten people showed up.','f-'],
+  ['Label Lunch','A label rep flew in and wants lunch in {h}.','Pitch yourself','Bring {w} to talk','They want to see more.','f+ $+','They said maybe next year.','f-'],
+  ['Late Night Session','The beat is almost there. {w} wants to finish it in {h} tonight.','Finish the hook','Sleep on it','That hook is stuck in everybody\'s head.','f+','You overthought it.','f-'],
+  ['Radio Drop','A radio host in {h} will play one song tonight.','Pick the hardest one','Pick the safe one','The phones lit up.','f+','They faded it out early.','f-'],
+  ['Tour Stop','A tour stop in {h}. Sold out.','Give them everything','Play it safe','Best show of the tour.','f+ $+','Sound problems all night.','f-'],
+  ['Album Night','{w} says the album is ready. One last listen in {h}.','Drop it tonight','Push it back','First week numbers are crazy.','f+ $+','Leaked early.','f-']],
+ hoop:[['Run at {h}','There is a run at the park in {h}. Legends play there.','Take over the game','Just pass','They want you back next week.','k3 r+','You got cooked.','k1'],
+  ['Scout in the Stands','A scout is coming to see you in {h}.','Show out','Play team ball','He wrote your name down twice.','k3 r+','He left early.','k1'],
+  ['Summer League','Summer league in {h}. Hot gym, loud crowd.','Drop 30','Guard their best','Player of the game.','k3 $+','Cramped up in the fourth.','h-10'],
+  ['Shooting Drill','{w} wants 500 makes before dark in {h}.','Get the makes','Call it early','Your shot looks smooth.','k4','Your arm is dead.','k1'],
+  ['Pickup Beef','Somebody in {h} talked trash after the last game.','Play him one-on-one','Walk away','You shut him up.','k3 r+','He talked more.','k1 r-'],
+  ['Camp Invite','An elite camp in {h} sent an invite.','Go all in','Skip it','The coaches remember you.','k4','You were not ready.','k1'],
+  ['Rival Gym','Your crew is playing a rival gym in {h}.','Hit the game winner','Make the extra pass','Buzzer beater.','k3 r+','Off the rim.','k1'],
+  ['Film Session','{w} pulled up film in {h}. It is all your mistakes.','Watch every second','Skip ahead','You see the game slower now.','k3','You keep making the same mistakes.','k1'],
+  ['Charity Game','A charity game in {h}. Kids came to watch you.','Put on a show','Sign autographs','The kids loved it.','r+ $+','Rolled your ankle.','h-15'],
+  ['Big Game','The biggest game of the year is in {h}.','Take the last shot','Pass it','You are on every highlight.','k4 r+ $+','So close.','k1']],
+ school:[['Study Group','A study group meets at the library in {h}.','Run the problems','Copy the notes','You actually get it now.','a4','You fell behind.','a-2'],
+  ['Pop Quiz','Pop quiz. {w} did not warn anybody.','Answer every question','Guess','Top score.','a5','Barely passed.','a-2'],
+  ['Science Fair','The science fair is at a school in {h}.','Present your project','Help a friend','First place.','a5 $+','The judges were not impressed.','a-1'],
+  ['Tutor Job','{w} found you a tutoring job in {h}.','Teach it right','Do it half way','The kid passed. The parents paid extra.','$+ a2','The kid still failed.','a-1'],
+  ['Final Exam','Finals in {h}. Everything comes down to this.','Lock in','Wing it','A on the final.','a6','You will have to retake it.','a-3'],
+  ['College Visit','A college in {h} wants you to tour the campus.','Ask the hard questions','Just look around','They remember you at admissions.','a3','You were not ready for the interview.','a-1'],
+  ['Debate Team','{w} put you in the debate final in {h}.','Argue the facts','Argue loud','You won the room.','a4 r+','The other side was better prepared.','a-1'],
+  ['Scholarship Essay','The scholarship essay is due. {w} wants to read it at a cafe in {h}.','Rewrite it','Send it as is','The scholarship came through.','$+ a3','Not this time.','a-1'],
+  ['Late Library','The library in {h} stays open late during exam week.','Study all night','Go home','You walked into the test calm.','a4','Fell asleep on the books.','a-1'],
+  ['Graduation Prep','{w} says one more push and you graduate with honors.','Finish strong','Coast','Honors.','a6 $+','Just regular.','a-1']],
+ work:[['Inventory','The store in {h} is missing stock. {w} wants a full count.','Count everything','Estimate it','To the item. {w} is impressed.','$+','Off by a lot.','$-'],
+  ['New Client','A new client in {h} could double the business.','Pitch them','Send an email','They signed.','$+ r+','They went with somebody else.','$-'],
+  ['Rush Order','A rush order for a big party in {h}.','Work double','Turn it down','Delivered on time. They tipped big.','$+','Late. They want a refund.','$-'],
+  ['Payroll','{w} needs payroll done before Friday.','Run the numbers','Pay everybody the same','Everybody got paid right.','$+ r+','Two people got shorted. They quit.','$-'],
+  ['Health Inspector','The inspector is coming to the {h} location.','Clean everything','Hope for the best','Grade A.','$+','Grade C. Customers stayed away.','$-'],
+  ['Second Location','There is an empty storefront in {h}. {w} thinks it is a good spot.','Sign the lease','Wait','Opening day line around the block.','$+ r+','Slow first month.','$-'],
+  ['Hire Help','{w} wants you to interview people in {h}.','Ask the right questions','Hire the first one','Great hire. Things run smoother.','$+','They stole from the register.','$-'],
+  ['Supplier Problem','Your supplier in {h} raised prices again.','Negotiate','Find a new one','Better deal than before.','$+','Now you are paying more.','$-'],
+  ['Tax Season','Tax season. {w} brought a shoebox of receipts to the {h} office.','Do it right','Rush it','Big refund.','$+','Audit letter.','$-'],
+  ['Board Meeting','The board meets in {h}. They want a plan for next year.','Show the numbers','Talk big','They gave you a raise.','$+ r+','They have doubts.','r-']],
+ family:[['Sunday Dinner','Family dinner in {h}. Everybody is coming.','Cook for everybody','Bring takeout','Best dinner in years.','h20 r+','Burned the rice. Everybody laughed anyway.','h10'],
+  ['Moving Day','{w} is moving to {h} and needs help with boxes.','Carry everything','Pay movers','They will never forget it.','r+','You threw out your back.','h-10'],
+  ['Hospital Call','A call from a hospital in {h}. Family is there.','Go right now','Call back later','You were there when it mattered.','r+','You missed it. That hurts.','r-'],
+  ['Birthday','It is {w}\'s birthday. The party is in {h}.','Throw the party','Just show up','Everybody danced.','h15 $-','Rained out.','$-'],
+  ['Old Friend','An old friend from {h} reached out.','Catch up','Ignore it','Felt like old times.','h10 r+','They needed money.','$-'],
+  ['School Pickup','{w} cannot pick up the kids in {h}. You are the backup.','Be there on time','Send someone','The kids ran to you.','r+','You were late. The kids were the last ones there.','r-'],
+  ['Family Feud','Two cousins in {h} are not talking. {w} wants you to fix it.','Sit them down','Stay out of it','They hugged it out.','r+','Now they are both mad at you.','r-'],
+  ['Wedding','A wedding in {h}. You are in the wedding party.','Give the toast','Stay quiet','Not a dry eye in the room.','r+ h10','You forgot the words.','r-'],
+  ['Rent Help','{w} is behind on rent in {h}.','Cover it','Help them find work','They are back on their feet.','$- r+','It did not work out.','r-'],
+  ['Reunion','Family reunion at a park in {h}.','Run the grill','Just eat','Best reunion yet.','h20 r+','The grill caught fire.','h-5']],
+ club:[['VIP Night','A big name booked VIP in {h} tonight.','Run the room','Let staff handle it','Record night.','$+ r+','Fight broke out by the bar.','h-15'],
+  ['Inspection','The city is inspecting the {h} club.','Fix everything','Pay the fine','Passed clean.','$+','Closed for a week.','$-'],
+  ['New Talent','Dancers from {h} want to audition.','Hold auditions','Hire friends','New lineup is fire.','$+ f+','Drama in the dressing room.','r-'],
+  ['Promoter','A promoter in {h} wants a cut of the door.','Negotiate','Do it yourself','Lines around the block.','$+','Half empty.','$-'],
+  ['Late Close','{w} wants the {h} club open till 6 AM.','Keep it going','Close at 4','Biggest night of the year.','$+','Cops came at 5.','x15 $-'],
+  ['Security','Security in {h} is short tonight.','Work the door yourself','Hire temps','No problems at all.','r+ $+','Someone got through.','h-20']]};
+function v31Mis(tr,k,L0){const cat=V31CAT[tr]||'crime',pool=V31T[cat],src=MIS[tr].slice(0,L0),r=dHash(tr+':'+k);
+ const t=pool[(r>>>3)%pool.length],part=k<L0+(60-L0)/2?2:3;
+ const hs=HOODS.filter(h=>!h.nj||r%3===0),h=hs[(r>>>5)%hs.length].n,o=src[(r>>>7)%src.length]||src[0],who=o[2],bg=o[1];
+ const sc=1+k/12,cash=Math.round((150+k*60)*sc/10)*10,rp=Math.max(2,Math.round(k/4)),fm=Math.max(2,Math.round(k/3));
+ const z=s=>s.replace(/\{h\}/g,h).replace(/\{w\}/g,who),
+  e=s=>s.replace(/\$\+/g,'$'+cash).replace(/\$-/g,'$-'+Math.round(cash*.4)).replace(/r\+/g,'r'+rp).replace(/r-/g,'r-'+Math.max(1,rp>>1)).replace(/f\+/g,'f'+fm).replace(/f-/g,'f-'+Math.max(1,fm>>1));
+ const g=V31G[cat],act=part>=3?'Part 3':'Part 2';
+ return[`${z(t[0])}`,bg,who,`${act}. ${z(t[1])}`,[[z(t[2]),g||'c60',z(t[4]),e(t[5]),z(t[6]),e(t[7])],[z(t[3]),'','You played it safe. Smaller payoff, no drama.','$'+Math.round(cash*.3/10)*10]]]}
+const MIS_L0={};
+for(const tr in MIS){const L0=MIS[tr].length;MIS_L0[tr]=L0;if(!TRACKS[tr])continue;for(let k=L0;k<60;k++)MIS[tr].push(v31Mis(tr,k,L0));
+ const T=TRACKS[tr],ok=T.ok,why=T.why;T.ok=k=>ok(Math.min(k,L0-1));T.why=k=>why(Math.min(k,L0-1))}
+MIS_TOTAL=Object.values(MIS).reduce((s,a)=>s+a.length,0);
+
+/* --- legwork: before each mission you go out in the world and do the work --- */
+const LEGP={crime:['trap','food','store','sub','court','park','shop','bank'],music:['studio','stage','shop','food','sub'],hoop:['court','gym','school','park'],school:['school','library','food','sub'],work:['deli','store','bank','shop','food'],family:['home','food','hospital','park','store'],club:['club','stage','food','bank'],mob:['food','shop','bank','store','trap']};
+const LEGS={crime:'gfhgnfw$',music:'gmgn$gwm',hoop:'gmgmwg',school:'gmgwm',work:'gm$gwm',family:'g$gwng',club:'ngf$gh',mob:'gfngh$fw'};
+const LEGV={g:['Scope out','Meet a contact at','Pick up a package at','Ask around at','Check on'],n:['After 8 PM, go to','Late night: link up at'],f:['Handle the crew that showed up','Defend yourself'],h:['Hold the spot','Stand your ground'],m:['Prove yourself'],$:['Put up'],w:['Lay low for a day']};
+function legPOIs(cat){const ty=LEGP[cat]||LEGP.crime;const L=POIS.filter(p=>ty.includes(p.type)&&!(typeof homeHidden==='function'&&homeHidden(p)));return L.length?L:POIS.filter(p=>p.type!=='sub')}
+function legPick(cat,k,salt){const L=legPOIs(cat),dmax=Math.min(26000,3000+k*380)*(P.car?1.6:1),dmin=Math.min(9000,dmax*.4);
+ const c=L.filter(p=>{const d=Math.hypot(p.x-P.x,p.y-P.y);return d>=dmin&&d<=dmax});const A=c.length?c:L.slice().sort((a,b)=>Math.abs(Math.hypot(a.x-P.x,a.y-P.y)-dmax)-Math.abs(Math.hypot(b.x-P.x,b.y-P.y)-dmax)).slice(0,6);
+ return A[dHash(salt+P.day+P.name)%A.length]}
+function legNew(tr,k,slot){const cat=tr==='mob'?'mob':(V31CAT[tr]||'crime'),kd=tr==='mob'?Math.round(k*1.45):k,pat=LEGS[cat],n=Math.min(7,3+Math.floor(kd/12)+(k%3===0?1:0)),r=dHash(tr+k+(P.name||''));
+ const st=[];for(let i=0;i<n;i++){let t=pat[(r+i*3)%pat.length];if(i===0)t='g';if(t==='w'&&st.includes('w'))t='g';if(t==='$'&&st.includes('$'))t='g';st.push(t)}
+ return{tr,k,kd,slot,cat,st,i:0,on:0,mk:0}}
+function legName(L){return L.tr==='mob'?'LA TAVOLA':TRACKS[L.tr]?TRACKS[L.tr].n.toUpperCase():L.tr}
+function legBegin(L){const K=L.kd||L.k,t=L.st[L.i],r=dHash(L.tr+L.k+':'+L.i);L.on=1;L.mk=0;L.t0=0;L.tg=null;L.v=LEGV[t]?LEGV[t][r%LEGV[t].length]:'';
+ if(t==='g'||t==='n'){const p=legPick(L.cat,K,L.tr+L.i);L.tg={x:p.x,y:p.y,n:p.name};if(L.slot==='s'||!waypoint)waypoint={x:p.x,y:p.y}}
+ else if(t==='f'){L.fn=Math.min(10,2+Math.floor(K/8));L.fx=P.x;L.fy=P.y;legSpawn(L,Math.min(4,L.fn))}
+ else if(t==='h'){L.hold=Math.min(120,30+K*2);L.fx=P.x;L.fy=P.y;L.ht=0}
+ else if(t==='$')L.amt=Math.round((200+K*150)/50)*50;
+ else if(t==='w')L.until=P.day+1;
+ else if(t==='m')L.g=L.cat==='mob'?'gun':V31G[L.cat]||'gun'}
+function legSpawn(L,n){let made=0;for(let q=0;q<80&&made<n;q++){const a=rnd(0,6.28),d=rnd(80,190),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(blocked(x,y))continue;const e=mk('rival',x,y);e.leg=L.slot;e.gang='opp';e.band=null;e.hp=50+L.k;e.hunt=1;e.gun=Math.random()<.35?'uzi':'pistol';made++}}
+function legText(L){const t=L.st[L.i];const head=`${L.i+1}/${L.st.length}`;
+ if(t==='g')return`${head} ${L.v} ${L.tg?L.tg.n:''}`;if(t==='n')return`${head} ${L.v} ${L.tg?L.tg.n:''}${P.time>=1200||P.time<240?'':' · after 8 PM'}`;
+ if(t==='f')return`${head} ${L.v} (${Math.max(0,L.fn-L.mk)} left)`;if(t==='h')return`${head} ${L.v} · ${Math.max(0,Math.ceil(L.hold-L.ht))}s`;
+ if(t==='$')return`${head} ${L.v} ${money(L.amt)}`;if(t==='w')return`${head} ${L.v} · until day ${L.until}`;if(t==='m')return`${head} ${L.v} · press E`;return head}
+function legNext(L){L.i++;L.on=0;waypoint=null;ents.forEach(e=>{if(e.leg===L.slot)e.leg=0});tone(880,.08);
+ if(L.i>=L.st.length){const pay=Math.round((100+L.k*40)/10)*10;P.cash+=pay;P.rep+=1;
+  if(L.slot==='m'){const m=v3P().mob;m.lgd=m.m;P.legM=null;note(`LA TAVOLA: legwork done (+${money(pay)}). The job is ready.`,'#ff8f99')}
+  else{P.legDone=P.legDone||{};P.legDone[L.tr]=L.k;P.leg=null;note(`${legName(L)}: legwork done (+${money(pay)}). Mission ready.`,'#7dff6a');if(state==='play')setTimeout(()=>{if(P&&state==='play')startMission(L.tr)},600)}
+  save();return}
+ legBegin(L);note(`${legName(L)}: ${legText(L)}`,'#ffd23f')}
+let legT=0;
+function legTick(dt){if(!P||GM==='online')return;legT-=dt;for(const L of [P.leg,P.legM]){if(!L)continue;if(!L.on)legBegin(L);const t=L.st[L.i];
+ if(t==='g'||t==='n'){if(L.tg&&Math.hypot(L.tg.x-P.x,L.tg.y-P.y)<30){if(t==='n'&&!(P.time>=1200||P.time<240)){if(legT<=0){legT=8;note('Come back after 8 PM.','#ff8f99')}}else legNext(L)}}
+ else if(t==='f'){const alive=ents.filter(e=>e.leg===L.slot).length;if(L.mk>=L.fn){legNext(L);note('Clear.','#7dff6a')}else if(alive<Math.min(4,L.fn-L.mk)&&Math.hypot(L.fx-P.x,L.fy-P.y)<500&&legT<=0){legT=1.5;legSpawn(L,1)}}
+ else if(t==='h'){if(Math.hypot(L.fx-P.x,L.fy-P.y)<140){L.ht+=dt;if(Math.floor(L.ht/9)>Math.floor((L.ht-dt)/9))legSpawn(L,1);if(L.ht>=L.hold)legNext(L)}else if(legT<=0){legT=5;note('Get back to the spot!','#ff8f99')}}
+ else if(t==='$'){if(P.cash>=L.amt&&state==='play'){P.cash-=L.amt;note('Paid '+money(L.amt),'#ff8f99');legNext(L)}}
+ else if(t==='w'){if(P.day>=L.until)legNext(L)}}}
+function legGame(L){closeMenu();enterStory({bg:L.cat==='hoop'?'court':L.cat==='music'?'studio':L.cat==='school'?'school':'block',who:legName(L),title:'Legwork'});
+ storyBox(legName(L),`<b class="st">LEGWORK ${L.i+1}/${L.st.length}</b><br>${L.v}. Get it right and you move on.`,[{l:'START',f:()=>runGame(L.g,{n:5,hard:L.k>10},sc=>{if(sc>=.6){storyBox(legName(L),'<b style="color:#7dff6a">Done.</b>',[{l:'CONTINUE',f:()=>{exitStory();legNext(L)}}])}else storyBox(legName(L),'<b style="color:#ff6a7a">Not good enough.</b>',[{l:'TRY AGAIN',f:()=>legGame(L)},{l:'LATER',f:exitStory}])})},{l:'LATER',f:exitStory}])}
+function legLine(){const o=[];if(P.leg)o.push(`<span style="color:${(TRACKS[P.leg.tr]||{}).c||'#ffd23f'}">${esc(legName(P.leg))}:</span> ${esc(legText(P.leg))}`);return o.join('<br>')}
+// story: missions after the first need legwork before they start
+const _v31sm=startMission;
+startMission=function(tr){const k=P.mis[tr];if(!MIS[tr][k])return;P.legDone=P.legDone||{};
+ if(k===0||GM==='online'||P.legDone[tr]===k)return _v31sm(tr);
+ if(P.leg&&P.leg.tr!==tr)return note(`Finish the ${legName(P.leg)} legwork first (or drop it in STORY).`,'#ff8f99');
+ if(!P.leg)P.leg=legNew(tr,k,'s');const L=P.leg;
+ enterStory({bg:MIS[tr][k][1],who:MIS[tr][k][2],title:'Legwork'});
+ storyBox(MIS[tr][k][2],`<b class="st">${esc(TRACKS[tr].n)} · Mission ${k+1}/${MIS[tr].length}: ${esc(MIS[tr][k][0])}</b><br>Before this goes down, you have work to do out on the street. ${L.st.length} steps. Your next step shows above the map, and GPS points you there.<br><small>Next: ${esc(L.on?legText(L):LEGV[L.st[L.i]][0])}</small>`,[{l:'ON IT',f:exitStory},{l:'DROP THIS LEGWORK',f:()=>{P.leg=null;waypoint=null;exitStory()}}])};
+// La Tavola: each job needs its legwork first
+const _v31mt=mobTick,_v31mo=mobObj;
+function mobGate(){if(!P||!mobOK())return false;const c=mobCur();if(!c)return false;const{m}=c;if(m.m<1||m.s!==0||P.day<m.hold||m.lgd===m.m)return false;if(!P.legM||P.legM.k!==m.m)P.legM=legNew('mob',m.m,'m');return true}
+mobTick=function(dt){if(mobGate())return;return _v31mt(dt)};
+mobObj=function(){if(mobGate()&&P.legM)return'Legwork · '+legText(P.legM);return _v31mo()};
+const _v31vo=v3Obj;v3Obj=function(){_v31vo();const el=$('#v3obj'),t=P&&GM!=='online'?legLine():'';if(el&&t){el.innerHTML+=(el.innerHTML?'<br>':'')+t;el.style.display=state==='play'?'block':'none'}};
+const _v31vt=v3Tick;v3Tick=function(dt){_v31vt(dt);if(P&&GM!=='online'){legTick(dt);dfcTick()}};
+const _v31vi=v3Interact;v3Interact=function(){if(P&&GM!=='online'&&!P.car)for(const L of [P.leg,P.legM])if(L&&L.on&&L.st[L.i]==='m'){tone(520,.05);legGame(L);return true}return _v31vi()};
+const _v31vp=v3Prompt;v3Prompt=function(){_v31vp();if(!P||GM==='online'||P.car||state!=='play')return;for(const L of [P.leg,P.legM])if(L&&L.on&&L.st[L.i]==='m'){const pr=$('#prompt');pr.style.display='block';pr.textContent='[E] Legwork: '+L.v;return}};
+const _v31st=storyTab;storyTab=function(){if(GM==='online'||!P.leg)return _v31st();const m0=menu;menu=function(t,h,items,ph){const L=P.leg;items=[{l:`<b style="color:#ffd23f">LEGWORK</b> ${esc(legName(L))}: ${esc(legText(L))}`,r:'GPS',f:()=>{if(L.tg){waypoint={x:L.tg.x,y:L.tg.y};note('GPS: '+L.tg.n,'#7dff6a')}closeMenu()}},{l:'Drop this legwork',r:'',f:()=>{P.leg=null;waypoint=null;storyTab()}},...items];menu=m0;return m0(t,h+'<p><small>Every storyline now runs 60 missions. Each mission after the first has legwork out in the world first.</small></p>',items,ph)};try{_v31st()}finally{menu=m0}};
+
+/* --- 112 more guns --- */
+const GUN31=[
+ ['pistol',[18,34],[.18,.4],[.03,.06],[300,2500],[12,34],'Bodega Special .22|Corner Nine|Hush .380|Snub Compact|Steel Lady 1911|Brick 10mm|Twin Tone 9|Night Shift .40|Pocket Rocket|*Chrome Heart 9|Bronx Bull .45|Lil Mama .25|*Gold Grip 9|*Ivory 1911|Ghost Polymer 9|Long Slide .40|Ferry Nine|Stoop Kid .32|Turnpike .357 Auto|*Midnight .45|Burner 17|Tiny Terror .380|Kingston 9|Queen Bee .40'],
+ ['revolver',[40,90],[.5,.8],[.02,.04],[700,4000],[6,6],'Six Shooter .38|Bulldog .44|Snubnose .357|Peacemaker .45 Long|*Hand Cannon .500|Silver Fox .357|Old Glory .44|*Dragon .454'],
+ ['smg',[10,18],[.05,.09],[.08,.15],[900,5000],[30,60],'Box Nine|Spray Can|Hornet SMG|Viper PDW|Bodega Buzz|Vektor 45|Scorpion Mini|Mac Daddy 10|Mac Lite 11|Tunnel Rat SMG|Hive 9|Static PDW|*Nightcrawler|Ratchet 40|Saw Blade SMG|*Gold Mac'],
+ ['shotgun',[10,16],[.7,1.1],[.18,.32],[800,6000],[8,20],'Street Pump|Double Barrel|Coach Gun|Riot 12|Auto 12|*Drum 12|Lever 20ga|Slug Thrower|Bullpup 12|Breacher|Trench 97|*Gold Pump'],
+ ['rifle',[26,40],[.09,.16],[.03,.07],[2500,12000],[30,60],'M-Four Carbine|AK Folder|Bullpup 556|SKS Classic|Lever .30-30|Battle Rifle 7.62|*Ghost AR|Heavy Scout|Desert Bullpup|G-Three|Tactical 300 BLK|Pistol AR|Krinkov|Marksman DMR|Burst Carbine|Red Dot AR|*Chrome Drako|*Gold Mini Drako'],
+ ['sniper',[90,180],[1,1.6],[.002,.006],[6000,30000],[5,10],'Bolt .30-06|Hunter .270|Long Range .338|*Anti-Material .50|Suppressed .300|Semi DMR .308|Rooftop 6.5|*Gold Scope .50'],
+ ['lmg',[22,34],[.045,.07],[.08,.12],[12000,60000],[100,200],'Squad Gun|Belt 7.62|Drum Carbine|*Minigun|Hailstorm|*Pig 60'],
+ ['melee',[20,55],[.3,.6],[0,0],[30,800],[1,1],'Machete|Crowbar|Brass Knuckles|Hammer|Golf Club|Tire Iron|Lead Pipe|Hockey Stick|*Katana|Pool Cue|Shovel|Fire Axe|Nightstick|*Gold Knuckles'],
+ ['special',[0,0],[0,0],[0,0],[0,0],[0,0],'Flare Gun|Taser|Crossbow|*Compound Bow|Nail Gun|Paintball Marker']];
+const GSPEC={'Flare Gun':{dmg:40,rate:1.2,spread:.03,price:500,ammoP:60,ammoN:6},'Taser':{dmg:16,rate:.9,spread:.02,price:350,ammoP:30,ammoN:8},'Crossbow':{dmg:80,rate:1.3,spread:.01,price:1800,ammoP:80,ammoN:10},'Compound Bow':{dmg:70,rate:.9,spread:.012,price:2400,ammoP:60,ammoN:12},'Nail Gun':{dmg:9,rate:.12,spread:.1,price:300,ammoP:20,ammoN:50},'Paintball Marker':{dmg:3,rate:.1,spread:.06,price:150,ammoP:15,ammoN:100}};
+const GCLS={pistol:'Pistols',revolver:'Revolvers',smg:'SMGs',shotgun:'Shotguns',rifle:'Rifles',sniper:'Sniper rifles',lmg:'Machine guns',melee:'Melee',special:'Special'};
+for(const k of WK)W[k].cls=W[k].melee?'melee':k==='uzi'||k==='tec'||k==='mp5'?'smg':k==='shotgun'||k==='sawed'?'shotgun':k==='sniper'?'sniper':k==='lmg'?'lmg':k==='ak'||k==='ar'||k==='draco'?'rifle':'pistol';
+for(const[cls,dm,rt,sp,pr,am,names]of GUN31)names.split('|').forEach((raw,i,arr)=>{const p=raw[0]==='*',n=p?raw.slice(1):raw,key='g31_'+cls+i,f=arr.length>1?i/(arr.length-1):0,j=(dHash(n)%1000)/1000,mix=(a)=>a[0]+(a[1]-a[0])*(.6*f+.4*j);
+ let w=GSPEC[n]?{n,...GSPEC[n]}:{n,dmg:Math.round(mix(dm)),rate:+mix(rt).toFixed(3),spread:+mix(sp).toFixed(3),price:Math.round(mix(pr)/10)*10,ammoN:Math.round(mix(am))};
+ if(!GSPEC[n]&&cls!=='melee')w.ammoP=Math.max(20,Math.round(w.price*.04/5)*5);if(cls==='melee'){w.melee=1;w.ammoP=0;w.ammoN=1;delete w.spread}
+ if(cls==='shotgun')w.pellets=6+(i%5);if(n==='Minigun'){w.rate=.03;w.spread=.12}
+ if(p){w.prem=1;w.price=Math.round(w.price*1.5/10)*10;if(w.spread)w.spread=+(w.spread*.7).toFixed(3);w.dmg=Math.round(w.dmg*1.1)}
+ w.cls=cls;W[key]=w;WK.push(key)});
+gunShop=function(p,cat){const mk=P.age<18?1.5:1,pm=prem();if(!cat){const items=Object.keys(GCLS).map(c=>{const L=WK.slice(1).filter(k=>W[k].cls===c);return{l:`${GCLS[c]} <small>(${L.length})</small>`,r:L.filter(k=>P.guns[k]!==undefined).length+' owned',f:()=>gunShop(p,c)}});
+  items.push({l:'<b style="color:#ffd23f">PREMIUM</b> guns',r:pm?'UNLOCKED':'locked',f:()=>gunShop(p,'prem')});items.push({l:'Kevlar vest (+50 armor)',r:money(300*mk),dis:P.armor>=50,f:()=>buy(300*mk,()=>P.armor=50,()=>gunShop(p))});
+  return menu(p.name,`<p>${P.age<18?'Clerk eyes you: "No ID? No paperwork. Costs extra, shorty." (+50% until 18)':'"What are you looking for?"'} · ${WK.length-1} weapons · Cash ${money(P.cash)}</p>`,items)}
+ const L=WK.slice(1).filter(k=>cat==='prem'?W[k].prem:W[k].cls===cat),items=[{l:'‹ Back',r:'',f:()=>gunShop(p)}];
+ for(const k of L){const w=W[k],own=P.guns[k]!==undefined,lock=w.prem&&!pm;const st=w.melee?`dmg ${w.dmg}`:`dmg ${w.dmg}${w.pellets?'x'+w.pellets:''} · ${Math.round(1/w.rate*60)} rpm`;
+  items.push({l:(own?'✓ ':'')+(w.prem?'<b style="color:#ffd23f">★</b> ':'')+w.n+` <small>(${st})</small>`,r:lock?'PREMIUM':money(w.price*mk),dis:own||lock,f:()=>buy(w.price*mk,()=>{P.guns[k]=w.ammoN;P.cur=k;note('Copped a '+w.n)},()=>gunShop(p,cat))});
+  if(own&&!w.melee)items.push({l:'  '+w.n+' ammo x'+w.ammoN+' <small>(have '+P.guns[k]+')</small>',r:money(w.ammoP*mk),f:()=>buy(w.ammoP*mk,()=>P.guns[k]+=w.ammoN,()=>gunShop(p,cat))})}
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':GCLS[cat]),`<p>${cat==='prem'&&!pm?'Premium members get these: tighter spread and more damage.':''} Cash ${money(P.cash)}</p>`,items)};
+
+/* --- more drip --- */
+const FIT31=[
+ ['shirt','',0,'tee','Tee',[['Navy','#1e2a4a'],['Forest','#2a5a3a'],['Maroon','#6a1a2a'],['Orange','#e87a20'],['Sky blue','#6ab0e8'],['Lavender','#b8a0e0'],['Mustard','#c8a030'],['Brown','#5a3a2a'],['Teal','#1a8a8a'],['Lime','#9ad040'],['Coral','#f07a6a'],['Tie-dye','#c060c0'],['Charcoal','#3a3a42'],['*Designer logo','#f0e8d0']],20],
+ ['shirt','',1,'hood','Hoodie',[['Navy','#1e2a4a'],['Red','#a81d2a'],['Green','#2a6a3a'],['Cream','#e8dcc0'],['Pink','#e88ab0'],['Purple','#5a2a8a'],['Orange','#e87a20'],['Brown','#5a3a2a'],['*Box logo','#c01a2a'],['*Glow','#4af0c0']],55],
+ ['shirt','jacket',0,'jkt','',[['Black puffer','#16161a'],['Red puffer','#b01a2a'],['Silver puffer','#c0c4cc'],['Denim jacket','#3a5a8a'],['Windbreaker','#2a8ad0'],['Camo puffer','#4a5232'],['Fleece','#8a7a60'],['Peacoat','#2a2a3a'],['Trench coat','#a08a60'],['Rain jacket','#f0d020'],['Letterman','#1a3a6a'],['*Shearling','#8a5a30'],['*Mink','#3a2a20'],['*Gold puffer','#d8b040']],160],
+ ['shirt','button',0,'btn','',[['White button-up','#f0f0f0'],['Flannel','#a02a2a'],['Pink button-up','#e8a0b8'],['Black button-up','#1a1a1e'],['Hawaiian shirt','#20a0a0'],['Striped shirt','#6a8ab0'],['Linen shirt','#e8dcc0'],['*Silk shirt','#7a1a4a']],60],
+ ['shirt','sweater',0,'swt','',[['Gray sweater','#7a7a84'],['Navy sweater','#1e2a4a'],['Christmas sweater','#b02030'],['Cardigan','#8a6a4a'],['Turtleneck','#1a1a1e'],['Crewneck','#2a5a3a'],['Knit vest','#a08a60'],['*Cashmere','#d8c8b0']],75],
+ ['shirt','tank',0,'tnk','',[['Black tank','#1a1a1e'],['Gray tank','#7a7a84'],['Red tank','#a81d2a'],['Jersey tank','#1d4fa8'],['Crop tank','#e88ab0'],['Mesh tank','#2a2a30']],15],
+ ['shirt','dress',0,'drs','',[['Blue dress','#2a4ab0'],['White dress','#f0f0f0'],['Green dress','#2a6a3a'],['Floral dress','#e07aa0'],['Purple dress','#6a3a9a'],['Gold dress','#d8b040'],['Silver dress','#c0c4cc'],['Denim dress','#3a5a8a'],['*Gala gown','#7a0a2a'],['*Sequin dress','#e8d0f0']],130],
+ ['shirt','suit',0,'sut','',[['Navy suit','#1e2a4a'],['Gray suit','#5a5a62'],['Pinstripe suit','#2a2a34'],['White suit','#f0f0f0'],['*Velvet blazer','#5a1a3a'],['*Tux','#0e0e12']],420],
+ ['pants','',0,'jns','',[['Light jeans','#7a9ac8'],['Ripped jeans','#4a6a9a'],['White jeans','#f0f0f0'],['Gray jeans','#5a5a62'],['Baggy jeans','#2a4a7a'],['Stacked jeans','#1e2a4a'],['*Designer jeans','#16161e'],['*Paint splatter jeans','#4a6a9a']],45],
+ ['pants','',0,'swp','',[['Black sweats','#16161a'],['Navy sweats','#1e2a4a'],['Red sweats','#a81d2a'],['Cream sweats','#e8dcc0'],['Green sweats','#2a5a3a'],['Tech fleece pants','#4a4a52']],35],
+ ['pants','',0,'crg','',[['Black cargos','#16161e'],['Olive cargos','#4a5a3a'],['Gray cargos','#5a5a62'],['*Utility cargos','#3a3a30']],45],
+ ['pants','shorts',0,'sht','',[['Red ball shorts','#a81d2a'],['Blue ball shorts','#1d4fa8'],['Khaki shorts','#8a7a50'],['Swim trunks','#20a0d0'],['Camo shorts','#4a5232'],['Biker shorts','#121216'],['Gray sweat shorts','#7a7a84'],['*Mesh shorts','#e8c020']],28],
+ ['pants','skirt',0,'skt','',[['Denim skirt','#3a5a8a'],['Pleated skirt','#1e2a4a'],['Leather skirt','#1a1414'],['Pink skirt','#e88ab0'],['Long skirt','#8a6a4a'],['*Sequin skirt','#d8c0f0']],50],
+ ['pants','',0,'slk','',[['Black slacks','#16161a'],['Navy slacks','#1e2a4a'],['Khaki slacks','#a08a60'],['Pinstripe slacks','#2a2a34'],['*Velvet slacks','#5a1a3a']],75],
+ ['hat','',0,'cap','',[['Gray fitted','#7a7a84'],['Green fitted','#2a5a3a'],['White fitted','#f0f0f0'],['Pink fitted','#e88ab0'],['Snapback','#1e2a4a'],['Trucker hat','#c8a030'],['Dad hat','#e8dcc0'],['Bucket hat','#8a7a50'],['Yankees-blue fitted','#1a2a4a'],['*Gold fitted','#d8b040']],30,'cap'],
+ ['hat','',0,'bnn','',[['Black beanie','#16161a'],['Red beanie','#a81d2a'],['Orange beanie','#e87a20'],['Gray beanie','#7a7a84'],['Pom beanie','#e8dcc0'],['*Designer beanie','#6a1a2a']],18,'beanie'],
+ ['hat','',0,'drg','',[['Black durag','#16161a'],['Red durag','#a81d2a'],['Blue durag','#1d4fa8'],['Gold durag','#d8b040'],['Pink durag','#e88ab0'],['*Velvet durag','#5a1a3a']],12,'durag'],
+ ['hat','',0,'msk','',[['Camo ski mask','#4a5232'],['*Red ski mask','#a81d2a']],30,'mask'],
+ ['shoes','kick',0,'kck','',[['Triple white','#fafafa'],['Triple black','#121214'],['Gray runners','#8a8a92'],['Green highs','#2a8a4a'],['Orange runners','#e87a20'],['Pink runners','#e88ab0'],['Court classics','#e8e0d0'],['Skate shoes','#3a3a42'],['Retro 4s','#d8d8e0'],['Foam runners','#c8b890'],['*Diamond highs','#c8f0ff'],['*Gold 1s','#e8c040']],130],
+ ['shoes','boots',0,'bts','',[['Black boots','#16161a'],['Brown boots','#5a3a2a'],['Rain boots','#f0d020'],['Hiking boots','#8a6a4a'],['Combat boots','#2a2a2a'],['*Snakeskin boots','#9a8a50']],160],
+ ['shoes','heels',0,'hls','',[['Red heels','#b0203a'],['Nude heels','#d8b8a0'],['Silver heels','#c0c4cc'],['Platform heels','#1a1a1e'],['*Crystal heels','#e8f0ff']],120]];
+const FIT31N=[];
+for(const[slot,kind,hood,tag,suf,list,base,hat]of FIT31)list.forEach(([raw,c],i)=>{const p=raw[0]==='*',n=(p?raw.slice(1):raw)+(suf?' '+suf.toLowerCase():''),id='f31_'+tag+i;if(FI[id])return;
+ const f={id,slot,n,c,p:Math.round(base*(p?4:1+(dHash(n)%60)/100)/5)*5};if(kind)f.kind=kind;if(hood)f.hood=1;if(hat)f.hat=hat;if(p)f.prem=1;FIT.push(f);FI[id]=f;FIT31N.push(f)});
+const DSLOT={shirt:'Tops',pants:'Bottoms',hat:'Hats',shoes:'Shoes'};
+dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0).length})</small>`,r:'',f:()=>dripShop(p,s)}));items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
+  return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
+ const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:f.slot===cat));
+ const items=[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
+  return{l:`<span class="bul" style="background:${f.c};border:1px solid #fff4"></span> ${f.prem?'<b style="color:#ffd23f">★</b> ':''}${f.n}${f.hood?' <small>(hood up: cops spot you closer)</small>':''}${f.hat==='mask'?' <small>(crimes add 40% less heat)</small>':''}${f.gang?` <small style="color:${GC[f.gang]}">${SETN(f.gang)} colors</small>`:''}`,r:on?'WEARING':own?'WEAR':lock?'PREMIUM':money(f.p),dis:on||lock,f:()=>{if(own){wear(f.id);dripShop(p,cat)}else buy(f.p,()=>{P.closet.push(f.id);wear(f.id)},()=>dripShop(p,cat))}}}));
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
+
+/* --- Dead Fresh Cutz: barbershop on Fulton St, Bed-Stuy, with its own beat on the speaker --- */
+const DFC_BEAT={n:'Dead Fresh (Cutz Mix)',bpm:142,key:5,g:[
+ [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
+ [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+ [1,0,1,0,1,1,0,1,1,0,1,0,1,1,0,1],
+ [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+ [1,0,0,1,0,0,2,0,0,0,3,0,0,1,0,0],
+ [1,0,0,2,0,0,3,0,4,0,0,3,0,2,0,0]]};
+const DFC=addLL('shop','Dead Fresh Cutz',3,-73.9504,40.6803,{sk:'barber',dfc:1});
+var dfcOn=false;
+function dfcTick(){if(!P||!DFC)return;const near=Math.hypot(DFC.x-P.x,DFC.y-P.y)<70&&(state==='play'||state==='menu')&&!muted&&!P.car;
+ if(near&&!dfcOn){if(bmT)return;dfcOn=true;bmPlay(DFC_BEAT,true);note('Dead Fresh Cutz · now playing "Dead Fresh"','#ff3344')}
+ else if(!near&&dfcOn){dfcOn=false;bmStop()}}
+const _v31shop=shopMenu;shopMenu=function(p){if(!p.dfc)return _v31shop(p);P.body.groom=P.body.groom||-99;
+ const items=[{l:'Signature "Dead Fresh" cut (fade + line-up + beard)',r:'$40',f:()=>buy(40,()=>{P.body.groom=P.day;P.rep+=1;note('Dead fresh. Everybody on Fulton noticed.','#ff7ad9')},()=>shopMenu(p))},
+  {l:'Line-up',r:'$15',f:()=>buy(15,()=>{P.body.groom=P.day;note('Crispy line-up.','#ff7ad9')},()=>shopMenu(p))},{l:'New hairstyle',r:'$30',f:hairMenu},
+  {l:dfcOn?'Turn the speaker off':'Turn the speaker on',r:'',f:()=>{if(dfcOn){dfcOn=false;bmStop()}else{dfcOn=true;bmPlay(DFC_BEAT,true)}shopMenu(p)}},
+  {l:'Get the "Dead Fresh" beat for your BEAT MAKER',r:(P.beats||[]).some(b=>b.n===DFC_BEAT.n)?'HAVE IT':'$100',dis:(P.beats||[]).some(b=>b.n===DFC_BEAT.n)||(P.beats||[]).length>=20,f:()=>buy(100,()=>{P.beats=P.beats||[];P.beats.push({n:DFC_BEAT.n,bpm:DFC_BEAT.bpm,key:DFC_BEAT.key,g:DFC_BEAT.g.map(r=>r.slice()),q:bmScore(DFC_BEAT)});note('The barber AirDropped you the beat. It is in BEAT MAKER.','#b070ff')},()=>shopMenu(p))},
+  {l:'Barbershop debate',r:'',f:()=>{closeMenu();enterStory({bg:'block',who:'Dre the Barber',title:'Dead Fresh Cutz'});storyBox('Dre the Barber',`<b class="st">DEAD FRESH CUTZ</b><br>${pick(['"Best rapper from Brooklyn. Go."','"Knicks make the Finals this year or not?"','"Best chopped cheese in Bed-Stuy. Wrong answers only."','"Who had the hardest verse this year?"'])}`,[{l:'Make your case',f:()=>{const w=Math.random()<.55;if(w)P.rep+=2;storyBox('Dre the Barber',w?'The whole shop agreed with you. (+2 rep)':'They laughed you out of the chair.',[{l:'DONE',f:exitStory}])}}])}}];
+ menu(p.name,`<p>Fulton St, Bed-Stuy. Chairs full, clippers buzzing, and "Dead Fresh" on the speaker. Cash ${money(P.cash)}</p>`,items)};
 
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
