@@ -1771,7 +1771,9 @@ const TURFOK=o=>typeof o==='string'&&(o in GC||crewReg(o));
 function mwTurfApply(i,o,silent){const h=HOODS[i];if(!h||!TURFOK(o)||h.safe&&o!=='none')return;if(OW.tk)OW.tk[i]=o;if(h.owner===o)return;const was=h.owner;h.owner=o;h.cap=0;
  if(!silent&&state==='play'&&(i===curHood||was===P.set||o===P.set))note(`🌐 ${h.n} is now ${SETN(o)} turf`,GC[o]||'#fff')}
 function mwTurfLocal(i,o){if(mwWS())mwSend({t:'tf',k:i,o});else{const ts=Date.now()+OW.off;OW.tts[i]=ts;OW.tfl[i]=[o,ts];const ks=Object.keys(OW.tfl).sort((a,b)=>OW.tfl[b][1]-OW.tfl[a][1]);for(const k of ks.slice(40))delete OW.tfl[k];if(MP.room)MP.room.presence({tf:OW.tfl}).catch(()=>{})}}
-function mwTurfTick(){if(!OW.tk){OW.tk=HOODS.map(h=>h.owner);return}for(let i=0;i<HOODS.length;i++){const o=HOODS[i].owner;if(o!==OW.tk[i]){OW.tk[i]=o;mwTurfLocal(i,o)}}}
+function mwTurfTick(){if(!OW.tk){OW.tk=HOODS.map(h=>h.owner);return}for(let i=0;i<HOODS.length;i++){const o=HOODS[i].owner;if(o===OW.tk[i])continue;
+ // only a real capture goes to the server: the hood you are standing in, for your own set or crew. Anything else (like loading an old save) snaps back to the shared map.
+ if(i===curHood&&(o===P.set||(typeof myOwn==='function'&&o===myOwn()))){OW.tk[i]=o;mwTurfLocal(i,o)}else if(OW.synced){HOODS[i].owner=OW.tk[i]}else OW.tk[i]=o}}
 // --- messages from the server ---
 function mwRaw(m){if(!m||typeof m!=='object')return;
  if((m.t==='hello'||m.t==='clk')&&typeof m.now==='number'&&isFinite(m.now))OW.off=m.now-Date.now();

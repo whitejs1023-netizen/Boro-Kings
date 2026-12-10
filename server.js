@@ -19,7 +19,7 @@ const DATA = process.env.DATA_FILE || path.join(__dirname, 'world.json');
 // bump RESET_ID to wipe the shared turf map once (hoods go back to their original gangs)
 const RESET_ID = '2026-12-10-day1';
 let world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000 };
-try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded, resetId: w.resetId, epoch: +w.epoch || Date.now() - 60000, rap: w.rap && typeof w.rap === 'object' ? w.rap : {} }; } catch {}
+try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded, resetId: w.resetId, epoch: +w.epoch || Date.now() - 60000, turfFix: w.turfFix, rap: w.rap && typeof w.rap === 'object' ? w.rap : {} }; } catch {}
 if (world.resetId !== RESET_ID) {
   try { if (fs.existsSync(DATA)) fs.copyFileSync(DATA, DATA + '.backup-' + Date.now()); } catch {}
   world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000, rap: world.rap || {} };
@@ -27,6 +27,9 @@ if (world.resetId !== RESET_ID) {
   console.log('[world] turf reset to defaults (' + RESET_ID + ')');
 }
 if (!world.rap || typeof world.rap !== 'object') world.rap = {};
+// bump TURF_FIX to put every hood back to its original gang without resetting the day
+const TURF_FIX = '2026-12-10-mix';
+if (world.turfFix !== TURF_FIX) { world.turf = {}; world.seeded = false; world.turfFix = TURF_FIX; try { fs.writeFileSync(DATA, JSON.stringify(world)); } catch {} console.log('[world] turf back to defaults (' + TURF_FIX + ')'); }
 // ---------- ranked rap battles: server referees, keeps the global fame board ----------
 const battles = new Map(); // id -> {a, b, an, bn, sa, sb, t}
 let bseq = 0;
@@ -126,6 +129,7 @@ wss.on('connection', ws => {
     }
     if (m.t === 'tf') { // a hood changed hands
       const k = +m.k; if (!Number.isInteger(k) || k < 0 || k > 5000 || !turfOK(m.o)) return;
+      const now = Date.now(); c.tfs = (c.tfs || []).filter(t => now - t < 60000); if (c.tfs.length >= 6) return; c.tfs.push(now); // a capture takes time: no mass repaints
       world.turf[k] = m.o; world.seeded = true; saveWorld();
       for (const [w2, c2] of clients) if (c2 !== c) send(w2, { t: 'tf', k, o: m.o });
       return;
