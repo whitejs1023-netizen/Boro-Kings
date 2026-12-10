@@ -509,10 +509,10 @@ function plugMenu(p){const b=p.b;const items=p.sells.map(id=>{const pr=PI[id],pr
  menu(p.name,`<p>${esc(p.bio)} Carrying ${carried()}/${P.cap} · Cash ${money(P.cash)} · Rep ${P.rep}</p><p>Sell to buyers on the street (green $ over their head) by walking up and pressing E. Prices change daily by borough: check PRICES on your phone.</p>`,items)}
 function trapMenu(p){const h=HOODS[p.hood],tr=P.traps[p.hood],held=h.owner===P.set||h.owner===myOwn(),own=held||(GM==='online'&&!!tr),mul=P.path==='dealer'?.75:1;
  if(!own){if(h.safe)return menu(p.name,`<p>${esc(h.n)} has low crime in real life. No gangs run here, so there's no turf to take and no trap to run.</p>`,[]);return menu(p.name,`<p>${esc(h.n)} is ${h.owner==='none'?'unclaimed':SETN(h.owner)+' turf'}. Take the hood for the ${SETN(P.set)} first: clear out rivals and hold the block until the capture bar fills.</p>`,[])}
- if(!tr){const c=Math.round(2000*mul);return menu(p.name,'<p>An empty apartment. Make it a trap house: it pays out every morning and protects the hood from takeovers.</p>',[{l:'Set up trap house',r:money(c),f:()=>buy(c,()=>{P.traps[p.hood]={w:0,stock:{}};note('Trap house open in '+h.n,'#7dff6a');P.rep+=5},()=>trapMenu(p))}])}
+ if(!tr){const c=Math.round(2000*mul);return menu(p.name,'<p>An empty apartment. Make it a trap house: it pays out every morning and protects the hood from takeovers.</p>',[{l:'Set up trap house',r:money(c),f:()=>buy(c,()=>{P.traps[p.hood]={w:0,stock:{}};note('Trap house open in '+h.n,'#7dff6a');P.rep+=5;save()},()=>trapMenu(p))}])}
  const stock=PROD.filter(x=>tr.stock[x.id]).map(x=>x.n+' '+tr.stock[x.id]).join(', ')||'empty';
- const items=[{l:`Hire a worker (${tr.w}/4)`,r:money(500*mul),dis:tr.w>=4,f:()=>buy(500*mul,()=>tr.w++,()=>trapMenu(p))}];
- PROD.forEach(x=>{if(P.inv[x.id]>0)items.push({l:`Drop off all ${x.n} (${P.inv[x.id]})`,r:'stash',f:()=>{tr.stock[x.id]=(tr.stock[x.id]||0)+P.inv[x.id];P.inv[x.id]=0;trapMenu(p)}})});
+ const items=[{l:`Hire a worker (${tr.w}/4)`,r:money(500*mul),dis:tr.w>=4,f:()=>buy(500*mul,()=>{tr.w++;save()},()=>trapMenu(p))}];
+ PROD.forEach(x=>{if(P.inv[x.id]>0)items.push({l:`Drop off all ${x.n} (${P.inv[x.id]})`,r:'stash',f:()=>{tr.stock[x.id]=(tr.stock[x.id]||0)+P.inv[x.id];P.inv[x.id]=0;save();trapMenu(p)}})});
  if(P.heat>0)items.push({l:'Lay low here for 3 hours (heat gone)',r:'',f:()=>{closeMenu();P.heat=0;ents=ents.filter(e=>e.kind!=='cop');advance(180);note('Laid low. The block is quiet.','#7dff6a')}});
  items.push({l:'Sleep till morning (full HP)',r:'',f:()=>{const m=1440-P.time+420;closeMenu();advance(m);P.hp=P.maxHp;if(P.ls){P.ls.sleep=100;P.ls.mood=clp(P.ls.mood+5)}note('Slept at the trap. New day.')}});
  menu('Trap house · '+h.n,`${held?'':`<p style="color:#ff8f99"><b>CLOSED:</b> ${esc(SETN(h.owner))} took ${esc(h.n)}. This trap is still yours, but it won't pay until you take the hood back.</p>`}<p>Workers ${tr.w} · Stock: ${esc(stock)}. Workers sell ${10+tr.w*12} units a day at street price and pay ${money(100+150*tr.w)} base.</p>`,items)}
@@ -995,7 +995,7 @@ const UPDATES=[
 ['v32','1796906000-v32','E-ZPASS: toll gantries on the bridges, tunnels, NJ Turnpike and Garden State Parkway (23 of them). Every toll a Ryde passes costs you $30 during the ride. Run out of cash and the driver kicks you out right at the toll, no refund. Ryde quotes show the tolls on your trip before you book.'],
 ['v33','1796907000-v33','ONLINE PVP + CREWS: in BORO KINGS ONLINE you can now shoot and kill any other player, friends included. A kill takes 10% of their cash (up to $5,000) and +8 rep, and you get 6 seconds of spawn protection after you respawn. Start your own crew for $1,000 (phone › ONLINE › CREW): name it, pick a color, invite players near you, and take over hoods together. Crew turf shows in your color on everyone\'s map and your crew tag floats over your head.'],
 ['v34','1796908000-v34','PLUGS AND WEED SPOTS EVERYWHERE: every neighborhood and town in NYC, New Jersey and Long Island now has its own plug and its own weed spot (255 new plugs, 255 new weed spots). Each plug has their own prices and menu. Find them on the map or walk around: they show up as you discover them.'],
-['v35','this update','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online.'],
+['v35','this update','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -3663,6 +3663,7 @@ const _v33ot=onlineTab;onlineTab=function(){if(GM!=='online')return _v33ot();con
   addP('weed',`${h.n} ${WN[(r>>>4)%WN.length]}`,h.b,h.x-8,h.y+1,{hood:i});nw++});
  window.__v34=[np,nw]}
 
+setInterval(()=>{if(P&&state==='play')save()},45000);
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
@@ -3799,8 +3800,10 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{keys={};mouse.down=false});
 const mpos=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*VW;mouse.y=(e.clientY-r.top)/r.height*VH};
 cv.addEventListener('mousemove',mpos);cv.addEventListener('mousedown',e=>{mpos(e);if(state==='play'){ac();mouse.down=true}else if(state==='story')gameClick(mouse.x,mouse.y)});addEventListener('mouseup',()=>mouse.down=false);cv.addEventListener('contextmenu',e=>e.preventDefault());
-$('#chatIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){mpSay($('#chatIn').value);$('#chatBox').style.display='none';$('#chatIn').blur()}if(e.key==='Escape'){$('#chatBox').style.display='none';$('#chatIn').blur()}});
-$('#chatGo').onclick=()=>{mpSay($('#chatIn').value);$('#chatBox').style.display='none'};
+function chatClose(send){const i=$('#chatIn'),v=i.value;i.value='';$('#chatBox').style.display='none';i.blur();$('#chatGo').blur();if(send&&v.trim())mpSay(v)}
+$('#chatIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();chatClose(true)}else if(e.key==='Escape')chatClose(false)});
+$('#chatIn').addEventListener('keyup',e=>e.stopPropagation());
+$('#chatGo').addEventListener('mousedown',e=>e.preventDefault());$('#chatGo').onclick=()=>chatClose(true);
 $('#danceBtn').onclick=()=>{if(state==='play')danceMenu();else if(state==='menu')closeMenu()};
 $('#mapBtn').onclick=()=>{if(state==='play')bmOpen();else if(state==='bigmap')bmClose()};
 $('#phoneBtn').onclick=()=>{if(state==='play')phone('MAP');else if(state==='menu')closeMenu()};

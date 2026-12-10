@@ -127,7 +127,8 @@ wss.on('connection', ws => {
       if (!/^[a-z]{1,4}$/.test(k)) continue;
       if (v === null) delete next[k]; else next[k] = v;
     }
-    if (next.say && typeof next.say === 'object') next.say = { t: Date.now(), m: cleanChat(next.say.m || '') };
+    // stamp a chat line only when this message actually carries one (otherwise every move re-sent the old line)
+    if ('say' in m.d) { if (next.say && typeof next.say === 'object') next.say = { t: Date.now(), m: cleanChat(next.say.m || '') }; else delete next.say; }
     if (typeof next.n === 'string') next.n = cleanChat(next.n).slice(0, 14);
     if (typeof next.id === 'string') next.id = next.id.slice(0, 16);
     if (JSON.stringify(next).length > MAX_MSG) return;
