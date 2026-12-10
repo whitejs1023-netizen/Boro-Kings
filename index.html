@@ -466,7 +466,7 @@ const GC={crips:'#2f7bff',bloods:'#ff3344',none:'#9a98a8',solo:'#e8e8e8',opp:'#b
 const SKINS=['#f1c9a5','#d9a37a','#b07850','#8a5a3a','#5e3c26','#3e2618'],SHIRTS=['#c8c8c8','#7a7a2a','#2a7a4a','#aa6a2a','#5a4a8a','#888','#e0c060','#3a6aaa'];
 let P=null,state='title',ents=[],bullets=[],parts=[],texts=[],street=[],plugPx=[],cam={x:0,y:0},mouse={x:240,y:135,down:false},keys={},curHood=-1,waypoint=null,big=null,transit=null,log=[];
 const RIVAL=()=>P.set==='solo'?P.exSet:P.set==='crips'?'bloods':'crips';
-const SETN=s=>s==='crips'?'Crips':s==='bloods'?'Bloods':s==='opp'?'Opps':s==='solo'?'Solo':'Nobody';
+const SETN=s=>typeof s==='string'&&s.startsWith('c:')?(s.match(/^c:([^|]+)/)||[0,'Crew'])[1]:s==='crips'?'Crips':s==='bloods'?'Bloods':s==='opp'?'Opps':s==='solo'?'Solo':'Nobody';
 function rollPrices(){if(GM==='online'&&!rollPrices.s){rollPrices.s=1;const R=Math.random;let st=(Math.floor(wMin()/1440)*7919+13)%2147483647;Math.random=()=>{st=(st*48271)%2147483647;return st/2147483647};try{rollPrices()}finally{Math.random=R;rollPrices.s=0}return}street=BN.map((_,b)=>PROD.map(p=>Math.round(p.sell*BMUL[b]*rnd(.72,1.38))));plugPx=BN.map(()=>PROD.map(p=>Math.round(p.buy*rnd(.85,1.2))))}
 const sellPx=(b,id)=>Math.round(street[b][PROD.indexOf(PI[id])]*(P.path==='dealer'?1.25:1));
 const carried=()=>PROD.reduce((s,p)=>s+P.inv[p.id],0);
@@ -507,7 +507,7 @@ function plugMenu(p){const b=p.b;const items=p.sells.map(id=>{const pr=PI[id],pr
   return[1,5,10].map(q=>({l:(lock?'🔒 ':'')+`${pr.n} x${q}`+(lock?` <small>(needs ${pr.rep} rep)</small>`:''),r:money(price*q),dis:lock,f:()=>{if(carried()+q>P.cap)return note('Bag full ('+P.cap+')','#ff3344');buy(price*q,()=>{P.inv[id]+=q},()=>plugMenu(p))}}))}).flat();
  items.push({l:'Duffel bag (+40 carry)',r:'$400',f:()=>buy(400,()=>{P.cap+=40;note('Carry now '+P.cap)},()=>plugMenu(p))});
  menu(p.name,`<p>${esc(p.bio)} Carrying ${carried()}/${P.cap} · Cash ${money(P.cash)} · Rep ${P.rep}</p><p>Sell to buyers on the street (green $ over their head) by walking up and pressing E. Prices change daily by borough: check PRICES on your phone.</p>`,items)}
-function trapMenu(p){const h=HOODS[p.hood],own=h.owner===P.set,tr=P.traps[p.hood],mul=P.path==='dealer'?.75:1;
+function trapMenu(p){const h=HOODS[p.hood],own=h.owner===P.set||h.owner===myOwn(),tr=P.traps[p.hood],mul=P.path==='dealer'?.75:1;
  if(!own){if(h.safe)return menu(p.name,`<p>${esc(h.n)} has low crime in real life. No gangs run here, so there's no turf to take and no trap to run.</p>`,[]);return menu(p.name,`<p>${esc(h.n)} is ${h.owner==='none'?'unclaimed':SETN(h.owner)+' turf'}. Take the hood for the ${SETN(P.set)} first: clear out rivals and hold the block until the capture bar fills.</p>`,[])}
  if(!tr){const c=Math.round(2000*mul);return menu(p.name,'<p>An empty apartment. Make it a trap house: it pays out every morning and protects the hood from takeovers.</p>',[{l:'Set up trap house',r:money(c),f:()=>buy(c,()=>{P.traps[p.hood]={w:0,stock:{}};note('Trap house open in '+h.n,'#7dff6a');P.rep+=5},()=>trapMenu(p))}])}
  const stock=PROD.filter(x=>tr.stock[x.id]).map(x=>x.n+' '+tr.stock[x.id]).join(', ')||'empty';
@@ -991,7 +991,9 @@ const UPDATES=[
 ['v28','1796837296-85da','Two games in one: BORO KINGS (single-player story) and BORO KINGS ONLINE (multiplayer), each with its own save. Online has 10 Online Jobs (Corner Drop, Pizza Rush, Long Haul, Street Sprint, Borough Race, Tag the Block, Chain Hunt, Crew Up, Dance Battle, Bank Job), Online Rank with rewards, and a daily double. New TRANSFER tab moves cash and cars and copies clothes and unlocks between the two games.'],
 ['v29','1796857000-a7c1','ONLINE is one shared world per server. Everyone sees the same clock, day, weather and street prices. Turf is shared: when the Bloods take a hood, it turns red for every player, and the server remembers it. Players near each other see the same pedestrians, traffic, parked cars and police, and the cops chasing another player. Shoot or jack them and it happens for everyone.'],
 ['v30','1796900000-v30','ACCOUNTS + CLOUD SAVES: sign up on the title screen and your games live on the server, so updates never wipe them. 4 story slots and 1 online slot, on any computer. Already have a save on this device? Log in and put it in a slot. NEW PHONE: press P for a real phone home screen, tap an app to open it. Buy a Computer for your crib (or a laptop for your room at Mom\'s) to get the full menu with every tab on one big screen. LONG ISLAND: the whole island, from Nassau out to the Hamptons, the North Fork and Montauk Point. Jones Beach, Long Beach, Fire Island, the parkways and the LIRR from Penn Station to Montauk and Greenport. Start your life in Nassau or Suffolk. LA TAVOLA: a secret Italian family runs New York. 42 missions in 6 acts, phone app TAVOLA. COMMUNITIES: 32 neighborhoods across the city with their own people, food and festivals (phone app HOODS). 53RD ST PARADE: the Puerto Rican Parade fills 53rd St in Sunset Park every 4 days, and a memorial mural for Nereida Martinez stands on the block. SPORTS: every New York team. Buy tickets in the TICKETS app and go to the game. FAMILY: spend real time with your kids, talk with co-parents, get married. DANCER STUDIO: design the club dancers pixel by pixel, with 16 presets.']];
-['v31','this update','LONG STORYLINES: every storyline now runs 60 missions with Part 2 and Part 3, and every mission after the first has legwork out in the world first (scope spots across the map, fights, holding a block, night meets, minigames, paying people, laying low). La Tavola jobs get legwork too. Each storyline is about 10 to 12 hours. 112 NEW GUNS (127 total) in 9 classes: pistols, revolvers, SMGs, shotguns, rifles, snipers, machine guns, melee and specials; gun stores now have a category menu. 160 NEW CLOTHES (216 total) with Tops, Bottoms, Hats and Shoes sections. PREMIUM members get starred guns and drip. DEAD FRESH CUTZ: a new barbershop on Fulton St in Bed-Stuy with its own beat, "Dead Fresh", on the speaker. Grab the beat for your BEAT MAKER.'],
+['v31','1796905000-v31','LONG STORYLINES: every storyline now runs 60 missions with Part 2 and Part 3, and every mission after the first has legwork out in the world first (scope spots across the map, fights, holding a block, night meets, minigames, paying people, laying low). La Tavola jobs get legwork too. Each storyline is about 10 to 12 hours. 112 NEW GUNS (127 total) in 9 classes: pistols, revolvers, SMGs, shotguns, rifles, snipers, machine guns, melee and specials; gun stores now have a category menu. 160 NEW CLOTHES (216 total) with Tops, Bottoms, Hats and Shoes sections. PREMIUM members get starred guns and drip. DEAD FRESH CUTZ: a new barbershop on Fulton St in Bed-Stuy with its own beat, "Dead Fresh", on the speaker. Grab the beat for your BEAT MAKER.'],
+['v32','1796906000-v32','E-ZPASS: toll gantries on the bridges, tunnels, NJ Turnpike and Garden State Parkway (23 of them). Every toll a Ryde passes costs you $30 during the ride. Run out of cash and the driver kicks you out right at the toll, no refund. Ryde quotes show the tolls on your trip before you book.'],
+['v33','this update','ONLINE PVP + CREWS: in BORO KINGS ONLINE you can now shoot and kill any other player, friends included. A kill takes 10% of their cash (up to $5,000) and +8 rep, and you get 6 seconds of spawn protection after you respawn. Start your own crew for $1,000 (phone › ONLINE › CREW): name it, pick a color, invite players near you, and take over hoods together. Crew turf shows in your color on everyone\'s map and your crew tag floats over your head.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -1758,7 +1760,7 @@ const mwGuest=()=>GM==='online'&&!OW.host;
 const mwWS=()=>MP.room&&typeof MP.room.send==='function';
 function mwSend(m){if(mwWS())MP.room.send(m)}
 // --- turf ---
-const TURFOK=o=>typeof o==='string'&&o in GC;
+const TURFOK=o=>typeof o==='string'&&(o in GC||crewReg(o));
 function mwTurfApply(i,o,silent){const h=HOODS[i];if(!h||!TURFOK(o)||h.safe&&o!=='none')return;if(OW.tk)OW.tk[i]=o;if(h.owner===o)return;const was=h.owner;h.owner=o;h.cap=0;
  if(!silent&&state==='play'&&(i===curHood||was===P.set||o===P.set))note(`🌐 ${h.n} is now ${SETN(o)} turf`,GC[o]||'#fff')}
 function mwTurfLocal(i,o){if(mwWS())mwSend({t:'tf',k:i,o});else{const ts=Date.now()+OW.off;OW.tts[i]=ts;OW.tfl[i]=[o,ts];const ks=Object.keys(OW.tfl).sort((a,b)=>OW.tfl[b][1]-OW.tfl[a][1]);for(const k of ks.slice(40))delete OW.tfl[k];if(MP.room)MP.room.presence({tf:OW.tfl}).catch(()=>{})}}
@@ -2749,8 +2751,8 @@ function update(dt){const now=performance.now()/1000;if(GM==='online')wTick();el
  const copNear=ents.some(c=>c.kind==='cop'&&Math.hypot(c.x-P.x,c.y-P.y)<170);P.heat=Math.max(0,Math.min(100,P.heat-dt*(copNear?.25:1.1)));
  const i=tidx(P.x,P.y),hh=hoodOf[i];if(hh<255&&hh!==curHood){curHood=hh;const h=HOODS[hh];note(`${h.n}, ${BN[h.b]} · ${h.safe?'safe area, no gangs':h.owner===P.set?'your turf':h.owner==='none'?'unclaimed':SETN(h.owner)+' turf'}`,h.safe?'#7dff6a':GC[h.owner])}
  const h=HOODS[curHood];
- if(h&&!h.safe&&h.owner!==P.set&&P.set!=='solo'&&tile[i]!==BRIDGE){const rv=ents.some(e=>e.kind==='rival'&&Math.hypot(e.x-P.x,e.y-P.y)<120);if(!rv)h.cap+=dt*(P.path==='banger'?2.2:1.2)*(h.owner==='none'?2:1);
-  if(h.cap>=100){h.owner=P.set;h.cap=0;P.rep+=10;note(`${h.n} belongs to the ${SETN(P.set)} now!`,'#ffd23f');[392,523,659].forEach((f,k)=>setTimeout(()=>tone(f,.15),k*110));checkWin()}}
+ if(h&&!h.safe&&h.owner!==myOwn()&&myOwn()!=='solo'&&tile[i]!==BRIDGE){const rv=ents.some(e=>e.kind==='rival'&&Math.hypot(e.x-P.x,e.y-P.y)<120);if(!rv)h.cap+=dt*(P.path==='banger'?2.2:1.2)*(h.owner==='none'?2:1);
+  if(h.cap>=100){h.owner=myOwn();h.cap=0;P.rep+=10;note(`${h.n} belongs to the ${SETN(myOwn())} now!`,'#ffd23f');[392,523,659].forEach((f,k)=>setTimeout(()=>tone(f,.15),k*110));checkWin()}}
  // population
  spawnT-=dt;if(spawnT<=0){spawnT=.3;const c=k=>ents.filter(e=>e.kind===k).length,night=P.time<300||P.time>1260;
   const own=h&&h.owner===P.set,riv=h&&h.owner===RIVAL(),onB=tile[i]===BRIDGE;
@@ -2761,7 +2763,7 @@ function update(dt){const now=performance.now()/1000;if(GM==='online')wTick();el
  for(const e of [...ents])upd(e,dt,now);
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;const t=tile[tidx(b.x,b.y)];if(t===BLD||t===NJ){b.life=0;parts.push({x:b.x,y:b.y,vx:rnd(-20,20),vy:rnd(-20,20),life:.2,c:'#ffd'});continue}
   if(carBullet(b)){b.life=0;continue}
-  if(b.from==='p'&&GM==='online'&&mwHit(b)){b.life=0;continue}
+  if(b.from==='p'&&GM==='online'&&(pvpHit(b)||mwHit(b))){b.life=0;continue}
   if((b.from==='r'||b.from==='c')&&Math.hypot(b.x-P.x,b.y-P.y+2)<5){hurtP(b.dmg,b.from);b.life=0;continue}
   for(const e of ents){if(Math.hypot(b.x-e.x,b.y-e.y+2)>5)continue;const ok=b.from==='p'?e.kind!=='ally':b.from==='a'?e.kind==='rival':b.from==='r'?e.kind==='ally'||e.kind==='civ':false;if(ok){hurt(e,b.dmg,b.from);b.life=0;break}}}
  bullets=bullets.filter(b=>b.life>0);
@@ -2902,7 +2904,7 @@ function render(){
  if(dark){g.fillStyle=`rgba(10,6,40,${dark})`;g.fillRect(0,0,VW,VH);g.globalCompositeOperation='lighter';g.fillStyle=`rgba(255,200,120,${dark*.12})`;g.beginPath();g.arc(P.x-cam.x,P.y-cam.y,40,0,7);g.fill();g.globalCompositeOperation='source-over';const LC=['#ffd76a','#c8d0ff','#ffe9a0','#ff4040','#ff7ad9','#fff2c0'];g.globalAlpha=Math.min(1,dark*1.7);for(let cy=Math.floor(cam.y/128);cy<=Math.floor((cam.y+VH)/128);cy++)for(let cx=Math.floor(cam.x/128);cx<=Math.floor((cam.x+VW)/128);cx++){const a=LIGHTS.get(cx+','+cy);if(!a)continue;for(let k=0;k<a.length;k+=3){g.fillStyle=LC[a[k+2]];g.fillRect(a[k]-Math.round(cam.x),a[k+1]-Math.round(cam.y),a[k+2]>=3?2:1,a[k+2]>=3?2:1)}}g.globalAlpha=1}
  drawCarLights(dark);
  for(const p of POIS)drawPOI(p);
- glowPOIs(dark);actDraw();v3Draw();mpDraw();
+ glowPOIs(dark);actDraw();ezDraw();v3Draw();mpDraw();crewDraw();
  drawSky();
  g.font=FONT;g.textBaseline='top';for(const t of texts){g.fillStyle='#000';g.fillText(t.t,t.x-cam.x-11,t.y-cam.y+1);g.fillStyle=t.c;g.fillText(t.t,t.x-cam.x-12,t.y-cam.y)}
  if(zCur>1.01){bg.clearRect(0,0,VW,VH);bg.drawImage(cv,0,0);const w=VW/zCur,h=VH/zCur,px=clamp(P.x-cam.x,w/2,VW-w/2),py=clamp(P.y-cam.y,h/2,VH-h/2);ZC={x:px-w/2,y:py-h/2};g.imageSmoothingEnabled=false;g.drawImage(buf,ZC.x,ZC.y,w,h,0,0,VW,VH)}else ZC={x:0,y:0};
@@ -2941,7 +2943,7 @@ function hud(){lsHud();const h=HOODS[curHood];
  $('#hCash').textContent=money(P.cash)+'  REP '+P.rep+(P.music.fame?'  FAME '+P.music.fame:'')+(P.ig&&P.ig.fol>=100?'  FLW '+fmtK(P.ig.fol):'')+(P.hunt?'  HUNTED':'');
  $('#hHeat').textContent='HEAT '+('★'.repeat(stars())+'☆'.repeat(5-stars()))+(lowKey()?' · LOW KEY':'')+(P.hood?' · HOOD':'')+(P.masked?' · MASK':'');$('#hHeat').style.color=stars()?'#ff5566':'#777';
  $('#hTime').textContent=`DAY ${GM==='online'?wDay():P.day} · ${fmtT()}${P.wx&&P.wx!=='clear'?' · '+WXN[P.wx]:''}${MP.room?' · 🌐'+MP.n:''}`;$('#hBoro').textContent=BN[h?h.b:boro[tidx(P.x,P.y)]]||(tile[tidx(P.x,P.y)]===BRIDGE?'On the bridge':'');
- if(h){$('#hHood').innerHTML=`${esc(h.n)} · <span style="color:${h.safe?'#7dff6a':GC[h.owner]}">${h.safe?'NO GANGS':h.owner==='none'?'UNCLAIMED':h.owner.toUpperCase()}</span>`;const cp=h.owner===P.set?100:h.cap;$('#hCap').style.width=cp+'%';$('#hCap').style.background=h.owner===P.set?GC[P.set]:''}
+ if(h){$('#hHood').innerHTML=`${esc(h.n)} · <span style="color:${h.safe?'#7dff6a':GC[h.owner]}">${h.safe?'NO GANGS':h.owner==='none'?'UNCLAIMED':SETN(h.owner).toUpperCase()}</span>`;const mo=myOwn(),cp=h.owner===mo?100:h.cap;$('#hCap').style.width=cp+'%';$('#hCap').style.background=h.owner===mo?GC[mo]:''}
  const w=W[P.cur];$('#hGun').textContent=(P.car?`${CM[P.car.m].n} ${Math.round(Math.abs(P.car.v)/2)}mph ${Math.max(0,Math.round(P.car.hp/CM[P.car.m].hp*100))}% · `:'')+w.n+(w.melee?'':' · '+P.guns[P.cur]+' rds');
  $('#hHigh').style.width=P.high+'%';$('#hStash').textContent=`Pre-rolls ${P.stash.roll} · Edibles ${P.stash.edible}${P.edibles.length?' · kicking in…':''}`;
  $('#hInv').textContent=`Bag ${carried()}/${P.cap}: `+(PROD.filter(p=>P.inv[p.id]).map(p=>p.n+' '+P.inv[p.id]).join(', ')||'empty');
@@ -3577,6 +3579,77 @@ const _v31shop=shopMenu;shopMenu=function(p){if(!p.dfc)return _v31shop(p);P.body
   {l:'Barbershop debate',r:'',f:()=>{closeMenu();enterStory({bg:'block',who:'Dre the Barber',title:'Dead Fresh Cutz'});storyBox('Dre the Barber',`<b class="st">DEAD FRESH CUTZ</b><br>${pick(['"Best rapper from Brooklyn. Go."','"Knicks make the Finals this year or not?"','"Best chopped cheese in Bed-Stuy. Wrong answers only."','"Who had the hardest verse this year?"'])}`,[{l:'Make your case',f:()=>{const w=Math.random()<.55;if(w)P.rep+=2;storyBox('Dre the Barber',w?'The whole shop agreed with you. (+2 rep)':'They laughed you out of the chair.',[{l:'DONE',f:exitStory}])}}])}}];
  menu(p.name,`<p>Fulton St, Bed-Stuy. Chairs full, clippers buzzing, and "Dead Fresh" on the speaker. Cash ${money(P.cash)}</p>`,items)};
 
+/* ---------- v32: E-ZPASS TOLLS (Ryde rides pay $30 per gantry) ---------- */
+const EZ_LL=[['George Washington Bridge',-73.9527,40.8517],['Lincoln Tunnel',-74.0130,40.7620],['Holland Tunnel',-74.0200,40.7270],['Verrazzano Bridge',-74.0450,40.6066],
+ ['Throgs Neck Bridge',-73.7930,40.8000],['Whitestone Bridge',-73.8290,40.8010],['RFK Bridge',-73.9260,40.7800],['Queens-Midtown Tunnel',-73.9650,40.7440],['Hugh Carey Tunnel',-74.0150,40.6960],
+ ['Henry Hudson Bridge',-73.9220,40.8775],['Goethals Bridge',-74.1960,40.6350],['Outerbridge Crossing',-74.2470,40.5260],['Bayonne Bridge',-74.1420,40.6425],['Marine Parkway Bridge',-73.8830,40.5730],
+ ['Cross Bay Bridge',-73.8200,40.6000],['NJ Turnpike · Newark',-74.1500,40.7050],['NJ Turnpike · Secaucus',-74.0500,40.7800],['NJ Turnpike · New Brunswick',-74.4100,40.4900],['NJ Turnpike · Trenton',-74.6900,40.2400],
+ ['Garden State Pkwy · Union',-74.2660,40.6940],['Garden State Pkwy · Raritan',-74.3070,40.4950],['Garden State Pkwy · Asbury Park',-74.0700,40.2200],['Garden State Pkwy · Toms River',-74.2180,39.9650]];
+const EZ=[];
+for(const[n,lo,la]of EZ_LL){const[tx,ty]=tpi(lo,la),X=Math.round(tx),Y=Math.round(ty);let best=-1;
+ for(let r=0;r<48&&best<0;r++)for(let dy=-r;dy<=r&&best<0;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=X+dx,y=Y+dy;if(x<0||y<0||x>=MW||y>=MH)continue;const t=tile[y*MW+x];if(t===HWY||t===BRIDGE){best=y*MW+x;break}}
+ if(best<0)continue;const x=best%MW,y=(best/MW)|0;let h=0,v=0;for(let k=-4;k<=4;k++){const a=tile[y*MW+x+k],b=tile[(y+k)*MW+x];if(a===HWY||a===BRIDGE)h++;if(b===HWY||b===BRIDGE)v++}
+ EZ.push({n,x:x*TS+4,y:y*TS+4,hz:h>=v})}
+function ezTolls(x0,y0,x1,y1){if(!EZ.length)return[];if(!RG)rgBuild();const s0=rgNear(x0,y0),e0=rgNear(x1,y1);if(s0<0||e0<0)return[];const c=rgPath(s0,e0);if(!c||!c.length)return[];
+ const W=RG.W,at=new Map();c.forEach((j,i)=>{if(!at.has(j))at.set(j,i)});const out=[];
+ for(const z of EZ){const cx=Math.floor(z.x/32),cy=Math.floor(z.y/32);let bi=-1;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const i=at.get((cy+dy)*W+cx+dx);if(i!==undefined&&(bi<0||i<bi))bi=i}
+  if(bi>=0)out.push({z,f:Math.max(.08,Math.min(.92,bi/c.length))})}
+ return out.sort((a,b)=>a.f-b.f)}
+const _v32tr=startTransit;startTransit=function(kind,dest,line,mins){const tl=kind==='ride'?ezTolls(P.x,P.y,dest.x,dest.y):[];_v32tr(kind,dest,line,mins);
+ if(transit&&tl.length){transit.tolls=tl;transit.ti=0;transit.dur=2.2+tl.length*1.3}};
+function ezTick(){const k=transit;if(!k||!k.tolls||k.ti>=k.tolls.length)return false;const tl=k.tolls[k.ti];if(k.t<tl.f*k.dur)return false;k.ti++;
+ if(P.cash>=30){P.cash-=30;k.ez={n:tl.z.n,t:performance.now(),ok:1};tone(1320,.06,'square',.04);setTimeout(()=>tone(1760,.06,'square',.04),70);log.unshift('D'+P.day+' '+fmtT()+' · E-ZPass '+tl.z.n+': -$30');return false}
+ const d=rydeSnap(tl.z.x+(tl.z.hz?0:40),tl.z.y+(tl.z.hz?40:0))||{x:tl.z.x,y:tl.z.y};P.x=d.x;P.y=d.y;advance(Math.round(k.mins*tl.f));curHood=-1;state='play';transit=null;$('#hud').style.display='block';
+ tone(160,.3,'sawtooth',.06);note(`You couldn't pay the $30 E-ZPass toll at ${tl.z.n}. The driver kicked you out. No refund.`,'#ff3344');waypoint=waypoint||{x:k.dest.x,y:k.dest.y};return true}
+const _v32rt=renderTransit;renderTransit=function(){_v32rt();const k=transit;if(!k||!k.tolls)return;
+ g.fillStyle='#ffffffcc';g.font=FONT;g.textBaseline='top';g.fillText(`TOLLS ${k.ti}/${k.tolls.length} · $30 EACH · CASH ${money(P.cash)}`.slice(0,54),24,VH-24);
+ if(k.ez&&performance.now()-k.ez.t<1100){g.fillStyle='#5a2a8a';g.fillRect(VW/2-110,60,220,34);g.fillStyle='#fff';g.fillText('E-ZPass  -$30',VW/2-46,66);g.fillStyle='#d8c8ff';g.fillText(k.ez.n.toUpperCase().slice(0,30),VW/2-100,80)}};
+function ezDraw(){for(const z of EZ){const x=Math.round(z.x-cam.x),y=Math.round(z.y-cam.y);if(x<-60||y<-60||x>VW+60||y>VH+60)continue;
+ if(z.hz){g.fillStyle='#5a5a62';g.fillRect(x-2,y-26,3,30);g.fillRect(x-2,y+22,3,30);g.fillStyle='#8a8a94';g.fillRect(x-2,y-26,4,76);g.fillStyle='#5a2a8a';g.fillRect(x-5,y-4,10,10);g.fillStyle='#fff';g.fillRect(x-3,y,6,2)}
+ else{g.fillStyle='#5a5a62';g.fillRect(x-26,y-2,4,6);g.fillRect(x+22,y-2,4,6);g.fillStyle='#8a8a94';g.fillRect(x-26,y-4,52,4);g.fillStyle='#5a2a8a';g.fillRect(x-8,y-9,16,8);g.fillStyle='#fff';g.fillRect(x-5,y-6,10,2)}}}
+const _v32rq=rydeQuote;rydeQuote=function(d){const tl=ezTolls(P.x,P.y,d.x,d.y),m0=menu;if(!tl.length)return _v32rq(d);
+ menu=function(t,h,items,ph){menu=m0;return m0(t,h+`<p style="color:#c8a0ff">E-ZPass: ${tl.length} toll${tl.length>1?'s':''} on the way (${tl.map(o=>esc(o.z.n)).join(', ')}). $30 each, paid during the ride: ${money(30*tl.length)} more. If you run out of cash, the driver kicks you out at the toll.</p>`,items,ph)};try{_v32rq(d)}finally{menu=m0}};
+
+/* ---------- v33: ONLINE PVP + PLAYER CREWS ---------- */
+const CREW_C=[['Gold','#ffd23f'],['Orange','#ff9a2a'],['Green','#3aff8a'],['Teal','#3affd0'],['Pink','#ff5fa8'],['White','#f0f0f0'],['Lime','#b0ff3a'],['Silver','#b8c0cc']];
+const CREW_RE=/^c:([A-Za-z0-9 .'-]{2,16})\|(#[0-9a-f]{6})$/;
+function crewReg(o){const m=typeof o==='string'&&o.match(CREW_RE);if(!m)return false;GC[o]=m[2];return true}
+function myOwn(){return GM==='online'&&P&&P.crew&&crewReg(P.crew)?P.crew:P?P.set:'none'}
+const crewN=o=>{const m=typeof o==='string'&&o.match(CREW_RE);return m?m[1]:''};
+// PvP: your bullets and melee hit other players
+function pvpPeers(){return MP.peers.filter(p=>{const q=p.presence;return typeof q.id==='string'&&q.id!==OW.id&&!(Array.isArray(q.car))&&MP.sm[p.peer]})}
+function pvpSend(q,dmg){const d=Math.round(clamp(dmg,0,260));mwEvSend(q.id,{k:'pvp',dmg:d,n:mpClean(P.name).slice(0,14),w:W[P.cur]?W[P.cur].n.slice(0,20):''});P.pvpLast=performance.now()}
+function pvpHit(b){if(GM!=='online')return false;for(const p of pvpPeers()){const s=MP.sm[p.peer];if(Math.hypot(b.x-s.x,b.y-s.y+2)>6)continue;pvpSend(p.presence,b.dmg);for(let i=0;i<5;i++)parts.push({x:s.x,y:s.y-2,vx:rnd(-40,40),vy:rnd(-40,40),life:.4,c:'#b0101a'});tone(300,.04,'square',.04);return true}return false}
+const _v33fire=fire;fire=function(){const w=W[P.cur];_v33fire();if(GM!=='online'||!w||!w.melee)return;const a=aimPoint(),ang=Math.atan2(a.y-P.y,a.x-P.x),dm=w.dmg*(P.path==='banger'?1.3:1)*(P.body?(.55+bStat().str/100):1);
+ for(const p of pvpPeers()){const s=MP.sm[p.peer],d=Math.hypot(s.x-P.x,s.y-P.y);if(d<16&&Math.abs(((Math.atan2(s.y-P.y,s.x-P.x)-ang+9.42)%6.28)-3.14)<1.1)pvpSend(p.presence,dm)}};
+const _v33ev=mwEv;mwEv=function(from,d){if(!d||typeof d!=='object')return;
+ if(d.k==='pvp'){if(GM!=='online'||state!=='play'&&state!=='menu'||P.inv_t>0)return;const dmg=clamp(+d.dmg||0,0,260),nm=mpClean(String(d.n||'A player')).slice(0,14),cashB=P.cash;
+  if(state==='menu')closeMenu();hurtP(dmg,'pvp');if(!P.pvpN||performance.now()-P.pvpN>4000){P.pvpN=performance.now();note(`🔫 ${nm} is shooting at you${d.w?' ('+mpClean(String(d.w)).slice(0,20)+')':''}!`,'#ff3344')}
+  if(state==='dead'){const cut=Math.min(5000,Math.round(cashB*.1));mwEvSend(from,{k:'pkill',cash:cut,n:mpClean(P.name).slice(0,14)});note(`💀 ${nm} killed you. They took ${money(cut)}.`,'#ff3344');P.inv_t=Math.max(P.inv_t||0,0)}return}
+ if(d.k==='pkill'){if(GM!=='online')return;const cut=clamp(Math.round(+d.cash||0),0,5000),nm=mpClean(String(d.n||'a player')).slice(0,14);P.cash+=cut;P.rep+=8;P.kills=(P.kills||0)+1;P.pvpK=(P.pvpK||0)+1;
+  note(`💀 You killed ${nm}. +${money(cut)} +8 rep`,'#ffd23f');tone(523,.12);setTimeout(()=>tone(784,.15),120);return}
+ if(d.k==='cinv'){if(GM!=='online'||!crewReg(d.c))return;OW.cinv=OW.cinv||{};OW.cinv[d.c]=mpClean(String(d.n||'A player')).slice(0,14);note(`🤝 ${OW.cinv[d.c]} invited you to the crew ${crewN(d.c)}. Phone › ONLINE › CREW to join.`,'#6ad0ff');return}
+ return _v33ev(from,d)};
+// spawn protection after you respawn online
+const _v33rs=respawn;respawn=function(){_v33rs();if(GM==='online')P.inv_t=Math.max(P.inv_t||0,6)};
+// crew tag in presence and over players' heads
+const _v33pr=mpPresence;mpPresence=function(dt){if(MP.room&&state!=='title'&&GM==='online'){const cr=P.crew&&crewReg(P.crew)?P.crew:null;if(MP.cr!==cr){MP.cr=cr;MP.room.presence({cr}).catch(()=>{})}}return _v33pr(dt)};
+function crewDraw(){if(GM!=='online')return;g.font=FONT;g.textBaseline='top';for(const p of MP.peers){const q=p.presence,s=MP.sm[p.peer];if(!s||!crewReg(q.cr))continue;const x=Math.round(s.x-cam.x),y=Math.round(s.y-cam.y)-(Array.isArray(q.car)?16:22)-11;if(x<-40||y<-40||x>VW+40||y>VH+40)continue;const t='['+crewN(q.cr)+']',w=t.length*8+4;g.fillStyle='#000a';g.fillRect(x-w/2,y,w,10);g.fillStyle=GC[q.cr];g.fillText(t,x-w/2+2,y+1)}
+ if(P.crew&&crewReg(P.crew)&&!P.car){const x=Math.round(P.x-cam.x),y=Math.round(P.y-cam.y)-33,t='['+crewN(P.crew)+']',w=t.length*8+4;g.fillStyle='#000a';g.fillRect(x-w/2,y,w,10);g.fillStyle=GC[P.crew];g.fillText(t,x-w/2+2,y+1)}}
+// crew menu
+function crewMenu(){if(GM!=='online')return note('Crews are in BORO KINGS ONLINE.','#6ad0ff');const items=[{l:'‹ Back',r:'',f:onlineTab}];
+ if(P.crew&&crewReg(P.crew)){const c=P.crew,mine=HOODS.filter(h=>h.owner===c),near=pvpPeers().filter(p=>Math.hypot(MP.sm[p.peer].x-P.x,MP.sm[p.peer].y-P.y)<260&&p.presence.cr!==c);
+  for(const p of near)items.push({l:`Invite <b>${esc(mpClean(p.presence.n||'Player'))}</b> <small>(close to you)</small>`,r:'INVITE',f:()=>{mwEvSend(p.presence.id,{k:'cinv',c,n:mpClean(P.name).slice(0,14)});note('Invite sent to '+mpClean(p.presence.n||'Player'),'#6ad0ff')}});
+  const mem=MP.peers.filter(p=>p.presence.cr===c);items.push({l:`Members online: ${mem.length?mem.map(p=>esc(mpClean(p.presence.n||'Player'))).join(', '):'just you'}`,r:'',dis:true,f:()=>{}});
+  items.push({l:'<span style="color:#ff6a7a">Leave the crew</span>',r:'',f:()=>{P.crew=null;note('You left the crew.','#ff8f99');crewMenu()}});
+  return menu('ONLINE · CREW',`<p><b style="color:${GC[c]}">${esc(crewN(c))}</b> · ${mine.length} hood${mine.length===1?'':'s'} of turf${mine.length?': '+esc(mine.slice(0,8).map(h=>h.n).join(', '))+(mine.length>8?'…':''):''}.</p><p>Stand in a hood with no rivals around to take it over for your crew, just like set turf. Everyone online sees your crew color on the map. Players close to you can be invited. Anybody can shoot anybody online, crew or not, so watch your back. Killing a player takes 10% of their cash (up to $5,000).</p>`,items,'ONLINE')}
+ const inv=OW.cinv||{};for(const c in inv)items.push({l:`Join <b style="color:${GC[c]}">${esc(crewN(c))}</b> <small>(invite from ${esc(inv[c])})</small>`,r:'JOIN',f:()=>{P.crew=c;delete inv[c];note('You joined '+crewN(c)+'.','#7dff6a');crewMenu()}});
+ CREW_C.forEach(([n,col])=>items.push({l:`<span class="bul" style="background:${col}"></span> Start a crew in ${n}`,r:'$1,000',f:()=>{const v=(($('#crewIn')||{}).value||'').trim().replace(/\s+/g,' ');const nm=mpClean(v).replace(/[^A-Za-z0-9 .'-]/g,'').slice(0,16);
+  if(nm.length<2)return note('Type a crew name first (2-16 letters).','#ff3344');if(nm.includes('*'))return note('Pick a different name.','#ff3344');if(P.cash<1000)return note('Need $1,000','#ff3344');const k='c:'+nm+'|'+col;if(!crewReg(k))return note('Letters, numbers and spaces only.','#ff3344');P.cash-=1000;P.crew=k;note(`You started the crew ${nm}.`,'#ffd23f');crewMenu()}}));
+ menu('ONLINE · CREW','<p>Start your own crew: name it, pick a color, invite players near you, then take over hoods together. Your crew turf shows on everyone\'s map.</p><p>Crew name: <input id="crewIn" maxlength="16" placeholder="e.g. Flatbush Kings" autocomplete="off" style="font:inherit;width:12em"></p>',items,'ONLINE')}
+const _v33ot=onlineTab;onlineTab=function(){if(GM!=='online')return _v33ot();const m0=menu;menu=function(t,h,items,ph){menu=m0;const c=P.crew&&crewReg(P.crew)?P.crew:null;
+  return m0(t,h+`<p><small>PvP is on: you can shoot and kill any player online. Kills: ${P.pvpK||0}.</small></p>`,[{l:c?`🏴 Your crew: <b style="color:${GC[c]}">${esc(crewN(c))}</b>`:'🏴 Start or join a crew',r:'CREW',f:crewMenu},...items],ph)};try{_v33ot()}finally{menu=m0}};
+
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
@@ -3737,7 +3810,7 @@ let last=performance.now();
 function frame0(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(state==='play')update(dt);
  else if(state==='story')updStory(dt);
- else if(state==='transit'){transit.t+=dt;if(transit.t>=transit.dur){P.x=transit.dest.x;P.y=transit.dest.y;advance(transit.mins);curHood=-1;state='play';transit=null;$('#hud').style.display='block';tone(660,.1)}}
+ else if(state==='transit'){transit.t+=dt;if(ezTick()){}else if(transit.t>=transit.dur){P.x=transit.dest.x;P.y=transit.dest.y;advance(transit.mins);curHood=-1;state='play';transit=null;$('#hud').style.display='block';tone(660,.1)}}
  else if(state==='dead'&&big){if(!big.shown){big.shown=1;$('#big').innerHTML=big.html;$('#big').style.display='grid'}big.t-=dt;if(big.t<=0){$('#big').style.display='none';const a=big.after;big=null;a()}}
  if(state==='play'||state==='menu'){if(state==='menu'){cam.x=clamp(P.x-VW/2,0,MW*TS-VW);cam.y=clamp(P.y-VH/2,0,MH*TS-VH)}}
  render()}
