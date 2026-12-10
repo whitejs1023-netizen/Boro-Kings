@@ -997,7 +997,8 @@ const UPDATES=[
 ['v34','1796908000-v34','PLUGS AND WEED SPOTS EVERYWHERE: every neighborhood and town in NYC, New Jersey and Long Island now has its own plug and its own weed spot (255 new plugs, 255 new weed spots). Each plug has their own prices and menu. Find them on the map or walk around: they show up as you discover them.'],
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
-['v37','this update','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
+['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
+['v38','this update','ONLINE RESET: the online world started over at day 1, and every hood went back to its original gang. Your cash, cars, clothes, crew and stuff are all still yours.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -1754,9 +1755,10 @@ function xferCash(a){a=Math.floor(Math.min(a,P.cash));if(a<=0)return;const other
 
 /* ---------- SHARED ONLINE WORLD: clock, weather, turf, people, cars, cops ---------- */
 const WEPOCH=Date.UTC(2026,11,9,5);
+const turfDefault=h=>{if(h.safe)return'none';const r=dHash('turf0:'+h.n)%10;return r<4?'crips':r<8?'bloods':'none'};
 const OW={id:Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,8),host:true,hostId:null,off:0,seq:0,re:new Map(),rc:new Map(),seen:{},tk:null,tts:{},tfl:{},evl:[],evn:0,evSeen:{},t:0,tt:0,st:0,synced:false};
 function mwHash(n){n=(n^61)^(n>>>16);n=Math.imul(n,9);n^=n>>>4;n=Math.imul(n,0x27d4eb2d);n^=n>>>15;return(n>>>0)/4294967296}
-function wMin(){return Math.floor((Date.now()+OW.off-WEPOCH)/1000*8)}
+function wMin(){return Math.floor((Date.now()+OW.off-(OW.ep||WEPOCH))/1000*8)}
 function wDay(){return Math.floor(wMin()/1440)+1}
 function wTick(){const m=wMin(),d=Math.floor(m/1440)+1;P.time=((m%1440)+1440)%1440;if(P.wd!==d){const first=!P.wd;P.wd=d;if(!first)newDay();wxRoll();rollPrices()}}
 function mwStart(){OW.tk=null;OW.synced=false;P.wd=P.wd||0;wTick();wxRoll();rollPrices()}
@@ -1772,7 +1774,7 @@ function mwTurfTick(){if(!OW.tk){OW.tk=HOODS.map(h=>h.owner);return}for(let i=0;
 // --- messages from the server ---
 function mwRaw(m){if(!m||typeof m!=='object')return;
  if((m.t==='hello'||m.t==='clk')&&typeof m.now==='number'&&isFinite(m.now))OW.off=m.now-Date.now();
- if(m.t==='hello'){if(m.turf&&typeof m.turf==='object'){for(const k in m.turf)mwTurfApply(+k,m.turf[k],true);OW.tk=HOODS.map(h=>h.owner);if(state==='play')note('🌐 Synced with the server: same clock, weather and turf as everyone.','#6ad0ff')}else{OW.tk=HOODS.map(h=>h.owner);mwSend({t:'tfa',d:OW.tk})}OW.synced=true;if(GM==='online'){wTick();wxRoll();rollPrices()}}
+ if(m.t==='hello'){if(typeof m.epoch==='number'&&isFinite(m.epoch))OW.ep=m.epoch;if(typeof m.rid==='string'&&P&&GM==='online'&&P.wrid!==m.rid){const first=!P.wrid&&!P.wd;P.wrid=m.rid;if(!first||P.day>1){P.day=1;P.wd=0;if(state==='play')note('🌐 The online world was reset: day 1, every hood back to its original gang.','#6ad0ff')}}if(m.turf&&typeof m.turf==='object'){for(const k in m.turf)mwTurfApply(+k,m.turf[k],true);OW.tk=HOODS.map(h=>h.owner);if(state==='play')note('🌐 Synced with the server: same clock, weather and turf as everyone.','#6ad0ff')}else{HOODS.forEach(h=>{h.owner=turfDefault(h);h.cap=0});OW.tk=HOODS.map(h=>h.owner);mwSend({t:'tfa',d:OW.tk})}OW.synced=true;if(GM==='online'){wTick();wxRoll();rollPrices()}}
  else if(m.t==='tf')mwTurfApply(+m.k,m.o);
  else if(m.t==='tfall'&&m.turf&&typeof m.turf==='object'){for(const k in m.turf)mwTurfApply(+k,m.turf[k],true);OW.tk=HOODS.map(h=>h.owner)}
  else if(m.t==='w'&&typeof m.id==='string')mwRecv(m.id,m.d);
