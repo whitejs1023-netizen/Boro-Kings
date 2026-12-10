@@ -52,6 +52,8 @@ function pgStore(url) {
     CREATE TABLE IF NOT EXISTS bk_users (id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, display TEXT NOT NULL, hash TEXT NOT NULL, created TIMESTAMPTZ DEFAULT now());
     CREATE TABLE IF NOT EXISTS bk_sessions (tok TEXT PRIMARY KEY, uid INT NOT NULL REFERENCES bk_users(id) ON DELETE CASCADE, exp TIMESTAMPTZ NOT NULL);
     CREATE TABLE IF NOT EXISTS bk_saves (uid INT NOT NULL REFERENCES bk_users(id) ON DELETE CASCADE, slot TEXT NOT NULL, data TEXT NOT NULL, meta TEXT, updated TIMESTAMPTZ DEFAULT now(), PRIMARY KEY (uid, slot));
+    ALTER TABLE bk_users ADD COLUMN IF NOT EXISTS premium BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE bk_users ADD COLUMN IF NOT EXISTS premium_ref TEXT;
   `).then(() => console.log('[accounts] using Postgres'));
   ready.catch(e => console.error('[accounts] database setup failed:', e.message));
   const go = async () => { await ready; };
@@ -81,6 +83,8 @@ function pgStore(url) {
       return new Date(r.rows[0].updated).getTime();
     },
     async delSave(uid, slot) { await go(); await q('DELETE FROM bk_saves WHERE uid=$1 AND slot=$2', [uid, slot]); },
+    async isPremium(uid) { await go(); const r = await q('SELECT premium FROM bk_users WHERE id=$1', [uid]); return !!(r.rows[0] && r.rows[0].premium); },
+    async setPremium(uid, ref) { await go(); const r = await q('UPDATE bk_users SET premium=true, premium_ref=$2 WHERE id=$1', [uid, String(ref || '').slice(0, 200)]); return r.rowCount > 0; },
     async cleanup() { await go(); await q('DELETE FROM bk_sessions WHERE exp < now()'); },
   };
 }
@@ -104,6 +108,8 @@ function fileStore(file) {
     async getSave(uid, slot) { const x = (db.saves[uid] || {})[slot]; return x ? { data: x.data, meta: x.meta, updated: x.updated } : null; },
     async putSave(uid, slot, data, meta) { (db.saves[uid] = db.saves[uid] || {})[slot] = { data, meta, updated: Date.now() }; persist(); return db.saves[uid][slot].updated; },
     async delSave(uid, slot) { if (db.saves[uid]) delete db.saves[uid][slot]; persist(); },
+    async isPremium(uid) { const u = byId(uid); return !!(u && u.premium); },
+    async setPremium(uid, ref) { const u = byId(uid); if (!u) return false; u.premium = true; u.premiumRef = String(ref || '').slice(0, 200); persist(); return true; },
     async cleanup() { const now = Date.now(); for (const [k, s] of Object.entries(db.sessions)) if (s.exp < now) delete db.sessions[k]; persist(); },
   };
 }
@@ -118,6 +124,14 @@ function readBody(req, limit) {
     req.on('error', reject);
   });
 }
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('too big'), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
 // simple per-IP limiter for signup/login (stops password guessing)
 const hits = new Map();
 function limited(ip, max, ms) {
@@ -128,6 +142,33 @@ function limited(ip, max, ms) {
 setInterval(() => { const now = Date.now(); for (const [k, h] of hits) if (now - h.t > 3600e3) hits.delete(k); }, 600e3).unref();
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
 const cleanMeta = m => { try { const s = JSON.stringify(m && typeof m === 'object' ? m : {}); return s.length <= 600 ? s : '{}'; } catch { return '{}'; } };
+
+// ---------- premium (one-time purchase through Stripe Checkout) ----------
+// Env vars (set them on Render, never in the code):
+//   STRIPE_SECRET_KEY      sk_live_... or sk_test_... from the Stripe dashboard
+//   STRIPE_WEBHOOK_SECRET  whsec_... from the webhook you add in Stripe (optional but recommended)
+//   PREMIUM_PRICE_CENTS    default 399 ($3.99)
+//   PUBLIC_URL             your game's address, e.g. https://boro-kings.onrender.com (used for the return link)
+const STRIPE_KEY = () => process.env.STRIPE_SECRET_KEY || '';
+const PRICE = () => Math.max(50, parseInt(process.env.PREMIUM_PRICE_CENTS || '399', 10) || 399);
+async function stripe(method, path, form) {
+  const r = await fetch('https://api.stripe.com/v1' + path, {
+    method, headers: { Authorization: 'Bearer ' + STRIPE_KEY(), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form ? new URLSearchParams(form).toString() : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || 'Stripe error ' + r.status), { stripe: true });
+  return j;
+}
+// Stripe-Signature: t=...,v1=...  -> HMAC-SHA256 of "t.body" with the webhook secret
+function stripeSigOk(raw, header, secret, toleranceSec = 300) {
+  const parts = {}; for (const kv of String(header || '').split(',')) { const i = kv.indexOf('='); if (i > 0) (parts[kv.slice(0, i)] = parts[kv.slice(0, i)] || []).push(kv.slice(i + 1)); }
+  const t = parts.t && parts.t[0]; if (!t || !parts.v1) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > toleranceSec) return false;
+  const want = crypto.createHmac('sha256', secret).update(t + '.' + raw.toString('utf8')).digest();
+  return parts.v1.some(v => { const got = Buffer.from(v, 'hex'); return got.length === want.length && crypto.timingSafeEqual(got, want); });
+}
+const paidFor = (sess, uid) => sess && sess.payment_status === 'paid' && sess.metadata && sess.metadata.bk_premium === '1' && String(sess.client_reference_id) === String(uid);
 
 function createAccounts(opts = {}) {
   const url = opts.databaseUrl !== undefined ? opts.databaseUrl : process.env.DATABASE_URL;
@@ -174,11 +215,58 @@ function createAccounts(opts = {}) {
         return json(res, 200, { token: await newSession(u.id), user: u.display }), true;
       }
 
+      if (url === '/api/stripe/webhook') {
+        if (req.method !== 'POST') return json(res, 405, { error: 'POST only' }), true;
+        const secret = process.env.STRIPE_WEBHOOK_SECRET;
+        const raw = await readRaw(req, 256 * 1024);
+        if (!secret || !stripeSigOk(raw, req.headers['stripe-signature'], secret)) return json(res, 400, { error: 'bad signature' }), true;
+        let ev; try { ev = JSON.parse(raw.toString('utf8')); } catch { return json(res, 400, { error: 'bad json' }), true; }
+        if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+          const sess = ev.data && ev.data.object;
+          const uid = sess && parseInt(sess.client_reference_id, 10);
+          if (uid && paidFor(sess, uid)) { await store.setPremium(uid, sess.id); console.log('[premium] unlocked for account', uid); }
+        }
+        return json(res, 200, { received: true }), true;
+      }
+
       const me = await auth(req);
       if (!me) return json(res, 401, { error: 'Please log in again.' }), true;
       const m = /^\/api\/save\/([a-z0-9]+)$/.exec(url);
 
-      if (url === '/api/me') return json(res, 200, { user: me.display }), true;
+      if (url === '/api/me') return json(res, 200, { user: me.display, premium: await store.isPremium(me.uid) }), true;
+      if (url === '/api/premium/checkout' && req.method === 'POST') {
+        if (!STRIPE_KEY()) return json(res, 503, { error: 'Premium is not set up on this server yet.' }), true;
+        if (await store.isPremium(me.uid)) return json(res, 400, { error: 'You already have Premium.' }), true;
+        if (limited(ipOf(req) + url, 10, 15 * 60e3)) return json(res, 429, { error: 'Too many tries. Wait 15 minutes and try again.' }), true;
+        const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+        const base = (process.env.PUBLIC_URL || (host ? 'https://' + host : '')).replace(/\/+$/, '');
+        const sess = await stripe('POST', '/checkout/sessions', {
+          mode: 'payment',
+          client_reference_id: String(me.uid),
+          'metadata[bk_premium]': '1',
+          'metadata[user]': me.display,
+          'line_items[0][quantity]': '1',
+          'line_items[0][price_data][currency]': 'usd',
+          'line_items[0][price_data][unit_amount]': String(PRICE()),
+          'line_items[0][price_data][product_data][name]': 'Boro Kings Premium',
+          'line_items[0][price_data][product_data][description]': 'Premium for account ' + me.display + '. One-time purchase.',
+          success_url: base + '/?premium=done&session_id={CHECKOUT_SESSION_ID}',
+          cancel_url: base + '/?premium=cancel',
+        });
+        return json(res, 200, { url: sess.url }), true;
+      }
+      if (url === '/api/premium/confirm' && req.method === 'POST') {
+        // backup for when the webhook is slow or not set: look the payment up directly
+        if (await store.isPremium(me.uid)) return json(res, 200, { premium: true }), true;
+        if (!STRIPE_KEY()) return json(res, 503, { error: 'Premium is not set up on this server yet.' }), true;
+        const b = await readBody(req, 2048);
+        const sid = String(b.session_id || '');
+        if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(sid)) return json(res, 400, { error: 'Bad purchase id.' }), true;
+        const sess = await stripe('GET', '/checkout/sessions/' + encodeURIComponent(sid));
+        if (!paidFor(sess, me.uid)) return json(res, 402, { premium: false, error: 'That payment is not finished, or it belongs to another account.' }), true;
+        await store.setPremium(me.uid, sess.id);
+        return json(res, 200, { premium: true }), true;
+      }
       if (url === '/api/logout' && req.method === 'POST') {
         const t = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '');
         if (t) await store.delSession(sha(t[1]));
@@ -187,7 +275,7 @@ function createAccounts(opts = {}) {
       if (url === '/api/saves' && req.method === 'GET') {
         const list = await store.listSaves(me.uid), out = {};
         for (const x of list) { let meta = {}; try { meta = JSON.parse(x.meta || '{}'); } catch {} out[x.slot] = { meta, updated: x.updated, size: x.size }; }
-        return json(res, 200, { user: me.display, slots: out }), true;
+        return json(res, 200, { user: me.display, premium: await store.isPremium(me.uid), slots: out }), true;
       }
       if (m && SLOTS.has(m[1])) {
         const slot = m[1];
@@ -205,6 +293,7 @@ function createAccounts(opts = {}) {
       return json(res, 404, { error: 'Not found' }), true;
     } catch (e) {
       if (e && (e.code === 413 || e.code === 400)) return json(res, e.code, { error: e.code === 413 ? 'Too big.' : 'Bad request.' }), true;
+      if (e && e.stripe) { console.error('[premium]', e.message); return json(res, 502, { error: 'Payment service problem. Nothing was charged. Try again soon.' }), true; }
       console.error('[accounts]', e);
       return json(res, 500, { error: 'Server problem. Your game is still saved on this device; try again soon.' }), true;
     }
@@ -212,4 +301,4 @@ function createAccounts(opts = {}) {
   return { handle, kind: store.kind };
 }
 
-module.exports = { createAccounts, hashPass, checkPass };
+module.exports = { createAccounts, hashPass, checkPass, stripeSigOk };

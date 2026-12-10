@@ -54,3 +54,33 @@ The server keeps one world for everyone: the same clock, day and weather
 Players near each other share the same pedestrians, traffic and police.
 On Render's free plan world.json resets when the server redeploys; turf then
 restarts from the first player who joins.
+
+## Premium ($3.99, one-time, through Stripe)
+Players log in, press "GET PREMIUM $3.99" on the title screen, pay on Stripe's
+checkout page, and come back with Premium on their account (on every device).
+Premium players get a gold PREMIUM badge, +$5,000 when they start a new game,
+and anything in the game marked premium-only. Code can check it with isPremium().
+
+The Stripe account must belong to an adult (18+). If you're under 18, a parent
+or guardian sets it up in their name, and the money goes to their bank.
+
+The parent or guardian does this once:
+1. Go to https://dashboard.stripe.com/register and sign up with their own email.
+2. Activate payments: business type "Individual / sole proprietor", their name,
+   date of birth, address, the last 4 of their SSN, and their bank account for payouts.
+   Website: your game's onrender.com address. Product description: "One-time
+   premium upgrade for an online browser game."
+3. Developers > API keys: copy the Secret key (starts with sk_live_). Keep it private.
+4. Developers > Webhooks > Add endpoint:
+   URL: https://YOUR-NAME.onrender.com/api/stripe/webhook
+   Event: checkout.session.completed
+   Save, then copy the Signing secret (starts with whsec_).
+5. render.com > boro-kings service > Environment, add:
+   STRIPE_SECRET_KEY      = the sk_live_ key
+   STRIPE_WEBHOOK_SECRET  = the whsec_ secret
+   PUBLIC_URL             = https://YOUR-NAME.onrender.com
+   (optional) PREMIUM_PRICE_CENTS = 399
+   Save. Render redeploys.
+Test first with the sk_test_ key and the card 4242 4242 4242 4242 (any future
+date, any CVC). Switch to the sk_live_ key when it works.
+Premium needs DATABASE_URL set too, or purchases are lost when Render redeploys.

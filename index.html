@@ -3363,12 +3363,24 @@ function load(){try{const s=impSave||(CL.user?CL.data:JSON.parse(localStorage.ge
 const CL={api:null,tok:null,user:null,slot:null,slots:{},data:null,vault:{},busy:0,pend:null,fly:null,retry:null,warned:0,sure:null};
 (()=>{const w=mpServer();if(w&&/^wss?:\/\//.test(w))CL.api=w.replace(/^ws/,'http').replace(/\/ws\/?$/,'')})();
 try{CL.tok=localStorage.getItem('bk_tok');CL.user=CL.tok?localStorage.getItem('bk_user'):null}catch(e){}
+/* ----- PREMIUM (one-time $3.99, bought on the account; the server decides who has it) ----- */
+CL.premium=false;
+function isPremium(){return !!(CL.user&&CL.premium)}
+function clSetPremium(v){v=!!v;if(CL.premium===v)return;CL.premium=v;try{dispatchEvent(new Event('bk-premium'))}catch(e){}}
+async function clBuyPremium(){if(!CL.user)return clBox();clMsg('Opening checkout...');
+ try{const j=await clReq('POST','/api/premium/checkout');if(j.url)location.href=j.url}catch(e){clMsg(e.message==='Failed to fetch'?"Can't reach the server. Check your internet.":e.message,'#ff6a7a')}}
+const CL_BACK=(()=>{try{const q=new URLSearchParams(location.search),k=q.get('premium');if(!k)return null;const sid=q.get('session_id');q.delete('premium');q.delete('session_id');const rest=q.toString();history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);return{k,sid}}catch(e){return null}})();
+async function clPremiumBack(){const b=CL_BACK;if(!b||b.done)return;b.done=1;
+ if(b.k==='cancel')return clMsg('Checkout canceled. Nothing was charged.');
+ if(b.k!=='done'||!b.sid||!CL.user)return;
+ for(let i=0;i<5&&!CL.premium;i++){try{const j=await clReq('POST','/api/premium/confirm',{session_id:b.sid});if(j.premium){clSetPremium(true);break}}catch(e){}await new Promise(r=>setTimeout(r,2000))}
+ clTitle();clMsg(CL.premium?'★ Premium unlocked. Thanks for supporting Boro Kings!':"Payment is still going through. Reopen the game in a minute and Premium will show up.",CL.premium?'#ffd54a':'#ffcc33')}
 const SLOTN={s1:'SLOT 1',s2:'SLOT 2',s3:'SLOT 3',s4:'SLOT 4',online:'ONLINE SAVE'};
 async function clReq(method,path,body,keep){if(!CL.api)throw new Error('offline');const h={'Content-Type':'application/json'};if(CL.tok)h.Authorization='Bearer '+CL.tok;
  const r=await fetch(CL.api+path,{method,headers:h,body:body?JSON.stringify(body):undefined,keepalive:!!keep});let j={};try{j=await r.json()}catch(e){}
  if(r.status===401&&CL.tok&&!/login|signup/.test(path)){clForget();clTitle();throw new Error('Logged out. Please log in again.')}
  if(!r.ok)throw new Error(j.error||('Server error '+r.status));return j}
-function clForget(){CL.tok=null;CL.user=null;CL.slot=null;CL.slots={};CL.data=null;CL.vault={};try{localStorage.removeItem('bk_tok');localStorage.removeItem('bk_user')}catch(e){}}
+function clForget(){CL.premium=false;CL.tok=null;CL.user=null;CL.slot=null;CL.slots={};CL.data=null;CL.vault={};try{localStorage.removeItem('bk_tok');localStorage.removeItem('bk_user')}catch(e){}}
 function clMeta(o){const p=o.P||{};return{n:String(p.name||'').slice(0,14),d:p.day|0,c:Math.round(p.cash||0),a:p.age|0,path:p.path||'',gv:o.gv||gameV(),at:o.at||Date.now()}}
 function clAgo(t){const s=(Date.now()-t)/1e3;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' hr ago':Math.round(s/86400)+' days ago'}
 function clMsg(t,c){const m=$('#slotMsg');if(m){m.textContent=t||'';m.style.color=c||'var(--dim)'}}
@@ -3391,7 +3403,8 @@ function clTitle(){const a=$('#acctRow'),r=$('#slotRow');if(!a)return;
  if(!CL.api){a.style.display='none';r.style.display='none';return}a.style.display='';
  if(!CL.user){a.innerHTML=`<span class="lab">Account</span><span style="color:var(--dim)">Guest: saves stay on this device only.</span><button class="ch go" id="acLog">LOG IN / SIGN UP</button>`;
   r.style.display='none';$('#acLog').onclick=()=>clBox();setGMcont();return}
- a.innerHTML=`<span class="lab">Account</span><span>Logged in as <b style="color:var(--gold)">${esc(CL.user)}</b> · cloud saves on</span><button class="ch" id="acOut">LOG OUT</button>`;
+ a.innerHTML=`<span class="lab">Account</span><span>Logged in as <b style="color:var(--gold)">${esc(CL.user)}</b>${CL.premium?' <b style="color:#ffd54a">★ PREMIUM</b>':''} · cloud saves on</span>${CL.premium?'':'<button class="ch go" id="acPrem">★ GET PREMIUM $3.99</button>'}<button class="ch" id="acOut">LOG OUT</button>`;
+ {const pb=$('#acPrem');if(pb)pb.onclick=()=>{tone(880,.08);clBuyPremium()}}
  $('#acOut').onclick=async()=>{await clFlush();try{await clReq('POST','/api/logout')}catch(e){}clForget();clTitle()};
  r.style.display='';clSlots()}
 function clSlots(){const r=$('#slotRow');if(!r||!CL.user)return;const ids=GM==='online'?['online']:['s1','s2','s3','s4'];if(!ids.includes(CL.slot))CL.slot=clBest(ids);
@@ -3410,10 +3423,10 @@ async function clLoadSlot(){const slot=CL.slot,c=$('#contBtn');CL.data=null;if(!
  if(slot===CL.slot)setGMcont()}
 function setGMcont(){const c=$('#contBtn');c.disabled=false;c.textContent='CONTINUE';if(CL.user){c.style.display=CL.data?'':'none';const pl=$('#slPlay');if(pl)pl.style.display=CL.data?'':'none';$('#startBtn').textContent=(GM==='online'?'NEW ONLINE CHARACTER':'NEW GAME IN '+SLOTN[CL.slot]);return}
  let has=false;try{has=!!localStorage.getItem(SK)}catch(e){}c.style.display=has?'':'none';$('#startBtn').textContent=GM==='online'?'GO ONLINE':'START HUSTLE'}
-async function clRefresh(){if(!CL.user)return clTitle();try{const j=await clReq('GET','/api/saves');CL.slots=j.slots||{};CL.slot=null;const v=CL.slots.vault;delete CL.slots.vault;
+async function clRefresh(){if(!CL.user)return clTitle();try{const j=await clReq('GET','/api/saves');clSetPremium(j.premium);CL.slots=j.slots||{};CL.slot=null;const v=CL.slots.vault;delete CL.slots.vault;
   CL.vault={};if(v){try{CL.vault=JSON.parse((await clReq('GET','/api/save/vault')).data)||{}}catch(e){}}
   try{const q=JSON.parse(localStorage.getItem('bk_pend')||'null');if(q&&q.u===CL.user&&q.js){const s=CL.slots[q.slot];if(!s||!s.meta||(q.meta.at||0)>(s.meta.at||0)){await clReq('PUT','/api/save/'+q.slot,{data:q.js,meta:q.meta});CL.slots[q.slot]={meta:q.meta,updated:Date.now()}}localStorage.removeItem('bk_pend')}}catch(e){}
- }catch(e){}clTitle()}
+ }catch(e){}clTitle();clPremiumBack()}
 function clBox(){let b=$('#acctBox');if(!b){b=document.createElement('div');b.id='acctBox';b.style.cssText='position:fixed;inset:0;z-index:60;overflow:auto;font-size:max(14px,1.6cqw);background:#0a0612f2;padding:3cqw';$('#title').appendChild(b)}
  b.style.display='block';b.innerHTML=`<h2 style="color:var(--gold);margin:0 0 .4em">BORO KINGS ACCOUNT</h2><p>Log in on any computer and your games are there, even after new updates. You get 4 story save slots and 1 online save.</p>
  <div class="row"><span class="lab" style="width:7.5em;color:var(--dim)">Username</span><input id="acU" maxlength="16" autocomplete="username" placeholder="3-16 letters/numbers"></div>
@@ -3453,7 +3466,7 @@ $('#startBtn').onclick=()=>{
  setTimeout(()=>note('Press P for your phone: map, Ryde, prices.'),3600);setTimeout(()=>note("Press G to find Mom's apartment. Run home to lose the cops.",'#7dff6a'),5400)};
 $('#contBtn').onclick=()=>{if(load()){P.edibles=P.edibles||[];fitInit();lifeInit();P.garage=P.garage||[];P.car=null;homeInit();bodyFix();P.flags=P.flags||{};P.acct=P.acct||0;P.beats=P.beats||[];actInit();fixP();if(!P.wx)wxRoll();phApply();const gv0=P.savedIn;P.savedIn=gameV();begin();note('Welcome back, '+P.name+(gv0&&gv0!==gameV()?` · save from ${gv0} upgraded to ${gameV()}`:''));save()}};
 {const st0=$('#startBtn').onclick,ct0=$('#contBtn').onclick;
- $('#startBtn').onclick=()=>{if(CL.user){if(!CL.slot)return;if(CL.slots[CL.slot]&&CL.sure!=='new'){CL.sure='new';clMsg(SLOTN[CL.slot]+' already has a game. Press NEW GAME again to start over there, or pick an empty slot.','#ff6a7a');return}CL.sure=null}st0();if(CL.user)save()};
+ $('#startBtn').onclick=()=>{if(CL.user){if(!CL.slot)return;if(CL.slots[CL.slot]&&CL.sure!=='new'){CL.sure='new';clMsg(SLOTN[CL.slot]+' already has a game. Press NEW GAME again to start over there, or pick an empty slot.','#ff6a7a');return}CL.sure=null}st0();if(isPremium()){P.cash=(P.cash||0)+5000;note('★ Premium starter bonus: +'+money(5000),'#ffd54a')}if(CL.user)save()};
  $('#contBtn').onclick=()=>{if(CL.user&&!CL.data&&!impSave)return;ct0()}}
 $('#impBtn').onclick=()=>{$('#impBox').style.display='block';$('#impMsg').textContent=''};
 $('#impX').onclick=()=>{$('#impBox').style.display='none'};
