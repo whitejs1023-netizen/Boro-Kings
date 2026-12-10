@@ -235,6 +235,11 @@ function createAccounts(opts = {}) {
 
       if (url === '/api/me') return json(res, 200, { user: me.display, premium: await store.isPremium(me.uid) }), true;
       if (url === '/api/premium/checkout' && req.method === 'POST') {
+        if (process.env.PREMIUM_TEST_MODE === '1' && !STRIPE_KEY()) {
+          // TEST SERVERS ONLY: unlock Premium for free so you can play-test it. Never set this on the real game.
+          await store.setPremium(me.uid, 'test-mode');
+          return json(res, 200, { url: '/?premium=done&session_id=cs_test_mode_unlock' }), true;
+        }
         if (!STRIPE_KEY()) return json(res, 503, { error: 'Premium is not set up on this server yet.' }), true;
         if (await store.isPremium(me.uid)) return json(res, 400, { error: 'You already have Premium.' }), true;
         if (limited(ipOf(req) + url, 10, 15 * 60e3)) return json(res, 429, { error: 'Too many tries. Wait 15 minutes and try again.' }), true;

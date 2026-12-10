@@ -83,4 +83,7 @@ The parent or guardian does this once:
    Save. Render redeploys.
 Test first with the sk_test_ key and the card 4242 4242 4242 4242 (any future
 date, any CVC). Switch to the sk_live_ key when it works.
+To play-test without paying, make a separate TEST service on Render from the
+premium branch and add PREMIUM_TEST_MODE = 1 there (and no Stripe key). The
+GET PREMIUM button then unlocks Premium for free. Never set it on the real game.
 Premium needs DATABASE_URL set too, or purchases are lost when Render redeploys.
