@@ -998,7 +998,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v38','this update','ONLINE RESET: the online world started over at day 1, and every hood went back to its original gang. Your cash, cars, clothes, crew and stuff are all still yours.'],
+['v39','this update','RANKED RAP ONLINE: open PHONE · ONLINE · RANKED RAP to challenge any player to a rap battle. Same beat and bars for both, you see their % live, higher score wins and takes fame from the loser. Everyone\'s music fame shows on the new GLOBAL FAME BOARD.'],
+['v38','1796912000-v38','ONLINE RESET: the online world started over at day 1, and every hood went back to its original gang. Your cash, cars, clothes, crew and stuff are all still yours.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -3701,6 +3702,50 @@ function highFx(){const off=P.high/100;if(off<=.08){hiSp.length=0;return}const t
 
 /* ---------- v37: really tall players look tall ---------- */
 const _v37p=person;person=function(e,isP){if(isP&&P&&P.body){const h=curHt(P.body),k=h>78?Math.min(2,h/70):1;if(k>1){const x=Math.round(e.x-cam.x),y=Math.round(e.y-cam.y)+4;g.save();g.translate(x,y);g.scale(k,k);g.translate(-x,-y);try{_v37p(e,isP)}finally{g.restore()}return}}return _v37p(e,isP)};
+/* ---------- v39: ONLINE RANKED RAP BATTLES + GLOBAL FAME BOARD ---------- */
+{const RK={top:[],inc:null,go:null,cur:null,rfT:0,rfF:-1,me:{w:0,l:0}};window.__RK=RK;
+ const fmt=n=>Math.round(+n||0).toLocaleString();const rkOpen=()=>{const t=state==='menu'&&$('#panel .wt span');return!!t&&/RANKED RAP/.test(t.textContent)};
+ const rkName=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,14);
+ const rkF=()=>Math.round((P&&P.music&&P.music.fame)||0);
+ const rkReport=force=>{if(!P||GM!=='online'||!mwWS())return;const f=rkF(),now=Date.now();if(!force&&f===RK.rfF)return;if(now-RK.rfT<5500)return;RK.rfT=now;RK.rfF=f;mwSend({t:'rf',f})};
+ const rkPeers=()=>MP.peers.map(p=>p.presence).filter(q=>q&&typeof q.id==='string'&&typeof q.n==='string');
+ // seeded notes so both rappers get the exact same bars
+ const _rs=rapSetup;rapSetup=function(G,o){if(o.seed==null)return _rs(G,o);let a=o.seed>>>0;const mr=Math.random;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};try{return _rs(G,o)}finally{Math.random=mr}};
+ const _rd=rapDraw;rapDraw=function(G,R2){if(!G.rival||G.rival.need!=null)return _rd(G,R2);const rv=G.rival;G.rival={n:rv.n,need:rv.p||0};const t0=g.fillText;g.fillText=function(s,...a){if(typeof s==='string'&&s.startsWith('VS ')&&s.includes(' · NEED '))s=s.replace(' · NEED ',' · THEM ');return t0.call(this,s,...a)};try{return _rd(G,R2)}finally{g.fillText=t0;G.rival=rv}};
+ function rkStart(m){RK.go=null;if(state==='menu')closeMenu();if(state==='story'&&S&&S.game)exitStory();RK.cur={bid:m.bid,vs:m.vs,vid:m.vid,p:0,sent:false};const rival={n:m.vs,p:0,live:1};RK.cur.rival=rival;
+  enterStory({bg:'stage',who:m.vs,title:'Ranked battle'});runGame('rap',{n:m.n,bpm:m.bpm,half:m.half,seed:m.seed,rival},(sc,h)=>{if(!RK.cur||RK.cur.bid!==m.bid)return;RK.cur.sent=true;RK.cur.sc=sc;mwSend({t:'rsc',bid:m.bid,sc:Math.max(0,Math.min(1,sc))});
+   storyBox(m.vs,`<b class="st">BARS LOCKED IN: ${Math.round(sc*100)}%</b><br>Waiting on ${esc(m.vs)} to finish their verse...`,[])})}
+ // progress ticker: share my live % with the opponent
+ setInterval(()=>{const c=RK.cur;if(!c||c.sent||!S||!S.game||S.game.type!=='rap'||!c.vid)return;const G=S.game,p=Math.max(0,(G.score-G.pen))/G.n;if(Math.abs(p-(c.lp||0))>.004){c.lp=p;mwEvSend(c.vid,{k:'rpr',bid:c.bid,p:Math.round(p*1000)/1000})}},500);
+ setInterval(()=>{if(RK.go&&state!=='title'&&!(state==='story'&&S&&!S.game&&!RK.cur))rkStart(RK.go);if(P&&state!=='title'&&GM==='online')rkReport(false)},400);
+ const _ev=mwEv;mwEv=function(from,d){if(d&&d.k==='rpr'&&RK.cur&&RK.cur.bid===d.bid&&typeof d.p==='number'){RK.cur.rival.p=Math.max(0,Math.min(1,d.p));return}return _ev(from,d)};
+ function rkInvite(){const c=RK.inc;if(!c)return;if(Date.now()-c.t>55000){RK.inc=null;return}
+  menu('RAP BATTLE CHALLENGE',`<p><b>${esc(c.n)}</b> wants a <b>ranked rap battle</b>. Their fame: ${fmt(c.f||0)}.</p><p><small>Same beat, same bars for both of you. Higher % wins. Winner takes fame from the loser and climbs the global board.</small></p>`,
+   [{l:'🎤 ACCEPT',f:()=>{mwSend({t:'rans',id:c.id,ok:1});RK.inc=null;closeMenu();note('Battle accepted. Beat dropping...','#ffd23f')}},{l:'DECLINE',f:()=>{mwSend({t:'rans',id:c.id,ok:0});RK.inc=null;closeMenu()}}])}
+ const _raw=mwRaw;mwRaw=function(m){_raw(m);if(!m||typeof m!=='object')return;
+  if(m.t==='hello')setTimeout(()=>rkReport(true),1500);
+  else if(m.t==='rapb'&&Array.isArray(m.top)){RK.top=m.top.slice(0,25);const me=RK.top.find(e=>P&&rkName(e.n)===rkName(P.name));if(me)RK.me={w:me.w,l:me.l};if(rkOpen())rkMenu()}
+  else if(m.t==='rch'&&typeof m.id==='string'){RK.inc={id:m.id,n:String(m.n||'Someone').slice(0,14),f:+m.f||0,t:Date.now()};tone(660,.08,'square',.05);note(`🎤 ${RK.inc.n} challenged you to a RANKED RAP BATTLE`,'#ffd23f');if(state==='play'||rkOpen())rkInvite();else note('Open PHONE · ONLINE · RANKED RAP to answer it.','#ffd23f')}
+  else if(m.t==='rno'){const w={gone:'That player left.',expired:'That challenge expired.',declined:(m.n?esc(m.n):'They')+' declined your battle.',busy:'They are already in a battle.'}[m.why]||'No battle.';note(w,'#ff8f99');RK.wait=null}
+  else if(m.t==='rgo'&&typeof m.bid==='string'){RK.wait=null;const q=rkPeers().find(q=>q.n===m.vs);RK.go={bid:m.bid,vs:String(m.vs||'Rival').slice(0,14),vid:typeof m.vid==='string'?m.vid:q&&q.id,bpm:+m.bpm||92,n:Math.min(16,+m.n||12),half:+m.half||.2,seed:+m.seed||1};note(`🎤 RANKED BATTLE vs ${RK.go.vs}: beat dropping!`,'#ffd23f')}
+  else if(m.t==='rres'&&RK.cur&&RK.cur.bid===m.bid){const c=RK.cur;RK.cur=null;const mu=P.music;rapInit();
+   if(m.res==='void'){if(state==='story')storyBox('Ranked',`<b class="st">BATTLE CANCELLED</b><br>Nobody finished.`,[{l:'DONE',f:exitStory}]);return}
+   if(m.res==='win'){mu.fame+=m.gain;mu.rw=(mu.rw||0)+1;P.rep+=5;P.cash+=2500;tone(880,.2,'square',.06)}else if(m.res==='loss'){mu.fame=Math.max(0,mu.fame+m.gain);mu.rl=(mu.rl||0)+1}
+   const head=m.res==='win'?'YOU WON THE RANKED BATTLE':m.res==='loss'?`${esc(m.vs).toUpperCase()} WON`:'DEAD EVEN: TIE';
+   const body=`${Math.round((m.me||0)*100)}% vs ${esc(m.vs)}'s ${Math.round((m.op||0)*100)}%.<br>`+(m.res==='win'?`Fame <b>+${fmt(m.gain)}</b> and ${money(2500)}.`:m.res==='loss'?`Fame <b>${fmt(m.gain)}</b>. Run it back.`:'No fame changes hands.');
+   RK.rfT=0;setTimeout(()=>rkReport(true),300);
+   const fin=()=>{if(state==='story')storyBox('Ranked battle',`<b class="st">${head}</b><br>${body}`,[{l:'GLOBAL BOARD',f:()=>{exitStory();rkMenu()}},{l:'DONE',f:exitStory}])};fin();save()}};
+ function rkMenu(){if(GM!=='online'||!mwWS()){return menu('PHONE · RANKED RAP','<p>Ranked rap battles need online mode on the game server.</p>',[{l:'BACK',f:()=>phone('ONLINE')}],'ONLINE')}
+  const meN=rkName(P.name),ps=rkPeers().filter(q=>rkName(q.n)!==meN);
+  const rows=RK.top.length?RK.top.map((e,i)=>`<tr${rkName(e.n)===meN?' style="color:#ffd23f"':''}><td>#${i+1}</td><td>${esc(e.n)}</td><td style="text-align:right">${fmt(e.f)}</td><td style="text-align:right">${e.w}-${e.l}</td></tr>`).join(''):'<tr><td colspan=4><small>Nobody on the board yet. Be first.</small></td></tr>';
+  const items=[];if(RK.inc&&Date.now()-RK.inc.t<55000)items.push({l:`📨 ${esc(RK.inc.n)} challenged you: answer`,r:'NEW',f:rkInvite});
+  for(const q of ps.slice(0,12)){const e=RK.top.find(e=>rkName(e.n)===rkName(q.n));items.push({l:`🎤 Battle <b>${esc(q.n)}</b>`,r:e?fmt(e.f)+' fame':'',dis:!!RK.wait,f:()=>{RK.wait=Date.now();mwSend({t:'rch',to:q.id});note(`Challenge sent to ${q.n}. Waiting for them to accept...`,'#ffd23f');setTimeout(()=>{if(RK.wait&&Date.now()-RK.wait>=59000){RK.wait=null;note('No answer. Challenge expired.','#ff8f99')}},60000);rkMenu()}})}
+  items.push({l:'BACK',f:()=>phone('ONLINE')});
+  menu('PHONE · RANKED RAP',`<p><b>Your fame: ${fmt(rkF())}</b> · Ranked record ${P.music.rw||0}-${P.music.rl||0}${RK.wait?' · <span style="color:#ffd23f">waiting on an answer...</span>':''}</p><p><small>Challenge anyone online. Same beat for both, higher % wins, winner takes fame from the loser. Your music fame shows on the global board.</small></p><p><b>🌎 GLOBAL FAME BOARD</b></p><table style="width:100%;font-size:16px;line-height:1.7;border-collapse:collapse"><tr style="color:#aaa"><td></td><td>Rapper</td><td style="text-align:right">Fame</td><td style="text-align:right">W-L</td></tr>${rows}</table>${ps.length?'':'<p><small>No one else is online right now.</small></p>'}`,items,'ONLINE')}
+ window.__rkMenu=rkMenu;
+ const _ot=onlineTab;onlineTab=function(){if(GM!=='online')return _ot();const m0=menu;menu=function(t,h,items,ph){menu=m0;return m0(t,h,[{l:'🎤 RANKED RAP · global fame board',r:RK.inc?'NEW':'',f:rkMenu},...items],ph)};try{_ot()}finally{menu=m0}};
+}
+
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}

@@ -19,13 +19,20 @@ const DATA = process.env.DATA_FILE || path.join(__dirname, 'world.json');
 // bump RESET_ID to wipe the shared turf map once (hoods go back to their original gangs)
 const RESET_ID = '2026-12-10-day1';
 let world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000 };
-try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded, resetId: w.resetId, epoch: +w.epoch || Date.now() - 60000 }; } catch {}
+try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded, resetId: w.resetId, epoch: +w.epoch || Date.now() - 60000, rap: w.rap && typeof w.rap === 'object' ? w.rap : {} }; } catch {}
 if (world.resetId !== RESET_ID) {
   try { if (fs.existsSync(DATA)) fs.copyFileSync(DATA, DATA + '.backup-' + Date.now()); } catch {}
-  world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000 };
+  world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000, rap: world.rap || {} };
   try { fs.writeFileSync(DATA, JSON.stringify(world)); } catch {}
   console.log('[world] turf reset to defaults (' + RESET_ID + ')');
 }
+if (!world.rap || typeof world.rap !== 'object') world.rap = {};
+// ---------- ranked rap battles: server referees, keeps the global fame board ----------
+const battles = new Map(); // id -> {a, b, an, bn, sa, sb, t}
+let bseq = 0;
+const rapKey = n => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
+const rapEntry = n => { const k = rapKey(n); if (!k) return null; return world.rap[k] || (world.rap[k] = { n: String(n).slice(0, 14), f: 0, w: 0, l: 0 }); };
+const rapTop = () => Object.values(world.rap).filter(e => e.f > 0 || e.w + e.l > 0).sort((a, b) => b.f - a.f || b.w - a.w).slice(0, 25).map(e => ({ n: e.n, f: e.f, w: e.w, l: e.l }));
 const SETS = new Set(['crips', 'bloods', 'opp', 'solo', 'none']);
 // player crews: "c:Name|#rrggbb"
 const CREW_RE = /^c:([A-Za-z0-9 .'-]{2,16})\|(#[0-9a-f]{6})$/;
@@ -91,6 +98,7 @@ wss.on('connection', ws => {
   const c = { peer: newPeer(), presence: {}, tokens: 40, alive: true };
   clients.set(ws, c);
   ws.send(JSON.stringify({ t: 'hello', peer: c.peer, now: Date.now(), turf: world.seeded ? world.turf : null, epoch: world.epoch, rid: world.resetId }));
+  ws.send(JSON.stringify({ t: 'rapb', top: rapTop() }));
   dirty = true;
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => {
@@ -129,6 +137,35 @@ wss.on('connection', ws => {
       for (const [w2, c2] of clients) if (c2 !== c) send(w2, { t: 'tfall', turf });
       return;
     }
+    if (m.t === 'rf') { // report my music fame for the global board (once every 10s at most)
+      const now = Date.now(), f = Math.round(+m.f); if (!(f >= 0 && f <= 5e7) || now - (c.rfT || 0) < 5000 || typeof c.presence.n !== 'string') return;
+      c.rfT = now; const e = rapEntry(c.presence.n); if (!e) return; e.n = c.presence.n; e.f = f; saveWorld(); rapBoard(); return;
+    }
+    if (m.t === 'rch') { // challenge someone to a ranked battle
+      if (typeof m.to !== 'string' || typeof c.presence.id !== 'string' || c.presence.id === m.to) return;
+      const now = Date.now(); if (now - (c.rchT || 0) < 4000) return; c.rchT = now;
+      for (const [w2, c2] of clients) if (c2.presence.id === m.to) { c.chal = { to: m.to, t: now }; send(w2, { t: 'rch', id: c.presence.id, n: c.presence.n, f: (rapEntry(c.presence.n) || {}).f || 0 }); return; }
+      send(ws, { t: 'rno', why: 'gone' }); return;
+    }
+    if (m.t === 'rans') { // accept or decline a challenge
+      if (typeof m.id !== 'string' || typeof c.presence.id !== 'string') return;
+      let wa = null, ca = null; for (const [w2, c2] of clients) if (c2.presence.id === m.id) { wa = w2; ca = c2; }
+      if (!ca || !ca.chal || ca.chal.to !== c.presence.id || Date.now() - ca.chal.t > 60000) return send(ws, { t: 'rno', why: 'expired' });
+      ca.chal = null;
+      if (!m.ok) return send(wa, { t: 'rno', why: 'declined', n: c.presence.n });
+      for (const b of battles.values()) if ([b.a, b.b].some(x => x === ca || x === c)) return send(ws, { t: 'rno', why: 'busy' });
+      const id = 'b' + (++bseq), bpm = 92 + Math.floor(Math.random() * 6) * 4, n = 12, half = .2;
+      const b = { id, a: ca, b: c, wa, wb: ws, an: ca.presence.n, bn: c.presence.n, sa: null, sb: null, t: Date.now() };
+      battles.set(id, b);
+      const seed = Math.floor(Math.random() * 2 ** 31);
+      send(wa, { t: 'rgo', bid: id, vs: b.bn, vid: c.presence.id, bpm, n, half, seed }); send(ws, { t: 'rgo', bid: id, vs: b.an, vid: ca.presence.id, bpm, n, half, seed });
+      b.timer = setTimeout(() => rapEnd(b), 120000); return;
+    }
+    if (m.t === 'rsc') { // my score for a ranked battle
+      const b = battles.get(m.bid), sc = +m.sc; if (!b || !(sc >= 0 && sc <= 1)) return;
+      if (b.a === c && b.sa == null) b.sa = sc; else if (b.b === c && b.sb == null) b.sb = sc; else return;
+      if (b.sa != null && b.sb != null) rapEnd(b); return;
+    }
     if (m.t !== 'p' || typeof m.d !== 'object' || Array.isArray(m.d)) return;
     const next = { ...c.presence };
     for (const [k, v] of Object.entries(m.d)) {
@@ -142,9 +179,26 @@ wss.on('connection', ws => {
     if (JSON.stringify(next).length > MAX_MSG) return;
     c.presence = next; dirty = true;
   });
-  ws.on('close', () => { clients.delete(ws); dirty = true; });
+  ws.on('close', () => { clients.delete(ws); dirty = true; for (const b of battles.values()) { if (b.a !== c && b.b !== c) continue; const me = b.a === c ? 'sa' : 'sb', op = me === 'sa' ? 'sb' : 'sa'; b[me] = 0; if (b[op] == null) b[op] = 0.01; rapEnd(b); } });
 });
 
+function rapBoard() { const out = JSON.stringify({ t: 'rapb', top: rapTop() }); for (const ws of clients.keys()) if (ws.readyState === 1) ws.send(out); }
+// settle a battle: higher score wins; a no-show scores 0. Winner takes fame from the loser.
+function rapEnd(b) {
+  if (!battles.has(b.id)) return; battles.delete(b.id); clearTimeout(b.timer);
+  const sa = b.sa == null ? 0 : b.sa, sb = b.sb == null ? 0 : b.sb;
+  const send = (w, o) => { if (w.readyState === 1) w.send(JSON.stringify(o)); };
+  if (b.sa == null && b.sb == null) { send(b.wa, { t: 'rres', bid: b.id, res: 'void' }); send(b.wb, { t: 'rres', bid: b.id, res: 'void' }); return; }
+  const ea = rapEntry(b.an), eb = rapEntry(b.bn);
+  if (Math.abs(sa - sb) < 0.005) { send(b.wa, { t: 'rres', bid: b.id, res: 'tie', me: sa, op: sb, vs: b.bn, gain: 0 }); send(b.wb, { t: 'rres', bid: b.id, res: 'tie', me: sb, op: sa, vs: b.an, gain: 0 }); return; }
+  const aWon = sa > sb, ew = aWon ? ea : eb, el = aWon ? eb : ea;
+  const lf = el ? el.f : 0, gain = Math.min(5000, 15 + Math.round(lf * 0.08)), loss = Math.min(lf, Math.round(lf * 0.04));
+  if (ew) { ew.w++; ew.f += gain; } if (el) { el.l++; el.f = Math.max(0, el.f - loss); }
+  saveWorld();
+  send(b.wa, { t: 'rres', bid: b.id, res: aWon ? 'win' : 'loss', me: sa, op: sb, vs: b.bn, gain: aWon ? gain : -loss, f: (ea || {}).f });
+  send(b.wb, { t: 'rres', bid: b.id, res: aWon ? 'loss' : 'win', me: sb, op: sa, vs: b.an, gain: aWon ? -loss : gain, f: (eb || {}).f });
+  rapBoard();
+}
 // refill rate-limit tokens (about 20 messages/s per player)
 setInterval(() => { for (const c of clients.values()) c.tokens = Math.min(60, c.tokens + 3); }, 100);
 // broadcast snapshot at most 10x/s when something changed
