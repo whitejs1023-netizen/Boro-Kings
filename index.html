@@ -995,7 +995,8 @@ const UPDATES=[
 ['v32','1796906000-v32','E-ZPASS: toll gantries on the bridges, tunnels, NJ Turnpike and Garden State Parkway (23 of them). Every toll a Ryde passes costs you $30 during the ride. Run out of cash and the driver kicks you out right at the toll, no refund. Ryde quotes show the tolls on your trip before you book.'],
 ['v33','1796907000-v33','ONLINE PVP + CREWS: in BORO KINGS ONLINE you can now shoot and kill any other player, friends included. A kill takes 10% of their cash (up to $5,000) and +8 rep, and you get 6 seconds of spawn protection after you respawn. Start your own crew for $1,000 (phone › ONLINE › CREW): name it, pick a color, invite players near you, and take over hoods together. Crew turf shows in your color on everyone\'s map and your crew tag floats over your head.'],
 ['v34','1796908000-v34','PLUGS AND WEED SPOTS EVERYWHERE: every neighborhood and town in NYC, New Jersey and Long Island now has its own plug and its own weed spot (255 new plugs, 255 new weed spots). Each plug has their own prices and menu. Find them on the map or walk around: they show up as you discover them.'],
-['v35','this update','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
+['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
+['v36','this update','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -2910,7 +2911,7 @@ function render(){
  drawSky();
  g.font=FONT;g.textBaseline='top';for(const t of texts){g.fillStyle='#000';g.fillText(t.t,t.x-cam.x-11,t.y-cam.y+1);g.fillStyle=t.c;g.fillText(t.t,t.x-cam.x-12,t.y-cam.y)}
  if(zCur>1.01){bg.clearRect(0,0,VW,VH);bg.drawImage(cv,0,0);const w=VW/zCur,h=VH/zCur,px=clamp(P.x-cam.x,w/2,VW-w/2),py=clamp(P.y-cam.y,h/2,VH-h/2);ZC={x:px-w/2,y:py-h/2};g.imageSmoothingEnabled=false;g.drawImage(buf,ZC.x,ZC.y,w,h,0,0,VW,VH)}else ZC={x:0,y:0};
- const off=P.high/100;if(off>.12){bg.clearRect(0,0,VW,VH);bg.drawImage(cv,0,0);const t=performance.now()/1000;for(let y=0;y<VH;y+=3)g.drawImage(buf,0,y,VW,3,Math.sin(y*.045+t*2.6)*off*5,y,VW,3);g.fillStyle=`rgba(${120+Math.sin(t)*60|0},40,${180+Math.cos(t*.7)*60|0},${off*.12})`;g.fillRect(0,0,VW,VH)}
+ const off=P.high/100;highFx();
  fxPost(1/60);
  if(waypoint){const dx=waypoint.x-P.x,dy=waypoint.y-P.y,d=Math.hypot(dx,dy);if(d<20){waypoint=null;note('Arrived')}else if(!route){const a=Math.atan2(dy,dx),sx=VW/2+Math.cos(a)*Math.min(110,d),sy=VH/2+Math.sin(a)*Math.min(100,d);g.fillStyle='#ffd23f';g.save();g.translate(sx,sy);g.rotate(a);g.beginPath();g.moveTo(6,0);g.lineTo(-4,-4);g.lineTo(-4,4);g.fill();g.restore();g.font=FONT;g.fillText(d/TS*31.25>=1000?(d/TS*.03125).toFixed(1)+'km':Math.round(d/TS*31.25)+'m',sx-8,sy+6)}}
  if(P.hitT>0){g.fillStyle='rgba(255,0,0,.18)';g.fillRect(0,0,VW,VH)}
@@ -3664,6 +3665,36 @@ const _v33ot=onlineTab;onlineTab=function(){if(GM!=='online')return _v33ot();con
  window.__v34=[np,nw]}
 
 setInterval(()=>{if(P&&state==='play')save()},45000);
+
+/* ---------- v36: WAVY HIGH ---------- */
+const HTH=['is the moon following me?','bro the streetlights are breathing','who put music in the sidewalk','I can hear colors','wait... what was I doing','pizza. pizza right now.','everything is so purple','the pigeons know something','I am one with the bodega cat','time is fake','my hands look crazy','why is the city wiggling','everybody is moving in slow motion'];
+const trail=document.createElement('canvas');trail.width=VW;trail.height=VH;const tg=trail.getContext('2d');let hiThT=0,hiTh=null,hiPadT=0,hiSp=[];
+function highFx(){const off=P.high/100;if(off<=.08){hiSp.length=0;return}const t=performance.now()/1000,lite=typeof GFX!=='undefined'&&!GFX;
+ bg.clearRect(0,0,VW,VH);bg.drawImage(cv,0,0);
+ // 1. breathing zoom + roll
+ const z=1+off*.035*(1+Math.sin(t*1.3)),rot=off*.02*Math.sin(t*.7);g.save();g.translate(VW/2,VH/2);g.rotate(rot);g.scale(z,z);g.translate(-VW/2,-VH/2);
+ // 2. liquid waves: horizontal slices plus a slower second wave
+ const amp=off*16,st=lite?4:2;for(let y=0;y<VH;y+=st){const dx=Math.sin(y*.04+t*2.4)*amp+Math.sin(y*.013-t*1.1)*amp*.7;g.drawImage(buf,0,y,VW,st,dx,y+Math.sin(t*1.7+y*.02)*off*3,VW,st)}
+ g.restore();
+ if(!lite){// 3. color split ghosts
+  const sp=off*7*(1+.5*Math.sin(t*2.2));g.save();g.globalCompositeOperation='screen';g.globalAlpha=.28*off;g.drawImage(buf,sp,0);g.globalAlpha=.22*off;g.drawImage(buf,-sp,sp*.5);g.restore();
+  // 4. dreamy trails
+  g.save();g.globalAlpha=Math.min(.45,off*.5);g.drawImage(trail,0,0);g.restore();tg.clearRect(0,0,VW,VH);tg.drawImage(cv,0,0)}
+ // 5. rainbow tint that slowly cycles
+ const h=(t*40)%360;const gr=g.createLinearGradient(0,0,VW,VH);gr.addColorStop(0,`hsla(${h},90%,60%,${off*.22})`);gr.addColorStop(.5,`hsla(${(h+120)%360},90%,60%,${off*.16})`);gr.addColorStop(1,`hsla(${(h+240)%360},90%,60%,${off*.22})`);
+ g.save();g.globalCompositeOperation=lite?'source-over':'overlay';g.fillStyle=gr;g.fillRect(0,0,VW,VH);g.restore();
+ // 6. pulsing purple vignette
+ const vg=g.createRadialGradient(VW/2,VH/2,VH*.25,VW/2,VH/2,VW*.7);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(70,0,110,${off*(.35+.15*Math.sin(t*2))})`);g.fillStyle=vg;g.fillRect(0,0,VW,VH);
+ // 7. floating sparkles and smoke rings
+ if(hiSp.length<Math.round(off*40)&&Math.random()<.5)hiSp.push({x:Math.random()*VW,y:VH+5,v:8+Math.random()*18,s:1+Math.random()*2.5,p:Math.random()*6.28,c:Math.random()<.5?'#ff7ad9':Math.random()<.5?'#7dffea':'#ffe14a',r:Math.random()<.15});
+ for(const q of hiSp){q.y-=q.v/60;q.p+=.05;const x=q.x+Math.sin(q.p)*10;g.globalAlpha=Math.min(1,off*1.2)*(.5+.5*Math.sin(q.p*2));if(q.r){g.strokeStyle='#dcd0ff';g.lineWidth=1;g.beginPath();g.arc(x,q.y,q.s*3+(VH-q.y)*.03,0,6.29);g.stroke()}else{g.fillStyle=q.c;g.fillRect(x,q.y,q.s,q.s)}}
+ g.globalAlpha=1;hiSp=hiSp.filter(q=>q.y>-20);
+ // 8. random high thoughts
+ hiThT-=1/60;if(hiThT<=0&&off>.3&&state==='play'){hiThT=9+Math.random()*10;hiTh={m:pick(HTH),t}}
+ if(hiTh&&t-hiTh.t<4.5){const a=Math.min(1,(t-hiTh.t)*2,(4.5-(t-hiTh.t))*1.5);g.save();g.globalAlpha=a;g.font=FONT;g.textBaseline='top';const m=hiTh.m,w=Math.ceil(g.measureText(m).width)+12,zx=(P.x-cam.x-(ZC?ZC.x:0))*zCur,zy=(P.y-cam.y-(ZC?ZC.y:0))*zCur,x=Math.round(Math.min(VW-w-6,Math.max(6,zx-w/2+Math.sin(t*2)*4))),y=Math.round(Math.max(14,zy-30*zCur-20+Math.sin(t*3)*3));g.fillStyle='#fff';g.beginPath();g.ellipse(x+w/2,y+6,w/2+4,11,0,0,6.29);g.fill();g.fillRect(x+w/2-6,y+16,3,3);g.fillRect(x+w/2-3,y+21,2,2);g.fillStyle='#8a3ab8';g.fillText(m,x+6,y+1);g.restore()}
+ // 9. dreamy pad under the music
+ hiPadT-=1/60;if(hiPadT<=0&&off>.25&&!muted&&music&&state==='play'){hiPadT=2.4;const r=[110,130.8,146.8,164.8,196][Math.floor(t/2.4)%5];tone(r,2.2,'sine',.025*off,-r*.08);tone(r*1.5,2,'triangle',.012*off,r*.05)}}
+
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
