@@ -996,7 +996,8 @@ const UPDATES=[
 ['v33','1796907000-v33','ONLINE PVP + CREWS: in BORO KINGS ONLINE you can now shoot and kill any other player, friends included. A kill takes 10% of their cash (up to $5,000) and +8 rep, and you get 6 seconds of spawn protection after you respawn. Start your own crew for $1,000 (phone › ONLINE › CREW): name it, pick a color, invite players near you, and take over hoods together. Crew turf shows in your color on everyone\'s map and your crew tag floats over your head.'],
 ['v34','1796908000-v34','PLUGS AND WEED SPOTS EVERYWHERE: every neighborhood and town in NYC, New Jersey and Long Island now has its own plug and its own weed spot (255 new plugs, 255 new weed spots). Each plug has their own prices and menu. Find them on the map or walk around: they show up as you discover them.'],
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
-['v36','this update','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
+['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
+['v37','this update','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
 const SKT=['#fbe0c8','#f1c9a5','#e4b48c','#d9a37a','#c68a5e','#b07850','#9a6540','#8a5a3a','#6e4630','#5e3c26','#4a2e1c','#3e2618'];
@@ -3695,6 +3696,9 @@ function highFx(){const off=P.high/100;if(off<=.08){hiSp.length=0;return}const t
  // 9. dreamy pad under the music
  hiPadT-=1/60;if(hiPadT<=0&&off>.25&&!muted&&music&&state==='play'){hiPadT=2.4;const r=[110,130.8,146.8,164.8,196][Math.floor(t/2.4)%5];tone(r,2.2,'sine',.025*off,-r*.08);tone(r*1.5,2,'triangle',.012*off,r*.05)}}
 
+
+/* ---------- v37: really tall players look tall ---------- */
+const _v37p=person;person=function(e,isP){if(isP&&P&&P.body){const h=curHt(P.body),k=h>78?Math.min(2,h/70):1;if(k>1){const x=Math.round(e.x-cam.x),y=Math.round(e.y-cam.y)+4;g.save();g.translate(x,y);g.scale(k,k);g.translate(-x,-y);try{_v37p(e,isP)}finally{g.restore()}return}}return _v37p(e,isP)};
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
