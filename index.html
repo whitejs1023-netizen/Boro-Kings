@@ -998,7 +998,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v39','this update','RANKED RAP ONLINE: open PHONE · ONLINE · RANKED RAP to challenge any player to a rap battle. Same beat and bars for both, you see their % live, higher score wins and takes fame from the loser. Everyone\'s music fame shows on the new GLOBAL FAME BOARD.'],
+['v40','this update','TUTORIAL: new players get offered a quick, optional tutorial (moving, fighting, phone, missions, map, GPS, E, turf, heat). Skip any step or end it any time. Finish it for +$500. Start it again any time from the phone: 🎓 TUTORIAL.'],
+['v39','1796913000-v39','RANKED RAP ONLINE: open PHONE · ONLINE · RANKED RAP to challenge any player to a rap battle. Same beat and bars for both, you see their % live, higher score wins and takes fame from the loser. Everyone\'s music fame shows on the new GLOBAL FAME BOARD.'],
 ['v38','1796912000-v38','ONLINE RESET: the online world started over at day 1, and every hood went back to its original gang. Your cash, cars, clothes, crew and stuff are all still yours.'],
 function updatesTab(){menu('PHONE · UPDATES',`<p style="color:var(--ink)">Every version of Boro Kings, newest first.</p>`+UPDATES.slice().reverse().map(([v,id,t],i)=>`<div style="border-left:3px solid ${i?'#444':'#ffd23f'};padding:4px 8px;margin:6px 0"><b style="color:${i?'#b8b6c8':'#ffd23f'}">${v}</b> <small style="color:#6a687a">${id}</small><br><span style="color:var(--ink)">${t}</span></div>`).join(''),[],'UPDATES')}
 /* ---------- BODY, LOOKS + REALISTIC PEOPLE ---------- */
@@ -3746,6 +3747,52 @@ const _v37p=person;person=function(e,isP){if(isP&&P&&P.body){const h=curHt(P.bod
   menu('PHONE · RANKED RAP',`<p><b>Your fame: ${fmt(rkF())}</b> · Ranked record ${P.music.rw||0}-${P.music.rl||0}${RK.wait?' · <span style="color:#ffd23f">waiting on an answer...</span>':''}</p><p><small>Challenge anyone online. Same beat for both, higher % wins, winner takes fame from the loser. Your music fame shows on the global board.</small></p><p><b>🌎 GLOBAL FAME BOARD</b></p><table style="width:100%;font-size:16px;line-height:1.7;border-collapse:collapse"><tr style="color:#aaa"><td></td><td>Rapper</td><td style="text-align:right">Fame</td><td style="text-align:right">W-L</td></tr>${rows}</table>${ps.length?'':'<p><small>No one else is online right now.</small></p>'}`,items,'ONLINE')}
  window.__rkMenu=rkMenu;
  const _ot=onlineTab;onlineTab=function(){if(GM!=='online')return _ot();const m0=menu;menu=function(t,h,items,ph){menu=m0;return m0(t,h,[{l:'🎤 RANKED RAP · global fame board',r:RK.inc?'NEW':'',f:rkMenu},...items],ph)};try{_ot()}finally{menu=m0}};
+}
+
+/* ---------- v40: OPTIONAL TUTORIAL ---------- */
+{const TS0=()=>TS;let tk={k:{},e:0,gps:0,story:0,run:0,lx:0,ly:0,sold:0,bx:null};
+ const st=document.createElement('style');st.textContent=`#tutBox{position:absolute;left:50%;top:.8cqw;transform:translateX(-50%);width:min(46cqw,560px);pointer-events:auto;z-index:4;background:#0d1a1fee;border:2px solid #3ad6c6;color:#e9fffb;font:max(11px,1.25cqw)/1.35 system-ui,sans-serif;padding:.6em .8em;border-radius:6px;text-shadow:none;box-shadow:0 3px 12px #0008}
+#tutBox .tt{display:flex;justify-content:space-between;align-items:center;font:max(8px,.95cqw) "Press Start 2P",monospace;color:#3ad6c6;margin-bottom:.4em}#tutBox .tb{display:flex;gap:.5em;margin-top:.5em;justify-content:flex-end}#tutBox button{font:inherit;font-size:.85em;background:#16323a;color:#cffff8;border:1px solid #3ad6c6;border-radius:4px;padding:.25em .7em;cursor:pointer}#tutBox button.go{background:#3ad6c6;color:#04201c;font-weight:700}#tutBox .pb{height:4px;background:#163;margin-top:.45em;border-radius:2px;overflow:hidden}#tutBox .pb i{display:block;height:100%;background:#3ad6c6}#tutBox b{color:#ffd23f}`;document.head.appendChild(st);
+ const box=document.createElement('div');box.id='tutBox';box.style.display='none';$('#hud').appendChild(box);
+ const moved=()=>Math.hypot(P.x-tk.bx.x,P.y-tk.bx.y)/TS;
+ const STEPS=[
+  {t:'Move',h:'Walk around with <b>W A S D</b> (or the arrow keys).',ok:()=>tk.dist>6||moved()>5},
+  {t:'Run',h:'Hold <b>SHIFT</b> while you move to run. Running gets you out of trouble fast.',ok:()=>tk.run>.8},
+  {t:'Fight',h:'Aim with the <b>mouse</b> and <b>CLICK</b> to swing or shoot. Press <b>1-0</b> or <b>Q</b> to switch weapons.',ok:()=>tk.k.click&&(tk.k.sw||Object.keys(P.guns).length<2)},
+  {t:'Phone',h:'Press <b>P</b> (or the PHONE button) to open your phone. It has your map, Ryde, prices, stats and more.',ok:()=>state==='menu'&&!!$('#panel .win.phone, #panel .win.pc')},
+  {t:'Missions',h:()=>`In your phone, open <b>📖 ${GM==='online'?'JOBS':'STORY'}</b>. That's where all the missions are. Start one whenever you want.`,ok:()=>tk.story},
+  {t:'Big map',h:'Close the phone (<b>P</b> or X), then press <b>N</b> for the big map. Gold <b>★</b> are things to do. Press N again to close.',ok:()=>state==='bigmap'},
+  {t:'GPS',h:'Press <b>G</b> to put GPS on your home. Going home also helps you lose the cops.',ok:()=>tk.gps},
+  {t:'Talk, sell, work',h:()=>P.path==='dealer'?'Walk up to a buyer with a green <b>$</b> and press <b>E</b> to sell. Press E near doors, cars and people to do stuff.':'Walk up to a person, a gold <b>★</b>, a door or a car and press <b>E</b>. E does almost everything: talk, enter, work, sell, jack a car.',ok:()=>tk.e||P.sold>tk.sold},
+  {t:'Dance',h:'Press <b>K</b> to dance. Sturdy, Wu-Tang, Jersey club. Just because.',ok:()=>tk.k.dance},
+  {t:'Turf',h:()=>P.set==='solo'?'Hoods on the map have gang colors. You\'re not in a set, so you can mostly stay out of it, or get jumped in later.':`Hoods are colored by gang. Stand in a rival hood with no rivals around and the bar under the hood name fills up. When it's full, the hood is ${SETN(P.set)} turf.`+(GM==='online'?' Online, everyone shares the same map.':''),ok:null},
+  {t:'Health and heat',h:'Your <b>health</b> bar is top left. <b>Heat</b> is how hard the cops want you. Lay low, change clothes out of sight, or go home to cool off. Phone <b>SAVE</b> keeps your game.',ok:null},
+ ];
+ const tut=()=>P&&P.tut;
+ function tStart(){P.tut={on:1,i:0,done:P.tut&&P.tut.done};tk={k:{},e:0,gps:0,story:0,run:0,sold:P.sold||0,bx:{x:P.x,y:P.y}};if(state==='menu')closeMenu();tDraw(true);note('🎓 Tutorial started. Do what the teal box says, or skip any step.','#3ad6c6')}
+ function tEnd(fin){const t=tut();if(!t)return;t.on=0;box.style.display='none';if(fin){if(!t.done){t.done=1;P.cash+=500;note('🎓 Tutorial done. +$500. You\'re ready. Phone · TUTORIAL to run it again.','#3ad6c6');tone(880,.15,'square',.05)}else note('🎓 Tutorial done.','#3ad6c6')}else note('Tutorial closed. Phone · 🎓 TUTORIAL brings it back.','#3ad6c6');save()}
+ function tNext(){const t=tut();t.i++;tk.bx={x:P.x,y:P.y};tk.dist=0;tk.run=0;tk.k={};tk.e=0;tk.gps=0;tk.story=0;tk.sold=P.sold||0;tone(740,.06,'square',.04);if(t.i>=STEPS.length)return tEnd(true);tDraw(true)}
+ let last='';function tDraw(force){const t=tut();if(!t||!t.on){box.style.display='none';return}const s=STEPS[t.i];if(!s)return tEnd(true);const h=typeof s.h==='function'?s.h():s.h;
+  const html=`<div class="tt"><span>🎓 TUTORIAL ${t.i+1}/${STEPS.length} · ${s.t.toUpperCase()}</span></div><div>${h}</div><div class="pb"><i style="width:${Math.round(t.i/STEPS.length*100)}%"></i></div><div class="tb"><button data-tq>End tutorial</button>${s.ok?'<button data-ts>Skip step</button>':'<button class="go" data-ts>Got it</button>'}</div>`;
+  if(force||html!==last){last=html;box.innerHTML=html}box.style.display=(state==='title'||state==='story'||state==='dead')?'none':'block'}
+ box.addEventListener('click',e=>{if(e.target.closest('[data-tq]'))tEnd(false);else if(e.target.closest('[data-ts]'))tNext();e.stopPropagation()});
+ box.addEventListener('mousedown',e=>e.stopPropagation());
+ addEventListener('keydown',e=>{if(!tut()||!tut().on||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(/^Digit\d$|^KeyQ$/.test(e.code))tk.k.sw=1;if(e.code==='KeyK')tk.k.dance=1;
+  if(e.code==='KeyE'&&state==='play'){const s0=P.sold,c0=P.cash;setTimeout(()=>{if(state!=='play'||P.sold!==s0||P.cash!==c0||P.car)tk.e=1},250)}});
+ $('#scr').addEventListener('mousedown',()=>{if(tut()&&tut().on&&state==='play')tk.k.click=1});
+ const _st=storyTab;storyTab=function(){tk.story=1;return _st.apply(this,arguments)};
+ const _gh=gpsHome;gpsHome=function(){tk.gps=1;return _gh.apply(this,arguments)};
+ let lt=performance.now();
+ setInterval(()=>{const now=performance.now(),dt=(now-lt)/1000;lt=now;const t=tut();if(!P||!t||!t.on){if(box.style.display!=='none')box.style.display='none';return}
+  if(!tk.bx)tk.bx={x:P.x,y:P.y};const dd=Math.hypot(P.x-tk.lx,P.y-tk.ly);if(state==='play'&&dd<TS*20)tk.dist=(tk.dist||0)+dd/TS;if(state==='play'&&(keys.ShiftLeft||keys.ShiftRight)&&dd>1)tk.run+=dt;tk.lx=P.x;tk.ly=P.y;
+  const s=STEPS[t.i];if(s&&s.ok&&s.ok())tNext();else tDraw(false)},200);
+ // phone app
+ TABS.splice(TABS.indexOf('UPDATES'),0,'TUTORIAL');APPI.TUTORIAL=['🎓','#1f8a80'];
+ window.__tut={start:tStart,end:tEnd,next:tNext,STEPS};
+ function tutTab(){const t=tut();menu('PHONE · TUTORIAL',`<p>A quick walkthrough of the basics: moving, fighting, your phone, missions, the map, GPS, pressing E, turf and heat. About 2 minutes. Skip any step.${t&&t.done?'<br><small>You already finished it once.</small>':'<br>Finish it for <b>+$500</b>.'}</p>`,[{l:t&&t.on?'▶ Restart tutorial':'▶ Start tutorial',f:tStart},...(t&&t.on?[{l:'End tutorial',f:()=>{closeMenu();tEnd(false)}}]:[])],'TUTORIAL')}
+ const _ph=phone;phone=function(tab){if(tab==='TUTORIAL')return tutTab();return _ph.apply(this,arguments)};
+ // offer it on a brand new game
+ const _bg=begin;begin=function(){const r=_bg.apply(this,arguments);if(P&&!P.tut&&!P.sold&&!P.rep&&!P.kills&&P.day===1){P.tut={on:0,i:0};setTimeout(()=>{if(state!=='play')return;menu('NEW HERE?','<p>Want a quick <b>tutorial</b>? It walks you through the basics in about 2 minutes, and you can skip any step or end it whenever. Finish it for <b>+$500</b>.</p><p><small>You can always start it later from your phone: 🎓 TUTORIAL.</small></p>',[{l:'🎓 Yes, show me',f:tStart},{l:'No thanks, I got it',f:()=>{closeMenu();note('No problem. Phone · 🎓 TUTORIAL if you change your mind.','#3ad6c6')}}])},2500)}else if(P&&P.tut&&P.tut.on){tk.bx={x:P.x,y:P.y};tk.sold=P.sold||0}return r};
 }
 
 /* ---------- SAVE ---------- */
