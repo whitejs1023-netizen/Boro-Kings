@@ -19,14 +19,15 @@ const DATA = process.env.DATA_FILE || path.join(__dirname, 'world.json');
 // bump RESET_ID to wipe the shared turf map once (hoods go back to their original gangs)
 const RESET_ID = '2026-12-10-day1';
 let world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000 };
-try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded, resetId: w.resetId, epoch: +w.epoch || Date.now() - 60000, turfFix: w.turfFix, rap: w.rap && typeof w.rap === 'object' ? w.rap : {} }; } catch {}
+try { const w = JSON.parse(fs.readFileSync(DATA, 'utf8')); if (w && typeof w.turf === 'object') world = { turf: w.turf, seeded: !!w.seeded, resetId: w.resetId, epoch: +w.epoch || Date.now() - 60000, turfFix: w.turfFix, rap: w.rap && typeof w.rap === 'object' ? w.rap : {}, money: w.money && typeof w.money === 'object' ? w.money : {} }; } catch {}
 if (world.resetId !== RESET_ID) {
   try { if (fs.existsSync(DATA)) fs.copyFileSync(DATA, DATA + '.backup-' + Date.now()); } catch {}
-  world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000, rap: world.rap || {} };
+  world = { turf: {}, seeded: false, resetId: RESET_ID, epoch: Date.now() - 60000, rap: world.rap || {}, money: world.money || {} };
   try { fs.writeFileSync(DATA, JSON.stringify(world)); } catch {}
   console.log('[world] turf reset to defaults (' + RESET_ID + ')');
 }
 if (!world.rap || typeof world.rap !== 'object') world.rap = {};
+if (!world.money || typeof world.money !== 'object') world.money = {};
 // bump TURF_FIX to put every hood back to its original gang without resetting the day
 const TURF_FIX = '2026-12-10-mix';
 if (world.turfFix !== TURF_FIX) { world.turf = {}; world.seeded = false; world.turfFix = TURF_FIX; try { fs.writeFileSync(DATA, JSON.stringify(world)); } catch {} console.log('[world] turf back to defaults (' + TURF_FIX + ')'); }
@@ -36,6 +37,18 @@ let bseq = 0;
 const rapKey = n => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
 const rapEntry = n => { const k = rapKey(n); if (!k) return null; return world.rap[k] || (world.rap[k] = { n: String(n).slice(0, 14), f: 0, w: 0, l: 0 }); };
 const rapTop = () => Object.values(world.rap).filter(e => e.f > 0 || e.w + e.l > 0).sort((a, b) => b.f - a.f || b.w - a.w).slice(0, 25).map(e => ({ n: e.n, f: e.f, w: e.w, l: e.l }));
+// ---------- money board: richest online players (kept in the world, so it survives updates) ----------
+const monTop = () => Object.values(world.money).filter(e => e.m > 0).sort((a, b) => b.m - a.m).slice(0, 25).map(e => ({ n: e.n, m: e.m }));
+let monT = null;
+function monBoard() { if (monT) return; monT = setTimeout(() => { monT = null; const out = JSON.stringify({ t: 'monb', top: monTop() }); for (const ws of clients.keys()) if (ws.readyState === 1) ws.send(out); }, 2000); }
+// ---------- version check: lets open pages know a new update was deployed ----------
+let VER = { h: '', v: '', t: '' };
+try {
+  const src = fs.readFileSync(GAME, 'utf8');
+  VER.h = require('crypto').createHash('sha1').update(src).digest('hex').slice(0, 12);
+  const m = src.match(/\['(v\d+[a-z]?)','this update','((?:[^'\\]|\\.)*)'\]/);
+  if (m) { VER.v = m[1]; VER.t = m[2].replace(/\\(.)/g, '$1').slice(0, 600); }
+} catch {}
 const SETS = new Set(['crips', 'bloods', 'opp', 'solo', 'none']);
 // player crews: "c:Name|#rrggbb"
 const CREW_RE = /^c:([A-Za-z0-9 .'-]{2,16})\|(#[0-9a-f]{6})$/;
@@ -82,7 +95,7 @@ const worldReady = accounts.kvGet ? accounts.kvGet('world').then(js => {
   try {
     const w = JSON.parse(js);
     if (w && typeof w.turf === 'object' && w.resetId === RESET_ID) {
-      world.turf = w.turf; world.seeded = !!w.seeded; world.epoch = +w.epoch || world.epoch; world.turfFix = w.turfFix || TURF_FIX; world.rap = w.rap && typeof w.rap === 'object' ? w.rap : world.rap;
+      world.turf = w.turf; world.seeded = !!w.seeded; world.epoch = +w.epoch || world.epoch; world.turfFix = w.turfFix || TURF_FIX; world.rap = w.rap && typeof w.rap === 'object' ? w.rap : world.rap; world.money = w.money && typeof w.money === 'object' ? w.money : world.money;
       world.fresh = !world.seeded; console.log('[world] loaded from the database (' + Object.keys(world.turf).length + ' hoods)');
     }
   } catch (e) { console.error('[world] bad saved world:', e.message); }
@@ -110,6 +123,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="' + fn + '"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       res.end(data);
     });
+  } else if (url === '/ver') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(VER));
   } else if (url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, players: clients.size, turf: Object.keys(world.turf).length, accounts: accounts.kind }));
@@ -128,6 +144,7 @@ wss.on('connection', ws => {
   clients.set(ws, c);
   ws.send(JSON.stringify({ t: 'hello', peer: c.peer, now: Date.now(), turf: world.seeded ? world.turf : null, epoch: world.epoch, rid: world.resetId, fresh: rapFresh() }));
   ws.send(JSON.stringify({ t: 'rapb', top: rapTop() }));
+  ws.send(JSON.stringify({ t: 'monb', top: monTop() }));
   dirty = true;
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => {
@@ -177,6 +194,12 @@ wss.on('connection', ws => {
     if (m.t === 'rf') { // report my music fame for the global board (once every 10s at most)
       const now = Date.now(), f = Math.round(+m.f); if (!(f >= 0 && f <= 5e7) || now - (c.rfT || 0) < 5000 || typeof c.presence.n !== 'string') return;
       c.rfT = now; const e = rapEntry(c.presence.n); if (!e) return; e.n = c.presence.n; e.f = f; saveWorld(); rapBoard(); return;
+    }
+    if (m.t === 'mf') { // report my money (cash + bank + stash) for the money board
+      const now = Date.now(), v = Math.round(+m.m); if (!(v >= 0 && v <= 1e12) || now - (c.mfT || 0) < 5000 || typeof c.presence.n !== 'string') return;
+      const k = rapKey(c.presence.n); if (!k) return; c.mfT = now;
+      const e = world.money[k] || (world.money[k] = { n: c.presence.n.slice(0, 14), m: 0 }); e.n = c.presence.n.slice(0, 14);
+      if (e.m === v) return; e.m = v; e.t = now; saveWorld(); monBoard(); return;
     }
     if (m.t === 'rch') { // challenge someone to a ranked battle
       if (typeof m.to !== 'string' || typeof c.presence.id !== 'string' || c.presence.id === m.to) return;
