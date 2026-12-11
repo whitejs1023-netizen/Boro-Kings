@@ -214,7 +214,7 @@ wss.on('connection', ws => {
       ca.chal = null;
       if (!m.ok) return send(wa, { t: 'rno', why: 'declined', n: c.presence.n });
       for (const b of battles.values()) if ([b.a, b.b].some(x => x === ca || x === c)) return send(ws, { t: 'rno', why: 'busy' });
-      const id = 'b' + (++bseq), bpm = 92 + Math.floor(Math.random() * 6) * 4, n = 12, half = .2;
+      const id = 'b' + (++bseq), bpm = 124 + Math.floor(Math.random() * 6) * 4, n = 35, half = .35; // ranked: 35 bars, fast
       const b = { id, a: ca, b: c, wa, wb: ws, an: ca.presence.n, bn: c.presence.n, sa: null, sb: null, t: Date.now() };
       battles.set(id, b);
       const seed = Math.floor(Math.random() * 2 ** 31);
