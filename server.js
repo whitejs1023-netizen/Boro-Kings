@@ -220,7 +220,7 @@ wss.on('connection', ws => {
 });
 
 // restores are only taken right after a restart that lost the map, before anyone captures a hood
-function rapFresh() { return !!world.fresh && Date.now() - world.bootT < 30 * 60e3; }
+function rapFresh() { return !!world.fresh; } // stays open until a real capture, however long nobody is online
 function rapBoard() { const out = JSON.stringify({ t: 'rapb', top: rapTop() }); for (const ws of clients.keys()) if (ws.readyState === 1) ws.send(out); }
 // settle a battle: higher score wins; a no-show scores 0. Winner takes fame from the loser.
 function rapEnd(b) {

@@ -3956,7 +3956,8 @@ function mobMig(m){if(m.v===41)return;m.flags=m.flags||{};
 {let helloT=0;
  const _raw=mwRaw;mwRaw=function(m){_raw(m);if(!m||typeof m!=='object'||m.t!=='hello'||!P||GM!=='online')return;helloT=Date.now();
   const w=P.wTurf;if(m.fresh&&w&&w.rid===m.rid&&Array.isArray(w.tk)&&w.tk.length===HOODS.length)setTimeout(()=>mwSend({t:'tfr',d:w.tk,ts:w.t}),300)};
- setInterval(()=>{if(!P||GM!=='online'||!OW.synced||!helloT||Date.now()-helloT<20000||!P.wrid)return;P.wTurf={rid:P.wrid,t:Date.now()+(OW.off||0),tk:HOODS.map(h=>h.owner)}},10000);
+ setInterval(()=>{if(!P||GM!=='online'||!OW.synced||!helloT||Date.now()-helloT<20000||!P.wrid)return;P.wTurf={rid:P.wrid,t:Date.now()+(OW.off||0),tk:HOODS.map(h=>h.owner)}},3000);
+ addEventListener('pagehide',()=>{try{if(P&&GM==='online'&&state!=='title')save()}catch(e){}});
 }
 
 /* ---------- SAVE ---------- */
