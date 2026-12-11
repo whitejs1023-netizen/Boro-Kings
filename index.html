@@ -3748,37 +3748,127 @@ const FIT31=[
 const FIT31N=[];
 for(const[slot,kind,hood,tag,suf,list,base,hat]of FIT31)list.forEach(([raw,c],i)=>{const p=raw[0]==='*',n=(p?raw.slice(1):raw)+(suf?' '+suf.toLowerCase():''),id='f31_'+tag+i;if(FI[id])return;
  const f={id,slot,n,c,p:Math.round(base*(p?4:1+(dHash(n)%60)/100)/5)*5};if(kind)f.kind=kind;if(hood)f.hood=1;if(hat)f.hat=hat;if(p)f.prem=1;FIT.push(f);FI[id]=f;FIT31N.push(f)});
+/*BRANDS-START*/
 /* ---------- BRANDS: real pieces drawn 1:1 on the body (FD registry) ---------- */
-// shared helpers for brand pieces
+const EE_LOGO=['....WWWWWWWWWWWW....','....W..........W....','....WWW.WWWWWW.W....','......W.W....W.W....','WWWWWWW.WWWWWW.WWWWW','W..................W','WWW.WWW.WWWWWWWWWW.W','..W.W.W.W........WWW','..W.WWW.WWWWWWWW....','..W............W....','..W.WWW.WWWWWWWW....','..W.W.W.W........WWW','WWW.WWW.WWWWWWWWWW.W','W..................W','WWWWWWW.WWWWWW.WWWWW','......W.W....W.W....','....WWW.WWWWWW.W....','....W..........W....','....WWWWWWWWWWWW....'];
+const PAISLEY=['...WW.','..W.W.','.W..W.','W.W.W.','W.WW..','W...W.','.WWW..','......','.....W'];
+const BQ_CROWN=['Y.....Y.....Y','Y.....Y.....Y','YY...YYY...YY','.YY.YY.YY.YY.','..YYY...YYY..','..YYYYYYYYY..','..Y.Y.Y.Y.Y..','..YYYYYYYYY..'];
+const LSU_TIGER=['.K........K.','KYK......KYK','KYYKKKKKKYYK','.KYYYYYYYYK.','KYYKYYYYKYYK','KYWKYYYYKWYK','KYYYYYYYYYYK','.KYYYKKYYYK.','.KWYYKKYYWK.','..KWWYYWWK..','...KKWWKK...','.....KK.....'];
+const UO_DUCK=['....GGGG....','...GGGGGG...','..GGGGGGGG..','..YYYYYYYY..','..WWWWWWWW..','.WWKWWWWKWW.','.WWWWWWWWWW.','OOOOOWWWWWW.','OOOOOOOWWWW.','.OOOOOWWWWW.','...WWWWWWW..','....WWWWW...'];
 const BRD={
- boxyTee(G,o){// oversized boxy tee: straight torso, dropped shoulders, ribbed crew collar, hem stitch
-  const{poly,rect,ell,sw,ww,hw,ySh,yHip,Tl,tc,tcD,shd,mix}=G,bw=Math.max(ww,hw)+1.1,L=mix(tc,'#ffffff',.1);
-  const yb=yHip+1.5;poly(tc,[[-sw,ySh+1.6],[sw,ySh+1.6],[bw,yb],[-bw,yb]]);
-  poly(tcD,[[sw-1.7,ySh+1.6],[sw,ySh+1.6],[bw,yb],[bw-2,yb]]);
-  rect(shd(tc,.85),-bw+.2,yb-.55,bw*2-.4,.22);
-  ell(L,0,ySh-.1,G.HW*.36+.35,1.85,0,Math.PI);ell(shd(G.tc,.9),0,ySh-.1,G.HW*.36+.1,1.6,0,Math.PI)},
- boxySleeve(G){// wider short sleeve ending near the elbow
-  const{poly,rect,s,x0,x1,ySh,Tl,tc,tcD,shd}=G,y2=ySh+Tl*.44;
+ ee(G,x,y,cw,col){G.bmp(EE_LOGO,{W:col},x,y,cw)},
+ eeW:cw=>EE_LOGO[0].length*cw,
+ swoosh(G,x,y,w,col,f){f=f||1;G.poly(col,[[0,.22],[.07,.44],[.3,.46],[1,-.04],[.28,.3],[.13,.31],[.08,.2]].map(p=>[x+f*(p[0]-.5)*w,y+(p[1]-.2)*w]))},
+ clip(G,pts,fn){const{c,X,Y,k}=G;c.save();c.beginPath();pts.forEach((p,i)=>{const a=X+p[0]*k,b=Y+p[1]*k;i?c.lineTo(a,b):c.moveTo(a,b)});c.closePath();c.clip();fn();c.restore()},
+ legPts(G,s,y0,y1){const a=G.xAt(s,y0),b=G.xAt(s,y1);return[[a[0],y0],[a[1],y0],[b[1],y1],[b[0],y1]]},
+ torsoPts(G,box){const{sw,ww,hw,ySh,yHip,chY,waY,mu}=G;if(box){const bw=Math.max(ww,hw)+1.1;return[[-sw,ySh],[sw,ySh],[sw,ySh+1.6],[bw,yHip+1.5],[-bw,yHip+1.5],[-sw,ySh+1.6]]}
+  return[[-sw,ySh+1.6],[-sw+1.6,ySh],[sw-1.6,ySh],[sw,ySh+1.6],[sw-.4-mu*.6,chY],[ww,waY],[hw+.3,yHip+.6],[-hw-.3,yHip+.6],[-ww,waY],[-sw+.4+mu*.6,chY]]},
+ tile(G,rows,pal,x0,y0,x1,y1,cw){const w=rows[0].length*cw+cw*1.5,h=rows.length*cw+cw;let r=0;for(let y=y0-h;y<y1;y+=h,r++)for(let x=x0-w+(r%2)*w/2;x<x1;x+=w)G.bmp(rows,pal,x,y,cw)},
+ flames(G,x0,x1,yb,hh,c1,c2,n){n=n||7;const d=(x1-x0)/n,T=(xa,w,h,lean,col)=>G.poly(col,[[xa,yb],[xa+w*.05,yb-h*.3],[xa+w*.3+lean*.2,yb-h*.55],[xa+w*.2+lean*.6,yb-h*.8],[xa+w*.5+lean,yb-h],[xa+w*.62+lean*.5,yb-h*.62],[xa+w*.85+lean*.2,yb-h*.45],[xa+w*.8,yb-h*.25],[xa+w,yb]]);
+  for(let i=0;i<n;i++){const xa=x0+i*d-d*.2,h=hh*(.6+((i*7)%5)/10),ln=((i%3)-1)*d*.35;T(xa,d*1.4,h,ln,c1);if(c2)T(xa+d*.35,d*.7,h*.5,ln*.5,c2)}},
+ boxyTee(G){const{poly,rect,ell,sw,ww,hw,ySh,yHip,tc,tcD,shd,mix}=G,bw=Math.max(ww,hw)+1.1,yb=yHip+1.5;
+  poly(tc,[[-sw,ySh+1.6],[sw,ySh+1.6],[bw,yb],[-bw,yb]]);poly(tcD,[[sw-1.7,ySh+1.6],[sw,ySh+1.6],[bw,yb],[bw-2,yb]]);rect(shd(tc,.85),-bw+.2,yb-.55,bw*2-.4,.22);
+  ell(mix(tc,'#ffffff',.1),0,ySh-.1,G.HW*.36+.35,1.85,0,Math.PI);ell(shd(tc,.9),0,ySh-.1,G.HW*.36+.1,1.6,0,Math.PI)},
+ boxySleeve(G){const{poly,rect,s,x0,x1,ySh,Tl,tc,tcD,shd}=G,y2=ySh+Tl*.44;
   poly(tc,[[x0,ySh+.6],[x1+s*.9,ySh+1.8],[x1+s*1.1,y2],[x0-s*.3,y2]]);
   poly(tcD,s>0?[[x1+s*.4,ySh+1.8],[x1+s*.9,ySh+1.8],[x1+s*1.1,y2],[x1+s*.5,y2]]:[[x0,ySh+.6],[x0-s*.6,ySh+.8],[x0-s*.3,y2],[x0+s*.2,y2]]);
-  rect(shd(tc,.8),Math.min(x0-s*.3,x1+s*1.1),y2-.35,Math.abs(x1+s*1.1-(x0-s*.3)),.3)}
+  rect(shd(tc,.8),Math.min(x0-s*.3,x1+s*1.1),y2-.35,Math.abs(x1+s*1.1-(x0-s*.3)),.3)},
+ hoodie(G){const{rect,ell,poly,sw,ww,hw,ySh,yHip,waY,tc,tcD,shd}=G,bw=Math.max(ww,hw)+.9,yb=yHip+1.3;// heavyweight relaxed hoodie, ribbed hem, kangaroo pocket
+  poly(tc,[[-sw,ySh+1.6],[sw,ySh+1.6],[bw,yb],[-bw,yb]]);poly(tcD,[[sw-1.7,ySh+1.6],[sw,ySh+1.6],[bw,yb],[bw-1.8,yb]]);
+  rect(shd(tc,.82),-bw,yb-1.3,bw*2,1.3);for(let x=-bw+.4;x<bw;x+=.7)rect(shd(tc,.74),x,yb-1.2,.12,1.1);
+  poly(shd(tc,.9),[[-ww*.62,waY-2.6],[ww*.62,waY-2.6],[ww*.75,yb-1.4],[-ww*.75,yb-1.4]]);poly(tc,[[-ww*.58,waY-2.35],[ww*.58,waY-2.35],[ww*.7,yb-1.6],[-ww*.7,yb-1.6]]);
+  rect(shd(tc,.75),-ww*.62,waY-2.6,.25,2.4);rect(shd(tc,.75),ww*.62-.25,waY-2.6,.25,2.4)},
+ cuffL(G){const{rect,s,wx,wr,aw,tc,shd}=G;rect(shd(tc,.8),wx-aw*.42,wr-1.6,aw*.84,1.6);for(let i=0;i<3;i++)rect(shd(tc,.7),wx-aw*.3+i*aw*.28,wr-1.5,.1,1.4)},
+ legCuff(G,col){for(const s of[-1,1]){const a=G.xAt(s,G.ankY-.2);G.rect(col,a[0]-.1,G.ankY-1.6,a[1]-a[0]+.2,1.6);for(let x=a[0]+.3;x<a[1];x+=.6)G.rect(G.shd(col,.85),x,G.ankY-1.5,.1,1.4)}}
 };
-// Eric Emanuel EE monogram (outlined, white on black)
-const EE_LOGO=['....WWWWWWWWWWWW....', '....W..........W....', '....WWW.WWWWWW.W....', '......W.W....W.W....', 'WWWWWWW.WWWWWW.WWWWW', 'W..................W', 'WWW.WWW.WWWWWWWWWW.W', '..W.W.W.W........WWW', '..W.WWW.WWWWWWWW....', '..W............W....', '..W.WWW.WWWWWWWW....', '..W.W.W.W........WWW', 'WWW.WWW.WWWWWWWWWW.W', 'W..................W', 'WWWWWWW.WWWWWW.WWWWW', '......W.W....W.W....', '....WWW.WWWWWW.W....', '....W..........W....', '....WWWWWWWWWWWW....'];
-FD.ee_tee={
- top(G){BRD.boxyTee(G);const cw=.15,w=EE_LOGO[0].length*cw,x=G.sw*.36-w/2,y=G.ySh+G.Tl*.27;
-  G.bmp(EE_LOGO,{W:'#f4f4f2'},x,y,cw);G.ell('#f4f4f2',x+w+.35,y+EE_LOGO.length*cw-.1,.28,.28);G.ell(G.tc,x+w+.35,y+EE_LOGO.length*cw-.1,.17,.17);G.rect('#f4f4f2',x+w+.3,y+EE_LOGO.length*cw-.17,.1,.14)},
- arm(G){if(G.sleeve==='s')BRD.boxySleeve(G)},over:1};
-const BRANDFIT=[
- {id:'b_ee_tee_k',slot:'shirt',n:'Eric Emanuel EE tee (black)',c:'#141416',p:95,kind:'tee',d:'ee_tee',brand:'Eric Emanuel'}];
+const BRANDFIT=[];
+const bAdd=(f,fd)=>{BRANDFIT.push(f);if(fd)FD[f.d]=fd};
+
+/* ===== ERIC EMANUEL ===== */
+bAdd({id:'b_ee_tee_k',slot:'shirt',n:'Eric Emanuel EE tee (black)',c:'#141416',p:95,kind:'tee',d:'ee_tee',brand:'Eric Emanuel'},
+ {top(G){BRD.boxyTee(G);const cw=.15,w=BRD.eeW(cw),x=G.sw*.36-w/2,y=G.ySh+G.Tl*.27,yy=y+EE_LOGO.length*cw;BRD.ee(G,x,y,cw,'#f4f4f2');G.ell('#f4f4f2',x+w+.35,yy-.1,.28,.28);G.ell(G.tc,x+w+.35,yy-.1,.17,.17)},arm(G){if(G.sleeve==='s')BRD.boxySleeve(G)},over:1});
+bAdd({id:'b_ee_bq_tee',slot:'shirt',n:'Eric Emanuel x Basquiat tee (black)',c:'#141416',p:120,kind:'tee',d:'ee_bq_tee',brand:'Eric Emanuel'},
+ {top(G){BRD.boxyTee(G);const cw=.42,w=BQ_CROWN[0].length*cw;G.bmp(BQ_CROWN,{Y:'#f2c81e'},-w/2,G.ySh+G.Tl*.24,cw);G.c.save();G.c.fillStyle='#f4f4f2';G.c.font=`bold ${Math.max(1,G.k*1.5)}px monospace`;G.c.textAlign='center';G.c.fillText('SAMO©',G.X,G.Y+(G.ySh+G.Tl*.24+cw*8+2)*G.k);G.c.restore();BRD.ee(G,-.7,G.yHip-2.8,.07,'#f4f4f2')},arm(G){if(G.sleeve==='s')BRD.boxySleeve(G)},over:1});
+bAdd({id:'b_ee_hood_g',slot:'shirt',n:'Eric Emanuel EE hoodie (grey)',c:'#9a9ca1',p:220,hood:1,d:'ee_hood_g',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);const cw=.28,w=BRD.eeW(cw);BRD.ee(G,-w/2,G.ySh+G.Tl*.14,cw,'#141416')},arm:BRD.cuffL,over:1});
+bAdd({id:'b_ee_hood_fl',slot:'shirt',n:'Eric Emanuel flames hoodie (black)',c:'#141416',p:240,hood:1,d:'ee_hood_fl',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);const{sw,ww,hw,yHip}=G,bw=Math.max(ww,hw)+.9;BRD.clip(G,BRD.torsoPts(G,1),()=>BRD.flames(G,-bw-1,bw+1,yHip+1.4,G.Tl*.45,'#f4f4f2','#141416',9));BRD.ee(G,sw*.3,G.ySh+G.Tl*.2,.13,'#f4f4f2')},
+  arm(G){const{wx,wr,aw,ex,elb}=G;BRD.clip(G,[[ex-aw*.5,elb],[ex+aw*.5,elb],[wx+aw*.4,wr],[wx-aw*.4,wr]],()=>BRD.flames(G,wx-aw*.7,wx+aw*.7,wr-1.4,4.5,'#f4f4f2','#141416',2));BRD.cuffL(G)},over:1});
+bAdd({id:'b_ee_hood_pz',slot:'shirt',n:'Eric Emanuel paisley hoodie (black)',c:'#141416',p:240,hood:1,d:'ee_hood_pz',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);BRD.clip(G,BRD.torsoPts(G,1),()=>BRD.tile(G,PAISLEY,{W:'#e8e8e6'},-G.sw,G.ySh,G.sw,G.yHip+2,.2))},arm(G){BRD.clip(G,[[G.x0,G.ySh],[G.x1,G.ySh],[G.wx+G.aw,G.wr],[G.wx-G.aw,G.wr]],()=>BRD.tile(G,PAISLEY,{W:'#e8e8e6'},Math.min(G.x0,G.wx)-2,G.ySh,Math.max(G.x1,G.wx)+2,G.wr,.2));BRD.cuffL(G)},over:1});
+bAdd({id:'b_ee_hood_bq',slot:'shirt',n:'Eric Emanuel x Basquiat hoodie (black)',c:'#141416',p:260,hood:1,d:'ee_hood_bq',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);const cw=.4,w=BQ_CROWN[0].length*cw;G.bmp(BQ_CROWN,{Y:'#f2c81e'},-w/2,G.ySh+G.Tl*.12,cw);BRD.ee(G,G.sw*.32,G.ySh+G.Tl*.06,.09,'#f4f4f2')},arm:BRD.cuffL,over:1});
+// shorts: mesh, above the knee, EE logo on the left leg
+const eeShort=(bg,logo,extra)=>({bot(G){const kY=G.kneeY+1.2;for(const s of[-1,1]){BRD.clip(G,BRD.legPts(G,s,G.yHip-.5,kY),()=>{if(extra)extra(G,s,kY);G.rect(G.shd(bg,.8),s>0?G.xAt(s,kY)[1]-.4:G.xAt(s,kY)[0],G.yHip,.4,kY-G.yHip);G.rect(G.shd(bg,.78),G.xAt(s,kY)[0]-1,kY-.5,12,.5)})}
+  const a=G.xAt(1,G.yHip+3),cw=.16;if(logo)BRD.ee(G,(a[0]+a[1])/2-BRD.eeW(cw)/2,kY-4.6,cw,logo)},nobelt:1});
+bAdd({id:'b_ee_sh_lsu',slot:'pants',n:'Eric Emanuel x LSU shorts',c:'#4b2a7b',p:150,kind:'shorts',d:'ee_sh_lsu',brand:'Eric Emanuel'},
+ eeShort('#4b2a7b','#f2c81e',(G,s,kY)=>{if(s<0){const a=G.xAt(s,G.yHip+3),cw=.3;G.bmp(LSU_TIGER,{K:'#141416',Y:'#f2c81e',W:'#ffffff'},(a[0]+a[1])/2-1.8,G.yHip+1.6,cw)}}));
+bAdd({id:'b_ee_sh_uo',slot:'pants',n:'Eric Emanuel x Oregon shorts',c:'#1f6b3a',p:150,kind:'shorts',d:'ee_sh_uo',brand:'Eric Emanuel'},
+ eeShort('#1f6b3a','#f2d81e',(G,s,kY)=>{if(s<0){const a=G.xAt(s,G.yHip+3),cw=.3;G.bmp(UO_DUCK,{G:'#1f6b3a',Y:'#f2d81e',W:'#ffffff',K:'#141416',O:'#f28a1e'},(a[0]+a[1])/2-1.8,G.yHip+1.6,cw);G.rect('#0f4a26',(a[0]+a[1])/2-1.8,G.yHip+1.6+.3*4,3.6,.08)}}));
+bAdd({id:'b_ee_sh_pzk',slot:'pants',n:'Eric Emanuel paisley shorts (black)',c:'#141416',p:130,kind:'shorts',d:'ee_sh_pzk',brand:'Eric Emanuel'},
+ eeShort('#141416','#e8e8e6',(G,s,kY)=>BRD.tile(G,PAISLEY,{W:'#e8e8e6'},-12,G.yHip-1,12,kY,.2)));
+bAdd({id:'b_ee_sh_pzo',slot:'pants',n:'Eric Emanuel paisley shorts (olive)',c:'#5a5e3a',p:130,kind:'shorts',d:'ee_sh_pzo',brand:'Eric Emanuel'},
+ eeShort('#5a5e3a','#f0f0ea',(G,s,kY)=>BRD.tile(G,PAISLEY,{W:'#f0f0ea'},-12,G.yHip-1,12,kY,.2)));
+bAdd({id:'b_ee_sweat_g',slot:'pants',n:'Eric Emanuel EE sweatpants (grey)',c:'#9a9ca1',p:200,d:'ee_sweat_g',brand:'Eric Emanuel'},
+ {bot(G){BRD.legCuff(G,G.pc);const a=G.xAt(1,G.yHip+4),cw=.13;BRD.ee(G,(a[0]+a[1])/2-BRD.eeW(cw)/2,G.yHip+2.4,cw,'#141416');G.rect(G.shd(G.pc,.75),-.2,G.yHip-.4,.12,2.4);G.rect(G.shd(G.pc,.75),.2,G.yHip-.4,.12,2.6)},nobelt:1});
+bAdd({id:'b_ee_sweat_fl',slot:'pants',n:'Eric Emanuel flames sweatpants (black)',c:'#141416',p:220,d:'ee_sweat_fl',brand:'Eric Emanuel'},
+ {bot(G){for(const s of[-1,1])BRD.clip(G,BRD.legPts(G,s,G.yHip,G.ankY),()=>{const a=G.xAt(s,G.ankY);BRD.flames(G,a[0]-1.5,a[1]+1.5,G.ankY-1.5,(G.ankY-G.kneeY)*.9,'#f4f4f2','#141416',3)});BRD.legCuff(G,G.pc);const a=G.xAt(1,G.yHip+4);BRD.ee(G,(a[0]+a[1])/2-1.1,G.yHip+2.4,.11,'#f4f4f2')},nobelt:1});
+bAdd({id:'b_ee_beanie_o',slot:'hat',n:'Eric Emanuel EE beanie (olive)',c:'#4f5233',p:70,hat:'beanie',d:'ee_beanie_o',brand:'Eric Emanuel'},
+ {hat(G){const{rect,capY,rx,ry,shd}=G,c='#4f5233';G.c.save();G.c.beginPath();G.c.ellipse(G.X,G.Y+(capY+.2)*G.k,rx*1.1*G.k,ry*.95*G.k,0,Math.PI,Math.PI*2);G.c.clip();for(let x=-rx;x<rx;x+=.55)rect(shd(c,.85),x,capY-ry,.12,ry);G.c.restore();rect('#e8762a',-rx*1.1,capY-.6,rx*2.2,1.6);for(let x=-rx;x<rx;x+=.5)rect('#c85e1a',x,capY-.6,.12,1.6);BRD.ee(G,-BRD.eeW(.07)/2,capY-.55,.07,'#141416')}});
+
+/* ===== MIKE (parody sportswear brand) ===== */
+// Mike Tech fleece: slim full-zip hoodie with bonded seams, chest zip pocket, swoosh; tapered joggers with thigh zip pocket and ribbed cuffs
+const TECHC=[['Black','#17171a','#f4f4f2'],['Blue','#24479c','#f4f4f2'],['Yellow','#e8c22e','#141416'],['Green','#2f6b45','#f4f4f2'],['Grey','#7f8188','#141416'],['White','#ececea','#141416']];
+for(const[nm,col,sc]of TECHC){const k=nm.toLowerCase();
+ bAdd({id:'b_mk_tech_'+k,slot:'shirt',n:'Mike Tech fleece hoodie ('+nm+')',c:col,p:160,kind:'tech',hood:1,d:'mk_tech_'+k,brand:'Mike'},
+  {top(G){const{poly,rect,sw,ww,hw,ySh,yHip,chY,waY,tc,shd}=G,sm=shd(tc,.82);
+    poly(sm,[[-sw+.3,ySh+5.2],[-ww,waY-.6],[-ww+.3,waY-.2],[-sw+.6,ySh+5.8]]);poly(sm,[[sw-.3,ySh+5.2],[ww,waY-.6],[ww-.3,waY-.2],[sw-.6,ySh+5.8]]);
+    poly(sm,[[-sw+1,ySh+2],[-2,ySh+4.2],[-2,ySh+4.6],[-sw+1,ySh+2.5]]);poly(sm,[[sw-1,ySh+2],[2,ySh+4.2],[2,ySh+4.6],[sw-1,ySh+2.5]]);
+    poly('#2a2a2e',[[sw*.25,ySh+3.4],[sw*.62,ySh+2.6],[sw*.62,ySh+2.95],[sw*.25,ySh+3.75]]);rect('#c8c8cc',sw*.6,ySh+2.5,.45,.6);
+    BRD.swoosh(G,-sw*.42,ySh+3.2,2.2,sc);rect('#d0d0d4',-.2,ySh+.2,.4,yHip-ySh+.6);rect('#9a9aa0',-.6,ySh+.2,.12,yHip-ySh+.6);rect('#9a9aa0',.48,ySh+.2,.12,yHip-ySh+.6);
+    rect(shd(tc,.78),-hw-.3,yHip-.6,hw*2+.6,1.2)},
+   arm(G){const{poly,s,x0,x1,ex,wx,elb,wr,aw,ySh,tc,shd}=G;poly(shd(tc,.82),[[x1-s*.2,ySh+3],[x1,ySh+3.4],[ex+s*aw*.2,elb],[ex,elb]]);BRD.cuffL(G)},over:1});
+ bAdd({id:'b_mk_techp_'+k,slot:'pants',n:'Mike Tech fleece joggers ('+nm+')',c:col,p:130,d:'mk_techp_'+k,brand:'Mike'},
+  {bot(G){const{rect,poly,xAt,yHip,kneeY,ankY,pc,shd}=G,sm=shd(pc,.82);
+    for(const s of[-1,1]){const a=xAt(s,kneeY),q=xAt(s,yHip+2);poly(sm,[[q[s>0?1:0]-s*.6,yHip+2],[q[s>0?1:0]-s*.3,yHip+2],[a[s>0?0:1]+s*.4,kneeY+.3],[a[s>0?0:1]+s*.1,kneeY+.3]]);rect(sm,a[0],kneeY-.1,a[1]-a[0],.25)}
+    const L=xAt(-1,yHip+5);poly('#2a2a2e',[[L[0]+.6,yHip+3],[L[0]+.9,yHip+3],[L[0]+1.4,yHip+7.5],[L[0]+1.1,yHip+7.5]]);rect('#c8c8cc',L[0]+1.05,yHip+7.3,.4,.6);
+    const R=xAt(1,yHip+2);BRD.swoosh(G,(R[0]+R[1])/2+.8,yHip+2.2,1.8,sc);BRD.legCuff(G,shd(pc,.92))},nobelt:1})}
+
+// Mike Air Force 1 low: [name, upper, swoosh, midsole, outsole, laces]
+const AF1=[['Triple White','#f6f6f4','#f6f6f4','#f6f6f4','#ececea','#f6f6f4'],['Triple Black','#151517','#151517','#151517','#101012','#151517'],['White/Black','#f6f6f4','#151517','#f6f6f4','#ececea','#f6f6f4'],['Black/White','#151517','#f6f6f4','#f6f6f4','#ececea','#151517'],
+ ['White/University Red','#f6f6f4','#c8102e','#f6f6f4','#c8102e','#f6f6f4'],['White/Game Royal','#f6f6f4','#1f4fbf','#f6f6f4','#1f4fbf','#f6f6f4'],['White/Gum','#f6f6f4','#f6f6f4','#f6f6f4','#b5814a','#f6f6f4'],['Wheat','#c8913f','#c08a3a','#f0e6cf','#8a5a2a','#c8913f'],
+ ['Sail/Gum','#efe6d2','#efe6d2','#efe6d2','#b5814a','#efe6d2'],['Light Bone','#e4dac8','#e4dac8','#f2ecde','#e4dac8','#e4dac8'],['Grey Fog','#c9cbcd','#f6f6f4','#f6f6f4','#c9cbcd','#c9cbcd'],['Obsidian','#1f2a44','#f6f6f4','#f6f6f4','#1f2a44','#1f2a44'],
+ ['University Blue','#f6f6f4','#8fb8e8','#f6f6f4','#8fb8e8','#f6f6f4'],['Pine Green','#f6f6f4','#1f5e3a','#f6f6f4','#1f5e3a','#f6f6f4'],['Gym Red','#b3202a','#f6f6f4','#f6f6f4','#b3202a','#b3202a'],['Valentine Pink','#f6f6f4','#f2a2c0','#f6f6f4','#f2a2c0','#f6f6f4'],
+ ['Triple Red','#b3202a','#b3202a','#b3202a','#9a1a22','#b3202a'],['Royal Blue','#1f4fbf','#f6f6f4','#f6f6f4','#1f4fbf','#1f4fbf'],['White/Metallic Gold','#f6f6f4','#c8a24a','#f6f6f4','#f6f6f4','#f6f6f4'],['Black/Gum','#151517','#151517','#151517','#b5814a','#151517'],
+ ['Medium Olive','#6b6b3f','#6b6b3f','#f0e6cf','#6b6b3f','#6b6b3f'],['White/Wolf Grey','#f6f6f4','#9a9ca0','#f6f6f4','#9a9ca0','#f6f6f4'],['Cacao Wow','#5a3a28','#7a5038','#efe6d2','#5a3a28','#5a3a28'],['White/Safety Orange','#f6f6f4','#ff6a1a','#f6f6f4','#ff6a1a','#f6f6f4'],
+ ['White/Court Purple','#f6f6f4','#5a2a8a','#f6f6f4','#5a2a8a','#f6f6f4'],['Black/Volt','#151517','#d4f22a','#f6f6f4','#151517','#151517']];
+const shoeAF1=(u,sw,mid,out,lc)=>({shoe(G){const{rect,ell,poly,s,sx,lw,shd}=G,rx=lw*.7+1,cx=sx+s*.3;
+  ell(out,cx,-.35,rx,.55);rect(out,cx-rx,-.75,rx*2,.5);ell(mid,cx,-1.05,rx+.05,.75);rect(mid,cx-rx-.05,-1.6,rx*2+.1,.85);rect(shd(mid,.84),cx-rx+.2,-1.05,rx*2-.4,.12);
+  ell(u,cx,-1.55,rx-.25,1.55,Math.PI,Math.PI*2);ell(shd(u,.9),cx+s*rx*.35,-1.6,rx*.55,1.2,Math.PI,Math.PI*2);
+  for(let i=0;i<4;i++)ell(shd(u,.82),cx-s*rx*.45+i*.35*s,-2.0,.07,.07);
+  rect(shd(lc,.9),cx-.75,-3.2,1.5,1.5);for(let i=0;i<3;i++)rect(shd(lc,.72),cx-.75,-3.05+i*.45,1.5,.14);
+  BRD.swoosh(G,cx+s*rx*.48,-2.05,rx*.95,sw,s);rect(shd(u,.75),cx-rx+.3,-1.62,rx*2-.6,.1)}});
+for(const[nm,u,sw,mid,out,lc]of AF1){const k='mk_af1_'+nm.toLowerCase().replace(/[^a-z]+/g,'_');bAdd({id:'b_'+k,slot:'shoes',n:'Mike Air Force 1 ('+nm+')',c:u,p:150,kind:'kick',d:k,brand:'Mike'},shoeAF1(u,sw,mid,out,lc))}
+// Mike V5 RNR: retro runner, ripstop upper, layered chunky midsole
+const V5=[['Grey Ripstop','#8e9096','#f4f4f2','#d8d8dc','#2a2a2e','#b8bac0'],['Brown Premium','#6a4a32','#efe6d2','#e8dcc4','#3a2a1e','#8a6a4a'],['Black','#1a1a1e','#f4f4f2','#3a3a40','#101012','#5a5a62'],['White/Metallic Silver','#f2f2f0','#b8bcc4','#f6f6f4','#9a9ca2','#c8ccd4'],['Sail','#ece2cc','#b08a5a','#f4eee0','#7a6a50','#d8ccb0'],['Navy','#1e2a48','#f4f4f2','#e8e8ec','#141a2a','#5a6a8a']];
+const shoeV5=(u,sw,mid,out,ov)=>({shoe(G){const{rect,ell,s,sx,lw,shd}=G,rx=lw*.7+1.1,cx=sx+s*.3;
+  ell(out,cx,-.3,rx,.5);rect(out,cx-rx,-.7,rx*2,.45);rect(mid,cx-rx,-1.85,rx*2,1.2);ell(mid,cx,-1.25,rx,.8);rect(ov,cx-rx+.2,-1.5,rx*2-.4,.28);for(let i=-2;i<=2;i++)rect(shd(mid,.8),cx+i*rx*.38,-1.8,.12,1.1);
+  ell(u,cx,-1.85,rx-.3,1.45,Math.PI,Math.PI*2);for(let i=-3;i<=3;i++)rect(shd(u,.88),cx+i*.45,-3.1,.06,1.2);rect(shd(u,.88),cx-rx+.6,-2.5,rx*2-1.2,.06);
+  ell(ov,cx-s*rx*.35,-1.9,rx*.5,.9,Math.PI,Math.PI*2);rect('#2a2a2e',cx-.6,-3.3,1.2,1.3);for(let i=0;i<3;i++)rect('#e8e8e8',cx-.6,-3.2+i*.42,1.2,.12);BRD.swoosh(G,cx+s*rx*.45,-2.3,rx*.9,sw,s)}});
+for(const[nm,u,sw,mid,out,ov]of V5){const k='mk_v5_'+nm.toLowerCase().replace(/[^a-z]+/g,'_');bAdd({id:'b_'+k,slot:'shoes',n:'Mike V5 RNR ('+nm+')',c:u,p:140,kind:'kick',d:k,brand:'Mike'},shoeV5(u,sw,mid,out,ov))}
+
 for(const f of BRANDFIT)if(!FI[f.id]){FIT.push(f);FI[f.id]=f}
+const BRANDS=[...new Set(BRANDFIT.map(f=>f.brand))];
+/*BRANDS-END*/
 const DSLOT={shirt:'Tops',pants:'Bottoms',hat:'Hats',shoes:'Shoes'};
 dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0).length})</small>`,r:'',f:()=>dripShop(p,s)}));items.unshift({l:'<b style="color:#7dff6a">BRANDS</b> <small>('+FIT.filter(f=>f.brand).length+')</small>',r:'',f:()=>dripShop(p,'brand')});items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
   return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
- const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:cat==='brand'?f.brand:f.slot===cat&&!f.brand));
- const items=[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
+ if(cat==='brand')return menu(p.name+' · BRANDS',`<p>Real labels. Cash ${money(P.cash)}</p>`,[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(BRANDS.map(b=>({l:`<b>${b}</b> <small>(${FIT.filter(f=>f.brand===b).length})</small>`,r:'',f:()=>dripShop(p,'brand:'+b)}))));
+ const bc=cat.startsWith('brand:')?cat.slice(6):null;
+ const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:bc?f.brand===bc:f.slot===cat&&!f.brand));
+ const items=[{l:'‹ Back',r:'',f:()=>dripShop(p,bc?'brand':undefined)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
   return{l:`<span class="bul" style="background:${f.c};border:1px solid #fff4"></span> ${f.prem?'<b style="color:#ffd23f">★</b> ':''}${f.n}${f.hood?' <small>(hood up: cops spot you closer)</small>':''}${f.hat==='mask'?' <small>(crimes add 40% less heat)</small>':''}${f.gang?` <small style="color:${GC[f.gang]}">${SETN(f.gang)} colors</small>`:''}`,r:on?'WEARING':own?'WEAR':lock?'PREMIUM':money(f.p),dis:on||lock,f:()=>{if(own){wear(f.id);dripShop(p,cat)}else buy(f.p,()=>{P.closet.push(f.id);wear(f.id)},()=>dripShop(p,cat))}}}));
- menu(p.name+' · '+(cat==='prem'?'PREMIUM':cat==='brand'?'BRANDS':DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':bc?bc.toUpperCase():DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
 
 /* --- Dead Fresh Cutz: barbershop on Fulton St, Bed-Stuy, with its own beat on the speaker --- */
 const DFC_BEAT={n:'Dead Fresh (Cutz Mix)',bpm:142,key:5,g:[
