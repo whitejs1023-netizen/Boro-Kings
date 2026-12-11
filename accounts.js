@@ -51,6 +51,7 @@ function pgStore(url) {
   const ready = q(`
     CREATE TABLE IF NOT EXISTS bk_users (id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, display TEXT NOT NULL, hash TEXT NOT NULL, created TIMESTAMPTZ DEFAULT now());
     CREATE TABLE IF NOT EXISTS bk_sessions (tok TEXT PRIMARY KEY, uid INT NOT NULL REFERENCES bk_users(id) ON DELETE CASCADE, exp TIMESTAMPTZ NOT NULL);
+    CREATE TABLE IF NOT EXISTS bk_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated TIMESTAMPTZ DEFAULT now());
     CREATE TABLE IF NOT EXISTS bk_saves (uid INT NOT NULL REFERENCES bk_users(id) ON DELETE CASCADE, slot TEXT NOT NULL, data TEXT NOT NULL, meta TEXT, updated TIMESTAMPTZ DEFAULT now(), PRIMARY KEY (uid, slot));
     ALTER TABLE bk_users ADD COLUMN IF NOT EXISTS premium BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE bk_users ADD COLUMN IF NOT EXISTS premium_ref TEXT;
@@ -87,6 +88,8 @@ function pgStore(url) {
     async setPremium(uid, ref) { await go(); const r = await q('UPDATE bk_users SET premium=true, premium_ref=$2 WHERE id=$1', [uid, String(ref || '').slice(0, 200)]); return r.rowCount > 0; },
     async cleanup() { await go(); await q('DELETE FROM bk_sessions WHERE exp < now()'); },
     async listUsers() { await go(); const r = await q('SELECT u.display, u.created, COUNT(s.slot) AS saves, MAX(s.updated) AS last FROM bk_users u LEFT JOIN bk_saves s ON s.uid=u.id GROUP BY u.id ORDER BY u.created DESC'); return r.rows.map(x => ({ user: x.display, created: x.created ? new Date(x.created).getTime() : null, saves: +x.saves, last: x.last ? new Date(x.last).getTime() : null })); },
+    async kvGet(k) { await go(); const r = await q('SELECT v FROM bk_kv WHERE k=$1', [k]); return r.rows[0] ? r.rows[0].v : null; },
+    async kvSet(k, v) { await go(); await q('INSERT INTO bk_kv (k, v, updated) VALUES ($1,$2,now()) ON CONFLICT (k) DO UPDATE SET v=EXCLUDED.v, updated=now()', [k, v]); },
     async setHash(name, hash) { await go(); const r = await q('UPDATE bk_users SET hash=$2 WHERE name=$1 RETURNING id', [name, hash]); const id = r.rows[0] && r.rows[0].id; if (!id) return false; await q('DELETE FROM bk_sessions WHERE uid=$1', [id]); return true; },
   };
 }
@@ -326,7 +329,7 @@ function createAccounts(opts = {}) {
       return json(res, 500, { error: 'Server problem. Your game is still saved on this device; try again soon.' }), true;
     }
   }
-  return { handle, kind: store.kind };
+  return { handle, kind: store.kind, kvGet: store.kvGet ? k => store.kvGet(k) : null, kvSet: store.kvSet ? (k, v) => store.kvSet(k, v) : null };
 }
 
 module.exports = { createAccounts, hashPass, checkPass, stripeSigOk };
