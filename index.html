@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v48','this update','HARDER RANKED RAP: online ranked rap battles are now 35 bars long and much faster (124 to 144 BPM, with more double-time notes). Your result shows how many of the 35 bars you hit.'],
+['v49','this update','LIVE GAMES: when you go to a game (phone · TICKETS), you now watch it actually being played: real players with their names and numbers (like BRUNSON 11 hitting a three), live play-by-play, a jersey card for every big play, and a scoreboard that counts up. Works for basketball, football, baseball, hockey and soccer.'],
+['v48','1796922000-v48','HARDER RANKED RAP: online ranked rap battles are now 35 bars long and much faster (124 to 144 BPM, with more double-time notes). Your result shows how many of the 35 bars you hit.'],
 ['v47','1796921000-v47','BRANDS + CLOTHES PREVIEWS: a new BRANDS section at every drip shop with 57 pieces drawn in detail on your body: Mike Tech fleece (6 colors), Mike Air Force 1 (26 colorways), Mike V5 RNR, and Eric Emanuel tees, hoodies, shorts, sweats and a beanie. Sneaker stores carry the Mike shoes too. Also: every piece at the drip shops and sneaker stores now shows on your character before you buy. Each one has a picture, point at it to see it on you with a close-up, and tap it for the full look with the Buy button.'],
 ['v46','1796920000-v46','NEW PLAYERS: the first time someone plays Boro Kings on a browser, the tutorial starts by itself. It\'s still optional: press Skip tutorial any time to just play.'],
 ['v45','1796919000-v45','BIGGER TUTORIAL + MONEY BOARD: the tutorial now has a Part 2 that explains money, selling, cops, dying, food and sleep, homes, shops, cars, life, turf, missions, online and saving, with Show me buttons. New Beginner\'s Guide in PHONE · TUTORIAL explains every part of the game in plain words. Online: the new MONEY BOARD (PHONE · ONLINE) ranks the richest players. And when an update drops, a message now pops up so you can refresh and get it.'],
@@ -3325,7 +3326,7 @@ function spDay(){const v=v3P();const miss=v.tix.filter(k=>k.day<P.day);if(miss.l
  const today=TEAMS.map((T,t)=>tHome(t,P.day)?T[0].replace(/^New York |^New Jersey |^Brooklyn /,''):null).filter(Boolean);if(today.length)note('Home games today: '+today.slice(0,5).join(', ')+(today.length>5?'…':'')+' (phone > TICKETS)','#8fb8ff')}
 function spGo(k){const v=v3P(),T=TEAMS[k.t],sp=T[2],opp=tRival(k.t,k.day);v.tix.splice(v.tix.indexOf(k),1);const G={h:0,a:0,seg:0,boost:0,fun:0};const SEG={baseball:['1st-3rd inning','4th-6th inning','7th inning stretch','8th-9th inning'],football:['1st quarter','2nd quarter','3rd quarter','4th quarter'],basketball:['1st quarter','2nd quarter','3rd quarter','4th quarter'],hockey:['1st period','2nd period','3rd period','Overtime?'],soccer:['First half','Halftime','Second half','Stoppage time']}[sp];
  const pts=()=>sp==='baseball'?ri(0,3):sp==='football'?pick([0,3,7,7,10,14]):sp==='basketball'?ri(18,34):sp==='hockey'?ri(0,2):Math.random()<.35?1:0;
- enterStory({bg:VEN[T[3]][3],who:k.with||null,title:T[0]+' vs '+opp});P.flags=P.flags||{};
+ enterStory({bg:VEN[T[3]][3],who:k.with||null,title:T[0]+' vs '+opp});S.spG=G;S.spT=k.t;S.spOpp=opp;P.flags=P.flags||{};
  const step=msg=>{if(G.seg>=4)return fin();const tier=TIER[sp][k.k][0];
   storyBox(k.with,`<b class="st">${esc(T[0].toUpperCase())} ${G.h} - ${G.a} ${esc(opp.toUpperCase())}</b><br><small>${SEG[G.seg]} · your seat: ${tier}</small><br>${msg||pick(['The crowd is loud.','Somebody behind you knows every stat.','A vendor yells "COLD WATER! HOT DOGS!"','The DJ drops a song and the whole place sings.'])}`,[
   {l:'Cheer your lungs out',f:()=>{G.boost+=.08;G.fun+=1;seg('You yelled so loud your throat hurts. The team feeds off it.')}},
@@ -3341,6 +3342,135 @@ function spGo(k){const v=v3P(),T=TEAMS[k.t],sp=T[2],opp=tRival(k.t,k.day);v.tix.
   if(k.k===2&&!G.early){extra+=` After the game a player signs your ${sp==='baseball'?'ball':sp==='hockey'?'puck':'jersey'} on the way to the tunnel.`;P.music.fame+=3}
   storyBox(k.with,`<b class="st">FINAL: ${esc(T[0].toUpperCase())} ${G.h} - ${G.a} ${esc(opp.toUpperCase())}</b><br>${G.early?'You left early to beat traffic.':win?'WE WIN! The whole place is jumping. You high-five strangers on the way out.':'Tough loss. The ride home is quiet.'} ${extra}<br><small>Mood +${mood}${k.k===2?' · fame +3':''} · your record at ${esc(T[0])} games: ${rec.w}-${rec.l}</small>`,[{l:'LEAVE',f:exitStory}])};
  step('You find your seats right as the anthem ends.')}
+
+/* ---------- v49: LIVE GAMES: watch the actual game play out at every sports event ---------- */
+{const ROST={
+ 'New York Knicks':['BRUNSON 11','TOWNS 32','ANUNOBY 8','BRIDGES 25','HART 3','ROBINSON 23','MCBRIDE 2'],
+ 'Brooklyn Nets':['THOMAS 24','PORTER JR. 17','CLAXTON 33','CLOWNEY 21','DEMIN 8','WILLIAMS 5','SHARPE 9'],
+ 'New York Liberty':['IONESCU 20','STEWART 30','JONES 35','CLOUD 9','FIEBICH 13','LANEY-HAMILTON 44'],
+ 'New York Yankees':['JUDGE 99','BELLINGER 35','CHISHOLM JR. 13','VOLPE 11','WELLS 28','STANTON 27','RICE 22','GRISHAM 12','FRIED 54','COLE 45','RODÓN 55'],
+ 'New York Mets':['SOTO 22','LINDOR 12','ALVAREZ 4','VIENTOS 27','BATY 7','MARTE 6','ACUÑA 2','MCNEIL 1','SENGA 34','PETERSON 23'],
+ 'New York Giants':['DART 6','SKATTEBO 44','NABERS 1','ROBINSON 17','SLAYTON 86','THOMAS 78','BURNS 0','LAWRENCE 97','THIBODEAUX 5','CARTER 51','BANKS 26','HOLLAND 8'],
+ 'New York Jets':['FIELDS 7','HALL 20','WILSON 5','TAYLOR 85','LAZARD 10','FASHANU 74','JOHNSON 11','MOSLEY 57','SHERWOOD 44','MCDONALD IV 99'],
+ 'New York Rangers':['PANARIN 10','ZIBANEJAD 93','MILLER 8','LAFRENIÈRE 13','TROCHECK 16','FOX 23','CUYLLE 50','SHESTERKIN 31'],
+ 'New York Islanders':['BARZAL 13','HORVAT 14','LEE 27','DUCLAIR 10','SCHAEFER 48','PELECH 3','NELSON 29','SOROKIN 30'],
+ 'New Jersey Devils':['HUGHES 86','HISCHIER 13','BRATT 63','MEIER 28','HAMILTON 7','HUGHES 43','NEMEC 17','MARKSTROM 25'],
+ 'New York City FC':['MARTÍNEZ 16','MORALEZ 10','WOLF 17','PARKS 55','RISA 15','MARTINS 11','HAAK 4','FREESE 49'],
+ 'New York Red Bulls':['FORSBERG 10','MORGAN 9','CHOUPO-MOTING 13','HARPER 17','NEALIS 12','EILE 5','CARMONA 19','CORONEL 1'],
+ 'Gotham FC':['GONZÁLEZ 9','LAVELLE 16','BIYENDOLO 7','SONNETT 6','RODMAN 2','FREEMAN 4','CARTER 10','BERGER 30']};
+ const SUR=['SMITH','JOHNSON','WILLIAMS','BROWN','DAVIS','GARCIA','MILLER','WILSON','MOORE','TAYLOR','ANDERSON','THOMAS','JACKSON','WHITE','HARRIS','MARTIN','THOMPSON','ROBINSON','CLARK','LEWIS','WALKER','HALL','ALLEN','YOUNG','KING','WRIGHT','SCOTT','GREEN','BAKER','ADAMS','NELSON','HILL','CAMPBELL','MITCHELL','ROBERTS','CARTER','PHILLIPS','EVANS','TURNER','TORRES','PARKER','COLLINS','EDWARDS','STEWART','MORRIS','MURPHY','COOK','ROGERS','REED','BAILEY','BELL','COOPER','RICHARDSON','COX','HOWARD','WARD','PETERSON','GRAY','RAMIREZ','WATSON','BROOKS','SANDERS','PRICE','BENNETT','WOOD','BARNES','ROSS','HENDERSON','COLEMAN','JENKINS','PERRY','POWELL','LONG','PATTERSON','HUGHES','FLORES','WASHINGTON','BUTLER','SIMMONS','FOSTER','BRYANT','ALEXANDER','RUSSELL','GRIFFIN','DIAZ','HAYES','MYERS','FORD','HAMILTON','GRAHAM','SULLIVAN','WALLACE','WOODS','COLE','WEST','JORDAN','OWENS','REYNOLDS','FISHER','ELLIS'];
+ const NPOS={basketball:5,football:6,hockey:6,soccer:7,baseball:9};
+ const hs=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+ const PIT=new Set(['FRIED','COLE','RODÓN','SENGA','PETERSON']);
+ function roster(team,sp){if(ROST[team]){const r=ROST[team].map(x=>{const m=x.match(/^(.*) (\d+)$/);return{n:m[1],no:m[2]}});if(sp==='baseball'){const pi=r.findIndex(q=>PIT.has(q.n));if(pi>0)r.unshift(r.splice(pi,1)[0])}return r}let h=hs(team+sp);const out=[],used=new Set();
+  for(let i=0;i<12;i++){h=Math.imul(h^(h>>>13),1597334677)>>>0;let n=SUR[h%SUR.length];while(out.some(o=>o.n===n))n=SUR[(SUR.indexOf(n)+7)%SUR.length];let no=(h>>>8)%(sp==='football'?99:sp==='hockey'?98:sp==='baseball'?70:45)+(sp==='basketball'?0:1);while(used.has(no))no=(no+3)%99;used.add(no);out.push({n,no:String(no)})}return out}
+ const OPPC=[['#ba0c2f','#ffffff'],['#1d428a','#ffc72c'],['#00471b','#eee1c6'],['#552583','#fdb927'],['#ce1141','#000000'],['#007a33','#ffffff'],['#0077c0','#c4ced4'],['#002b5c','#e31837'],['#fd5a1e','#27251f'],['#4f2683','#ffc62f']];
+ const FX=24,FY=72,FW=432,FH=92,CX=FX+FW/2,CY=FY+FH/2;
+ let L=null,lastT=0;window.__spL=()=>L;
+ const AB={'New York Knicks':'NYK','Brooklyn Nets':'BKN','New York Liberty':'NYL','New York Yankees':'NYY','New York Mets':'NYM','New York Giants':'NYG','New York Jets':'NYJ','New York Rangers':'NYR','New York Islanders':'NYI','New Jersey Devils':'NJD','New York City FC':'NYC','New York Red Bulls':'RBNY','Gotham FC':'GOT','Brooklyn Cyclones':'BKC','Staten Island FerryHawks':'SIF','Long Island Ducks':'LID','Rutgers Scarlet Knights':'RUT',"St. John's Red Storm":'SJU','New York':'NY','New Jersey':'NJ','Los Angeles':'LA','Las Vegas':'LV','Golden State':'GS','Tampa Bay':'TB','Kansas City':'KC','San Francisco':'SF','San Diego':'SD','New England':'NE','Green Bay':'GB','North Carolina':'NC','Penn State':'PSU','Ohio State':'OSU','Seton Hall':'SHU','Hudson Valley':'HV','Jersey Shore':'JS','Long Island':'LI','Staten Island':'SI','Southern Maryland':'SM','High Point':'HP','D.C.':'DC'};
+ function abbr(n){if(AB[n])return AB[n];const w=n.replace(/^(New York|New Jersey|Brooklyn|Staten Island|Long Island|St\. John's|Rutgers)\s*/,'').split(' ');return(w[0]||n).slice(0,3).toUpperCase()}
+ function init(){const G=S.spG,T=TEAMS[S.spT],sp=T[2],opp=S.spOpp;const oc=OPPC[hs(opp)%OPPC.length];
+  const mk=(team,c1,c2,side)=>{const r=roster(team,sp),n=NPOS[sp],P2=a=>a.map((q,i)=>({...q,x:CX,y:CY,tx:CX,ty:CY,i}));const o={team,ab:abbr(team),c1,c2,side,r,p:P2(r.slice(0,n))};if(sp==='football'){const g2=roster(team+'#d',sp);let d=r.slice(6,12);while(d.length<6)d.push(g2[d.length+6]);o.off=o.p;o.def=P2(d)}return o};
+  L={sp,G,tm:[mk(T[0],T[4][0],T[4][1],1),mk(opp,oc[0],oc[1],-1)],sc:[0,0],ball:{x:CX,y:CY,z:0},q:[],cap:null,card:null,poss:0,los:CX,t:0,wait:1.2,bases:0};L.tm[1].ab=abbr(opp);
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),dist=(a,b)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};if(dist(L.tm[0].c1,L.tm[1].c1)<170){const alt=OPPC.find(c=>dist(c[0],L.tm[0].c1)>200)||['#f2f2f2','#222'];L.tm[1].c1=alt[0];L.tm[1].c2=alt[1]}spForm();}
+ const pl=(k,i)=>L.tm[k].p[i%L.tm[k].p.length];
+ const nm=q=>`${q.n} #${q.no}`;
+ // formations: where everyone stands while the ball is at (bx,by) and team k has it
+ function spForm(){const sp=L.sp,o=L.poss,d=L.tm[o].side,bx=L.ball.x,by=L.ball.y;
+  L.tm.forEach((tm,k)=>tm.p.forEach((q,i)=>{if(q.lock)return;const off=k===o,n=tm.p.length;let x,y;
+   if(sp==='baseball'){const F=[[240,120],[240,152],[290,118],[262,100],[218,100],[190,118],[150,82],[240,76],[330,82]];if(k===o){if(q===L.bat){x=226;y=150}else{x=-40;y=-40}}else{[x,y]=F[i]}q.tx=x;q.ty=y;return}
+   const gk=(sp==='hockey'||sp==='soccer')&&i===n-1;
+   if(gk){q.tx=tm.side>0?FX+6:FX+FW-6;q.ty=CY;return}
+   const lane=((i*3)%n+.5)/n,col=(i*37)%5;if(off){x=bx+d*(-20+col*26)+Math.sin(L.t*1.3+i)*6;y=FY+8+lane*(FH-16)+Math.cos(L.t+i*2)*5}else{x=bx+d*(14+((i*53)%5)*22)+Math.sin(L.t+i)*4;y=FY+8+lane*(FH-16)+7+(by-CY)*.25}
+   if(sp==='football'){if(off){x=i===0?bx-d*12:i===1?bx-d*20:bx-d*2;y=i<2?CY:FY+10+((i-2)/(n-2))*(FH-20)}else{x=bx+d*(6+(i%2)*14);y=FY+10+(i/(n-1))*(FH-20)}}
+   q.tx=Math.max(FX+3,Math.min(FX+FW-3,x));q.ty=Math.max(FY+3,Math.min(FY+FH-3,y))}))}
+ function goalX(k){return L.tm[k].side>0?FX+FW-(L.sp==='basketball'?14:L.sp==='football'?12:5):FX+(L.sp==='basketball'?14:L.sp==='football'?12:5)}
+ // queue helpers: m = ball moves to a player or a point
+ const Q=a=>L.q.push(a);
+ function need(k){return Math.max(0,(k?L.G.a:L.G.h)-L.sc[k])}
+ function pickTeam(){const a=need(0),b=need(1);if(a&&b)return Math.random()<a/(a+b)?0:1;if(a)return 0;if(b)return 1;return Math.random()<.5?0:1}
+ function newPlay(){const sp=L.sp,k=pickTeam(),nd=need(k),T=L.tm[k],D=L.tm[1-k];L.poss=k;if(sp==='football'&&T.off){T.p=T.off;D.p=D.def}const d=T.side,gx=goalX(k);
+  const star=Math.random()<.6?T.p[0]:T.p[1+Math.floor(Math.random()*Math.min(3,T.p.length-2))];
+  const def=D.p[Math.floor(Math.random()*Math.max(1,D.p.length-((sp==='hockey'||sp==='soccer')?1:0)))];
+  const mate=()=>T.p[Math.floor(Math.random()*(T.p.length-((sp==='hockey'||sp==='soccer')?1:0)))];
+  if(sp==='basketball'){L.ball={x:CX-d*20,y:CY,z:0};let h=T.p[Math.floor(Math.random()*2)];Q({own:h,dur:1});
+   for(let i=0;i<1+Math.floor(Math.random()*2);i++){const m=mate();if(m!==h){Q({pass:m,dur:.45});h=m}}
+   const pts=nd>=3&&Math.random()<.45?3:nd>=2?2:nd===1?1:0;const sh=star;Q({pass:sh,dur:.4});
+   const sx=pts===3?gx-d*62:gx-d*16,sy=CY+(Math.random()-.5)*(pts===3?50:16);Q({run:sh,x:sx,y:sy,dur:pts===3?.6:.9});
+   const make=pts>0;Q({shot:{x:gx,y:CY},arc:pts===3?26:14,dur:.8,who:sh,k,pts:make?(pts===1?2:pts):0,
+    cap:make?(pts===3?`${nm(sh)} hits a THREE over ${nm(def)}!`:pts===1?`${nm(sh)} scores and draws the foul on ${nm(def)}. And one!`:Math.random()<.5?`${nm(sh)} DUNKS on ${nm(def)}!`:`${nm(sh)} with the layup past ${nm(def)}`):pick([`${nm(sh)} misses. ${nm(def)} grabs the board.`,`BLOCKED by ${nm(def)}!`,`${nm(sh)} rims it out.`])});
+   if(pts===1)Q({ft:1,k,pts:-1})}
+  else if(sp==='hockey'||sp==='soccer'){L.ball={x:CX,y:CY+(Math.random()-.5)*30,z:0};let h=mate();Q({own:h,dur:.6});
+   for(let i=0;i<2+Math.floor(Math.random()*2);i++){const m=mate();if(m!==h){Q({pass:m,dur:sp==='hockey'?.35:.55});h=m}}
+   const sc=nd>0&&Math.random()<.85;const gk=D.p[D.p.length-1];Q({pass:star,dur:.4});Q({run:star,x:gx-d*(sp==='hockey'?40:55),y:CY+(Math.random()-.5)*30,dur:.7});
+   Q({shot:{x:gx+d*(sc?6:0),y:CY+(Math.random()-.5)*(sc?14:6)},arc:sp==='soccer'?8:0,dur:.5,who:star,k,pts:sc?1:0,
+    cap:sc?pick([`GOAL! ${nm(star)} beats ${nm(gk)}!`,`${nm(star)} SCORES! Assist ${nm(h)}.`,`${nm(star)} rips it top shelf! GOAL!`]):pick([`Big save by ${nm(gk)} on ${nm(star)}!`,`${nm(star)} hits the post!`,`${nm(def)} blocks the shot.`])})}
+  else if(sp==='football'){if(T.off){T.p=T.off;D.p=D.def}const qb=T.p[0],rb=T.p[1];L.los=L.los||CX;L.ball={x:L.los,y:CY,z:0};Q({own:qb,dur:.9});
+   const td=nd>=6,fg=!td&&nd>=3;if(fg){const kk=T.p[T.p.length-1];Q({run:kk,x:gx-d*70,y:CY,dur:.6});Q({shot:{x:gx+d*10,y:CY},arc:30,dur:1.1,who:kk,k,pts:3,cap:`${nm(kk)} drills the field goal!`});}
+   else{const run=Math.random()<.4,tgt=run?rb:T.p[2+Math.floor(Math.random()*(T.p.length-2))];const yd=td?gx-L.los:d*(20+Math.random()*70);
+    if(run){Q({pass:rb,dur:.3});Q({run:rb,x:Math.max(FX+4,Math.min(FX+FW-4,L.los+yd)),y:CY+(Math.random()-.5)*40,dur:1.4,who:rb,k,pts:td?7:0,cap:td?`TOUCHDOWN! ${nm(rb)} breaks a tackle from ${nm(def)} and scores!`:`${nm(rb)} runs for ${Math.round(Math.abs(yd)/4)} yards. ${nm(def)} makes the stop.`})}
+    else{Q({run:qb,x:L.los-d*16,y:CY,dur:.5});Q({run:tgt,x:Math.max(FX+4,Math.min(FX+FW-4,L.los+yd)),y:CY+(Math.random()-.5)*50,dur:.9,free:1});Q({pass:tgt,arc:22,dur:.9,who:tgt,k,pts:td?7:0,cap:td?`TOUCHDOWN! ${nm(qb)} hits ${nm(tgt)} over ${nm(def)}!`:Math.random()<.75?`${nm(qb)} to ${nm(tgt)} for ${Math.round(Math.abs(yd)/4)} yards.`:`Incomplete. ${nm(def)} breaks it up.`})}}
+   if(td||fg)Q({reset:1})}
+  else{ // baseball
+   const B=T.p[1+Math.floor(Math.random()*Math.min(8,T.p.length-1))],pit=D.p[0],c=D.p[1];L.bat=B;B.x=226;B.y=150;Q({ballat:{x:240,y:120},dur:.6});
+   const runs=Math.min(4,nd),hr=runs>0;const r=Math.random();
+   Q({shot:{x:240,y:152},arc:2,dur:.45,who:pit});
+   if(hr){Q({shot:{x:140+Math.random()*200,y:52},arc:40,dur:1.2,who:B,k,pts:runs,cap:runs>=4?`GRAND SLAM! ${nm(B)} off ${nm(pit)}!`:runs>1?`${nm(B)} crushes a ${runs}-run HOME RUN off ${nm(pit)}!`:`${nm(B)} goes deep! Solo HOME RUN off ${nm(pit)}!`});Q({runbases:B,dur:2.4})}
+   else if(r<.35)Q({wait:.3,cap:`${nm(pit)} strikes out ${nm(B)}!`,who:pit,k:1-k});
+   else if(r<.7){const f=D.p[2+Math.floor(Math.random()*4)];Q({shot:{x:f.tx,y:f.ty},arc:3,dur:.6,who:B});Q({shot:{x:290,y:118},arc:4,dur:.5,cap:`${nm(B)} grounds out to ${nm(f)}.`,who:f,k:1-k})}
+   else{const f=D.p[6+Math.floor(Math.random()*3)];Q({shot:{x:f.tx,y:f.ty},arc:14,dur:.9,who:B,cap:Math.random()<.5?`${nm(B)} lines a single to ${f.n}.`:`${nm(f)} makes the catch. Out.`})}}
+ }
+ function capSet(s,who,k){if(!s)return;L.cap={s,t:3.2};if(who)L.card={q:who,k:k==null?L.poss:k,t:3.2}}
+ function step(dt){const G=L.G;L.t+=dt;
+  // snap if the real score got way ahead (keeps the board honest when you click fast)
+  for(const k of [0,1]){const tgt=k?G.a:G.h;if(G.seg>=4){L.sc[k]=tgt;continue}if(L.sp==='basketball'){if(tgt-L.sc[k]>9)L.sc[k]=tgt-9}else if(L.sp==='football'){while(tgt-L.sc[k]>14)L.sc[k]+=7}else while(tgt-L.sc[k]>2)L.sc[k]++}
+  if(L.cap&&(L.cap.t-=dt)<=0)L.cap=null;if(L.card&&(L.card.t-=dt)<=0)L.card=null;
+  if(!L.cur){if(L.wait>0){L.wait-=dt}else if(L.q.length){L.cur={...L.q.shift(),e:0};const c=L.cur;c.fx=L.ball.x;c.fy=L.ball.y}else{newPlay();L.wait=.1}}
+  const c=L.cur;if(c){c.e+=dt;const u=Math.min(1,c.e/(c.dur||.5));
+   if(c.own){L.ball.owner=c.own}
+   if(c.pass){L.ball.owner=null;L.ball.x=c.fx+(c.pass.x-c.fx)*u;L.ball.y=c.fy+(c.pass.y-c.fy)*u;L.ball.z=(c.arc||4)*Math.sin(u*Math.PI);if(u>=1)L.ball.owner=c.pass}
+   if(c.run){c.run.tx=c.x;c.run.ty=c.y;c.run.lock=1;if(c.free&&L.ball.owner===c.run)L.ball.owner=null}
+   if(c.shot){L.ball.owner=null;L.ball.x=c.fx+(c.shot.x-c.fx)*u;L.ball.y=c.fy+(c.shot.y-c.fy)*u;L.ball.z=(c.arc||0)*Math.sin(u*Math.PI)}
+   if(c.ballat){L.ball.owner=null;L.ball.x=c.ballat.x;L.ball.y=c.ballat.y;L.ball.z=0}
+   if(c.runbases){const pts=[[228,150],[290,118],[240,88],[190,118],[228,150]],f=u*4,i=Math.min(3,Math.floor(f)),w=f-i;c.runbases.x=c.runbases.tx=pts[i][0]+(pts[i+1][0]-pts[i][0])*w;c.runbases.y=c.runbases.ty=pts[i][1]+(pts[i+1][1]-pts[i][1])*w;c.runbases.lock=1}
+   if(u>=1){if(c.pts>0){L.sc[c.k]=Math.min(L.sc[c.k]+c.pts,c.k?G.a:G.h);if(L.sp!=='baseball'&&L.sp!=='football')L.flash={k:c.k,t:1};}
+    if(c.pts<0&&need(c.k)>0)L.sc[c.k]+=1;
+    if(c.cap)capSet(c.cap,c.who,c.k);if(c.run&&c.run.lock)c.run.lock=0;if(c.runbases)c.runbases.lock=0;
+    if(c.reset){L.los=CX}else if(L.sp==='football'&&(c.run||c.pass)&&L.ball.owner)L.los=L.ball.owner.x;
+    if(c.shot||c.cap||c.runbases){L.wait=L.sp==='baseball'?.8:1}
+    L.cur=null}}
+  if(L.ball.owner){L.ball.x=L.ball.owner.x+L.tm[L.poss].side*2;L.ball.y=L.ball.owner.y+1;L.ball.z=L.sp==='basketball'?Math.abs(Math.sin(L.t*10))*3:0}
+  spForm();
+  for(const tm of L.tm)for(const q of tm.p){const sp=q.lock?95:45,dx=q.tx-q.x,dy=q.ty-q.y,dd=Math.hypot(dx,dy);if(dd>.5){const m=Math.min(dd,sp*dt);q.x+=dx/dd*m;q.y+=dy/dd*m}}
+  if(L.flash&&(L.flash.t-=dt)<=0)L.flash=null}
+ function field(g,t){const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};const sp=L.sp;
+  if(sp==='basketball'){R('#c89a5a',FX-6,FY-4,FW+12,FH+8);for(let x=FX-6;x<FX+FW+6;x+=12)R(x%24?'#c0925a':'#c89e62',x,FY-4,12,FH+8);g.strokeStyle='#f4eee0';g.lineWidth=1;g.strokeRect(FX+.5,FY+.5,FW,FH);R('#f4eee0',CX,FY,1,FH);g.beginPath();g.arc(CX,CY,12,0,7);g.stroke();
+   for(const s of [-1,1]){const hx=s>0?FX+FW-14:FX+14;R(L.tm[0].c1,s>0?hx-40:hx,CY-12,40,24);g.beginPath();g.arc(hx,CY,62,s>0?Math.PI/2:-Math.PI/2,s>0?Math.PI*1.5:Math.PI/2);g.stroke();R('#ffffff',s>0?FX+FW-6:FX+4,CY-8,2,16);g.strokeStyle='#ff6a20';g.beginPath();g.arc(hx,CY,3,0,7);g.stroke();g.strokeStyle='#f4eee0'}
+   g.fillStyle=L.tm[0].c2;g.font='8px "Press Start 2P",monospace';g.textAlign='center';g.fillText(L.tm[0].ab,CX,CY+3);g.textAlign='left'}
+  else if(sp==='hockey'){R('#eef4f8',FX-6,FY-4,FW+12,FH+8);R('#c8102e',CX,FY-4,2,FH+8);R('#1f4fbf',CX-60,FY-4,3,FH+8);R('#1f4fbf',CX+58,FY-4,3,FH+8);R('#c8102e',FX+8,FY-4,1,FH+8);R('#c8102e',FX+FW-9,FY-4,1,FH+8);g.strokeStyle='#1f4fbf';g.beginPath();g.arc(CX,CY,12,0,7);g.stroke();R('#9ad0ff',FX+2,CY-8,6,16);R('#9ad0ff',FX+FW-8,CY-8,6,16);R('#c8102e',FX,CY-6,3,12);R('#c8102e',FX+FW-3,CY-6,3,12)}
+  else if(sp==='soccer'){for(let x=FX-6;x<FX+FW+6;x+=24)R(((x-FX)/24|0)%2?'#2f8a3a':'#37963f',x,FY-4,24,FH+8);g.strokeStyle='#f0f0f0';g.strokeRect(FX+.5,FY+.5,FW,FH);R('#f0f0f0',CX,FY,1,FH);g.beginPath();g.arc(CX,CY,13,0,7);g.stroke();g.strokeRect(FX+.5,CY-22.5,34,45);g.strokeRect(FX+FW-34.5,CY-22.5,34,45);R('#fff',FX-4,CY-9,4,18);R('#fff',FX+FW,CY-9,4,18)}
+  else if(sp==='football'){R('#2f8a3a',FX-6,FY-4,FW+12,FH+8);R(L.tm[1].c1,FX-6,FY-4,22,FH+8);R(L.tm[0].c1,FX+FW-16,FY-4,22,FH+8);for(let i=1;i<20;i++){const x=FX+16+i*(FW-32)/20;R(i%2?'#3a9a44':'#f0f0f0',x,FY-4,1,FH+8)}R('#ffd23f',FX-6,CY-10,2,20);R('#ffd23f',FX+FW+4,CY-10,2,20);
+   g.fillStyle='#ffffff';g.font='7px "Press Start 2P",monospace';g.textAlign='center';g.fillText(L.tm[0].ab,FX+FW-5,CY+3);g.fillText(L.tm[1].ab,FX+5,CY+3);g.textAlign='left';R('#ffd23f',L.los,FY-4,1,FH+8)}
+  else{R('#3a8a3a',FX-6,FY-14,FW+12,FH+18);for(let x=FX-6;x<FX+FW+6;x+=20)R(((x-FX)/20|0)%2?'#3a8a3a':'#43944a',x,FY-14,20,FH+18);g.fillStyle='#b8865a';g.beginPath();g.moveTo(228,156);g.lineTo(296,118);g.lineTo(240,82);g.lineTo(184,118);g.fill();g.fillStyle='#3a8a3a';g.beginPath();g.moveTo(232,144);g.lineTo(276,118);g.lineTo(240,96);g.lineTo(204,118);g.fill();R('#c89a6a',236,116,9,6);for(const[x,y]of[[290,118],[240,86],[190,118]])R('#fff',x-2,y-2,4,4);R('#fff',226,149,5,4)}}
+ function figure(g,q,tm,hl){const x=Math.round(q.x),y=Math.round(q.y);g.fillStyle='#0005';g.fillRect(x-3,y+4,7,2);g.fillStyle='#1a1a22';g.fillRect(x-2,y+1,2,4);g.fillStyle='#1a1a22';g.fillRect(x+1,y+1,2,4);g.fillStyle=tm.c1;g.fillRect(x-3,y-5,7,7);g.fillStyle=tm.c2;g.fillRect(x-3,y-5,7,1);g.fillRect(x-1,y-3,3,3);g.fillStyle=['#f1c9a5','#b07850','#5e3c26','#d9a37a','#8a5a3a'][(q.i*7+tm.side+3)%5];g.fillRect(x-1,y-8,3,3);
+  if(L.sp==='hockey'){g.fillStyle='#3a2a1a';g.fillRect(x+3*tm.side,y+2,1,3);g.fillRect(x+3*tm.side,y+4,3*tm.side,1)}if(L.sp==='football'){g.fillStyle=tm.c2;g.fillRect(x-1,y-9,3,1)}
+  if(hl){g.strokeStyle='#ffd23f';g.strokeRect(x-4.5,y-9.5,9,15)}}
+ function jersey(g,q,tm){const x=10,y=8,w=58,h=50;g.fillStyle='#000a';g.fillRect(x-4,y-4,w+8,h+18);g.fillStyle=tm.c1;g.beginPath();g.moveTo(x+14,y);g.lineTo(x+w-14,y);g.lineTo(x+w,y+10);g.lineTo(x+w-8,y+20);g.lineTo(x+w-12,y+16);g.lineTo(x+w-12,y+h);g.lineTo(x+12,y+h);g.lineTo(x+12,y+16);g.lineTo(x+8,y+20);g.lineTo(x,y+10);g.closePath();g.fill();g.fillStyle=tm.c2;g.fillRect(x+14,y,w-28,3);
+  g.textAlign='center';g.fillStyle=tm.c2;const n=q.n;g.font=`${n.length>9?5:n.length>6?6:7}px "Press Start 2P",monospace`;g.fillText(n,x+w/2,y+15);g.font='16px "Press Start 2P",monospace';g.fillText(q.no,x+w/2,y+38);g.fillStyle='#fff';g.font='6px "Press Start 2P",monospace';g.fillText(tm.ab,x+w/2,y+h+10);g.textAlign='left'}
+ function draw(g,t){const dt=Math.min(.1,Math.max(0,t-(lastT||t)));lastT=t;if(!L||L.G!==S.spG)init();step(dt);field(g,t);
+  const all=[];L.tm.forEach((tm,k)=>tm.p.forEach(q=>{if(q.x>-20)all.push([q,tm])}));all.sort((a,b)=>a[0].y-b[0].y);const hl=L.card&&L.card.q;
+  for(const[q,tm]of all)figure(g,q,tm,q===hl);
+  const b=L.ball,bc={basketball:'#f07a20',football:'#7a4a22',hockey:'#111',soccer:'#ffffff',baseball:'#ffffff'}[L.sp];g.fillStyle='#0006';g.fillRect(Math.round(b.x)-1,Math.round(b.y)+1,3,1);g.fillStyle=bc;g.fillRect(Math.round(b.x)-1,Math.round(b.y-b.z)-2,3,3);if(L.sp==='soccer'){g.fillStyle='#222';g.fillRect(Math.round(b.x),Math.round(b.y-b.z)-1,1,1)}
+  // scoreboard
+  const sb=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};sb(160,4,160,32,'#111');sb(162,6,156,28,'#05050a');const segN=['1ST','2ND','3RD','4TH','FINAL'][Math.min(4,L.G.seg)];
+  g.font='8px "Press Start 2P",monospace';g.textAlign='center';for(const k of [0,1]){const tm=L.tm[k],x=k?282:198;sb(x-30,9,60,10,tm.c1);g.fillStyle=tm.c2;g.fillText(tm.ab,x,18);g.fillStyle=L.flash&&L.flash.k===k&&Math.floor(t*8)%2?'#ffd23f':'#ffffff';g.font='10px "Press Start 2P",monospace';g.fillText(String(L.sc[k]),x,32);g.font='8px "Press Start 2P",monospace'}
+  g.fillStyle='#ffd23f';g.font='6px "Press Start 2P",monospace';g.fillText(L.sp==='baseball'?['INN 1-3','INN 4-6','INN 7','INN 8-9','FINAL'][Math.min(4,L.G.seg)]:L.sp==='hockey'?['P1','P2','P3','OT','FINAL'][Math.min(4,L.G.seg)]:L.sp==='soccer'?['1ST HALF','HALF','2ND HALF','STOPPAGE','FINAL'][Math.min(4,L.G.seg)]:segN,240,30);g.textAlign='left';
+  // play-by-play
+  if(L.cap){g.font='7px "Press Start 2P",monospace';const s=L.cap.s,w=Math.min(470,s.length*7+12);g.fillStyle='#000c';g.fillRect(240-w/2,56,w,12);g.fillStyle=L.cap.s.match(/GOAL|THREE|TOUCHDOWN|HOME RUN|GRAND|DUNK|SCORES/)?'#ffd23f':'#ffffff';g.textAlign='center';g.fillText(s,240,65);g.textAlign='left'}
+  if(L.card)jersey(g,L.card.q,L.tm[L.card.k])}
+ const VB=new Set(['arena','ballpark','stadium','pitch']);
+ const _vs=v3Scene;v3Scene=function(bg,t){const r=_vs(bg,t);if(r&&VB.has(bg)&&S&&S.spG){try{draw(g,t)}catch(e){console.error(e)}}return r};
+}
 
 /* ---------- FAMILY: real time with your kids, their other parent, marriage + weddings ---------- */
 function v3Kid(k){const v=v3P(),key=k.n+'#'+(k.born||0);v.kid[key]=v.kid[key]||{hap:60,gr:60,last:{}};return v.kid[key]}
