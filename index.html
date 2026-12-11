@@ -3895,7 +3895,7 @@ function fitView(p,cat,id,back){const f=FI[id],own=P.closet.includes(id),on=P.fi
 dripShop=function(p,cat){const pm=prem();
  if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0&&!f.brand).length})</small>`,r:'',f:()=>dripShop(p,s)}));
   if(BRANDS_ON)items.unshift({l:'<b style="color:#7dff6a">BRANDS</b> <small>('+FIT.filter(f=>f.brand).length+')</small>',r:'',f:()=>dripShop(p,'brand')});items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
-  return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
+  return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0&&(BRANDS_ON||!f.brand)).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
  if(cat==='brand')return menu(p.name+' · BRANDS',`<p>Real labels. Cash ${money(P.cash)}</p>`,[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(BRANDS.map(b=>({l:`<b>${b}</b> <small>(${FIT.filter(f=>f.brand===b).length})</small>`,r:'',f:()=>dripShop(p,'brand:'+b)}))));
  const bc=cat.startsWith('brand:')?cat.slice(6):null,L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:bc?f.brand===bc:f.slot===cat&&!f.brand));
  const items=[{l:'‹ Back',r:'',f:()=>dripShop(p,bc?'brand':undefined)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
