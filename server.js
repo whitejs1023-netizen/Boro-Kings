@@ -41,7 +41,11 @@ const SETS = new Set(['crips', 'bloods', 'opp', 'solo', 'none']);
 const CREW_RE = /^c:([A-Za-z0-9 .'-]{2,16})\|(#[0-9a-f]{6})$/;
 const turfOK = o => typeof o === 'string' && (SETS.has(o) || (CREW_RE.test(o) && !cleanChat(o.match(CREW_RE)[1]).includes('*')));
 let saveT = null;
-const saveWorld = () => { clearTimeout(saveT); saveT = setTimeout(() => fs.writeFile(DATA, JSON.stringify(world), () => {}), 2000); };
+// the world is also kept in Postgres (when DATABASE_URL is set), because Render wipes world.json on every redeploy
+let kvSet = null;
+const saveWorld = () => { clearTimeout(saveT); saveT = setTimeout(() => { const js = JSON.stringify(world); fs.writeFile(DATA, js, () => {}); if (kvSet) kvSet('world', js).catch(e => console.error('[world] db save failed:', e.message)); }, 2000); };
+// after a restart with no saved world, players who were online can put the last map they saw back (freshest copy wins)
+world.fresh = !world.seeded; world.bootT = Date.now(); world.restoreT = 0;
 
 // ---------- chat filter (slurs always blocked) ----------
 const BAD = [
@@ -72,6 +76,17 @@ $('#out').onclick=async e=>{const u=e.target.dataset&&e.target.dataset.r;if(!u||
 
 // ---------- static files ----------
 const accounts = createAccounts();
+kvSet = accounts.kvSet;
+const worldReady = accounts.kvGet ? accounts.kvGet('world').then(js => {
+  if (!js) { console.log('[world] nothing saved in the database yet'); if (world.seeded) saveWorld(); return; }
+  try {
+    const w = JSON.parse(js);
+    if (w && typeof w.turf === 'object' && w.resetId === RESET_ID) {
+      world.turf = w.turf; world.seeded = !!w.seeded; world.epoch = +w.epoch || world.epoch; world.turfFix = w.turfFix || TURF_FIX; world.rap = w.rap && typeof w.rap === 'object' ? w.rap : world.rap;
+      world.fresh = !world.seeded; console.log('[world] loaded from the database (' + Object.keys(world.turf).length + ' hoods)');
+    }
+  } catch (e) { console.error('[world] bad saved world:', e.message); }
+}).catch(e => console.error('[world] db load failed:', e.message)) : Promise.resolve();
 const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   if (url.startsWith('/api/')) { await accounts.handle(req, res); return; }
@@ -84,6 +99,17 @@ const server = http.createServer(async (req, res) => {
   } else if (url === '/admin') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     res.end(ADMIN_HTML);
+  } else if (url === '/dl' && req.method === 'POST') { // save-file download that works even where blob downloads are blocked
+    let size = 0; const chunks = [];
+    req.on('data', ch => { size += ch.length; if (size > 6 * 1024 * 1024) { res.writeHead(413); res.end('Too big'); req.destroy(); } else chunks.push(ch); });
+    req.on('end', () => {
+      if (res.headersSent) return;
+      const q = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+      const data = q.get('data') || '', fn = (q.get('fn') || 'BoroKings-save.json').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 80) || 'BoroKings-save.json';
+      if (!data) { res.writeHead(400); return res.end('No save data'); }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="' + fn + '"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.end(data);
+    });
   } else if (url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, players: clients.size, turf: Object.keys(world.turf).length, accounts: accounts.kind }));
@@ -100,7 +126,7 @@ wss.on('connection', ws => {
   if (clients.size >= MAX_PLAYERS) { ws.send(JSON.stringify({ t: 'full' })); return ws.close(); }
   const c = { peer: newPeer(), presence: {}, tokens: 40, alive: true };
   clients.set(ws, c);
-  ws.send(JSON.stringify({ t: 'hello', peer: c.peer, now: Date.now(), turf: world.seeded ? world.turf : null, epoch: world.epoch, rid: world.resetId }));
+  ws.send(JSON.stringify({ t: 'hello', peer: c.peer, now: Date.now(), turf: world.seeded ? world.turf : null, epoch: world.epoch, rid: world.resetId, fresh: rapFresh() }));
   ws.send(JSON.stringify({ t: 'rapb', top: rapTop() }));
   dirty = true;
   ws.on('pong', () => { c.alive = true; });
@@ -130,8 +156,15 @@ wss.on('connection', ws => {
     if (m.t === 'tf') { // a hood changed hands
       const k = +m.k; if (!Number.isInteger(k) || k < 0 || k > 5000 || !turfOK(m.o)) return;
       const now = Date.now(); c.tfs = (c.tfs || []).filter(t => now - t < 60000); if (c.tfs.length >= 6) return; c.tfs.push(now); // a capture takes time: no mass repaints
-      world.turf[k] = m.o; world.seeded = true; saveWorld();
+      world.turf[k] = m.o; world.seeded = true; world.fresh = false; saveWorld();
       for (const [w2, c2] of clients) if (c2 !== c) send(w2, { t: 'tf', k, o: m.o });
+      return;
+    }
+    if (m.t === 'tfr') { // restore after a restart: a player's last known map, newest copy wins
+      const t = +m.ts; if (!rapFresh() || !Array.isArray(m.d) || m.d.length > 5000 || !(t > world.restoreT) || t > Date.now() + 60000 || t < Date.now() - 30 * 864e5) { if (world.seeded) send(ws, { t: 'tfall', turf: world.turf }); return; }
+      const turf = {}; m.d.forEach((o, k) => { if (turfOK(o)) turf[k] = o; });
+      world.turf = turf; world.seeded = true; world.restoreT = t; saveWorld(); console.log('[world] map restored from a player (' + new Date(t).toISOString() + ')');
+      for (const w2 of clients.keys()) send(w2, { t: 'tfall', turf });
       return;
     }
     if (m.t === 'tfa') { // first player ever seeds the turf map
@@ -186,6 +219,8 @@ wss.on('connection', ws => {
   ws.on('close', () => { clients.delete(ws); dirty = true; for (const b of battles.values()) { if (b.a !== c && b.b !== c) continue; const me = b.a === c ? 'sa' : 'sb', op = me === 'sa' ? 'sb' : 'sa'; b[me] = 0; if (b[op] == null) b[op] = 0.01; rapEnd(b); } });
 });
 
+// restores are only taken right after a restart that lost the map, before anyone captures a hood
+function rapFresh() { return !!world.fresh && Date.now() - world.bootT < 30 * 60e3; }
 function rapBoard() { const out = JSON.stringify({ t: 'rapb', top: rapTop() }); for (const ws of clients.keys()) if (ws.readyState === 1) ws.send(out); }
 // settle a battle: higher score wins; a no-show scores 0. Winner takes fame from the loser.
 function rapEnd(b) {
@@ -221,5 +256,5 @@ setInterval(() => {
   for (const [ws, c] of clients) { if (!c.alive) { ws.terminate(); clients.delete(ws); dirty = true; continue; } c.alive = false; try { ws.ping(); } catch {} }
 }, 15000);
 
-server.listen(PORT, () => console.log(`Boro Kings server on http://localhost:${PORT}`));
+Promise.race([worldReady, new Promise(r => setTimeout(r, 15000))]).then(() => server.listen(PORT, () => console.log(`Boro Kings server on http://localhost:${PORT}`)));
 module.exports = { cleanChat };

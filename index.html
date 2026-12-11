@@ -998,7 +998,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v42','this update','CHOOSE HOW MUCH CASH: at your home stash and at the bank you can now take out (or put in) just the amount you want. Tap a quick amount or type your own. You no longer have to carry everything.'],
+['v43','this update','FIXES: downloading your save file works on more computers (and if it ever doesn\'t, the game tells you to use Copy save code). The online Bank Job gives you more time and starts even if you pull up in a car. The online gang map no longer resets when the game updates.'],
+['v42','1796916000-v42','CHOOSE HOW MUCH CASH: at your home stash and at the bank you can now take out (or put in) just the amount you want. Tap a quick amount or type your own. You no longer have to carry everything.'],
 ['v41','1796915000-v41','LA TAVOLA REMASTERED: the Mafia story now has a romance with Rosa Bellandi, people close to you who die, betrayals and twists, hidden secrets, and 4 different endings (Bad, Normal, Good and a Secret one) that depend on what you do. Everything happens in the five boroughs. Already finished it? Open the LA TAVOLA app and press Replay.'],
 ['v40','1796914000-v40','TUTORIAL: new players get offered a quick, optional tutorial (moving, fighting, phone, missions, map, GPS, E, turf, heat). Skip any step or end it any time. Finish it for +$500. Start it again any time from the phone: 🎓 TUTORIAL.'],
 ['v39','1796913000-v39','RANKED RAP ONLINE: open PHONE · ONLINE · RANKED RAP to challenge any player to a rap battle. Same beat and bars for both, you see their % live, higher score wins and takes fame from the loser. Everyone\'s music fame shows on the new GLOBAL FAME BOARD.'],
@@ -1716,7 +1717,7 @@ function ojStart(id){const j=OJI[id],[,n,ty,,,,o]=j;let pts=[],time=0;
  if(ty==='deliver'){let x=P.x,y=P.y;for(let k=0;k<(o.stops||1);k++){const c=POIS.filter(p=>['food','store','shop','bank','club','studio'].includes(p.type)&&!homeHidden(p)).filter(p=>{const d=Math.hypot(p.x-x,p.y-y);return d>o.min&&d<o.max});if(!c.length)break;const p=pick(c);pts.push({x:p.x,y:p.y,n:p.name});time+=Math.hypot(p.x-x,p.y-y)/38+15;x=p.x;y=p.y}}
  else if(ty==='race'){if(!P.car||CM[P.car.m].boat)return note('Street races need a car. Get in one first.','#ff3344');let x=P.x,y=P.y;for(let k=0;k<o.n;k++){const q=ojRoadPt(x,y,o.gap);if(!q)break;pts.push({...q,n:'Checkpoint '+(k+1)});time+=Math.hypot(q.x-x,q.y-y)/75+6;x=q.x;y=q.y}}
  else if(ty==='collect'){for(let k=0;k<o.n;k++){const q=ojWalkPt(P.x,P.y,o.r);if(q)pts.push({...q,n:o.lab})}time=o.time}
- else if(ty==='heist'){const b=POIS.filter(p=>p.type==='bank').sort((a,c)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(c.x-P.x,c.y-P.y))[0];if(b){pts.push({x:b.x,y:b.y,n:b.name});time=Math.hypot(b.x-P.x,b.y-P.y)/38+60}}
+ else if(ty==='heist'){const b=POIS.filter(p=>p.type==='bank').sort((a,c)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(c.x-P.x,c.y-P.y))[0];if(b){pts.push({x:b.x,y:b.y,n:b.name});time=Math.max(150,Math.hypot(b.x-P.x,b.y-P.y)/30+90)}}
  else time=300;
  if((ty==='deliver'||ty==='race'||ty==='collect'||ty==='heist')&&!pts.length)return note('No spot for that job around here. Try somewhere else.','#ff3344');
  OJ={id,ty,pts,i:0,t:Math.round(time),T:Math.round(time),prog:0,got:0};if(pts.length)waypoint={x:pts[0].x,y:pts[0].y};tone(880,.1);note('JOB: '+n+'. '+(ty==='collect'?'Grab every '+o.lab.toLowerCase()+' on the radar.':ty==='crew'||ty==='dance'?'Find a player in phone › ONLINE.':'Follow the GPS.'),'#6ad0ff')}
@@ -1727,7 +1728,7 @@ function ojTick(dt){if(!OJ||state!=='play')return;const j=OJI[OJ.id];OJ.t-=dt;if
   if(OJ.got>=OJ.pts.length)return ojEnd(true);const nx=OJ.pts.filter(p=>!p.got).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(nx&&(!waypoint||waypoint.x!==nx.x)){waypoint={x:nx.x,y:nx.y};route=null}}
  else if(OJ.ty==='crew'){if(ojNear(80))OJ.prog+=dt;if(OJ.prog>=j[6].need)ojEnd(true)}
  else if(OJ.ty==='dance'){const q=ojNear(80);if(q&&q.presence.dn&&P.dance)OJ.prog+=dt;if(OJ.prog>=j[6].need)ojEnd(true)}
- else if(OJ.ty==='heist'){const p=OJ.pts[0];if(Math.hypot(p.x-P.x,p.y-P.y)<18&&!P.car){const jj=OJ;OJ.t=9999;enterStory({bg:'office',who:'Bank Teller',title:'Bank Job'});storyBox('Bank Teller','<b class="st">ONLINE JOB · BANK JOB</b><br>Masks on. Guards in the lobby. Hit every target.',[{l:'RUN IT',f:()=>runGame('gun',{n:8},sc=>{OJ=jj;exitStory();ojEnd(sc>=.5)})},{l:'Back out',f:()=>{exitStory();OJ=null;waypoint=null}}])}}}
+ else if(OJ.ty==='heist'){const p=OJ.pts[0];if(Math.hypot(p.x-P.x,p.y-P.y)<(P.car?34:20)){if(P.car)exitCar(true);const jj=OJ;OJ.t=9999;enterStory({bg:'office',who:'Bank Teller',title:'Bank Job'});storyBox('Bank Teller','<b class="st">ONLINE JOB · BANK JOB</b><br>Masks on. Guards in the lobby. Hit every target.',[{l:'RUN IT',f:()=>runGame('gun',{n:8},sc=>{OJ=jj;exitStory();ojEnd(sc>=.5)})},{l:'Back out',f:()=>{exitStory();OJ=null;waypoint=null}}])}}}
 function ojEnd(win){const j=OJI[OJ.id],O=P.oj;const id=OJ.id;OJ=null;waypoint=null;route=null;
  if(!win){tone(180,.4,'square');return note('JOB FAILED: '+j[1]+'. Try again from phone › JOBS.','#ff3344')}
  const dbl=O.day!==P.day,cash=j[4]*(dbl?2:1),rp=j[5]*(dbl?2:1),l0=ojLvl();O.day=P.day;P.cash+=cash;O.rp+=rp;O.n++;O.done[id]=(O.done[id]||0)+1;if(id==='bank')P.heat=Math.min(100,P.heat+40);
@@ -3950,6 +3951,14 @@ function mobMig(m){if(m.v===41)return;m.flags=m.flags||{};
    return m0(t,h,items,ph)};try{return _bm.apply(this,arguments)}finally{menu=m0}};
 }
 
+
+/* ---------- v43: online map survives server restarts (players put back the last map they saw) ---------- */
+{let helloT=0;
+ const _raw=mwRaw;mwRaw=function(m){_raw(m);if(!m||typeof m!=='object'||m.t!=='hello'||!P||GM!=='online')return;helloT=Date.now();
+  const w=P.wTurf;if(m.fresh&&w&&w.rid===m.rid&&Array.isArray(w.tk)&&w.tk.length===HOODS.length)setTimeout(()=>mwSend({t:'tfr',d:w.tk,ts:w.t}),300)};
+ setInterval(()=>{if(!P||GM!=='online'||!OW.synced||!helloT||Date.now()-helloT<20000||!P.wrid)return;P.wTurf={rid:P.wrid,t:Date.now()+(OW.off||0),tk:HOODS.map(h=>h.owner)}},10000);
+}
+
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
@@ -3961,7 +3970,10 @@ let dlNS=null;try{if(window.claude&&claude.use)claude.use('downloads').then(n=>{
 function saveDownload(){const fn='BoroKings-save-'+String(P.name||'player').replace(/[^A-Za-z0-9]/g,'')+'-'+gameV()+'.json',js=JSON.stringify(saveObj());
  if(dlNS){dlNS.save({filename:fn,data:js}).then(()=>note('Save file downloaded. Keep it for the next version.','#7dff6a'),e=>note(e&&e.code==='declined'?'Download cancelled':(e&&e.code==='rate_limited'?'One sec, try again':'Download not available here. Use Copy save code instead.'),'#ffcc33'));return}
  if(window.claude){note('Download not available here. Use Copy save code instead.','#ffcc33');return}
- try{const b=new Blob([js],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);note('Save file downloading. Keep it for the next version.','#7dff6a')}catch(e){note('Download blocked here. Use Copy save code instead.','#ffcc33')}}
+ if(/^https?:$/.test(location.protocol)){try{let fr=document.getElementById('dlFrame');if(!fr){fr=document.createElement('iframe');fr.id='dlFrame';fr.name='dlFrame';fr.style.display='none';document.body.appendChild(fr)}
+   const f=document.createElement('form');f.method='POST';f.action='/dl';f.target='dlFrame';f.style.display='none';for(const[k,v]of[['fn',fn],['data',js]]){const t=document.createElement('textarea');t.name=k;t.value=v;f.appendChild(t)}document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),1000);
+   note('Save file downloading: '+fn+'. Keep it for the next version.','#7dff6a');setTimeout(()=>note("Didn't get a file? Use Copy save code in the same menu instead.",'#ffcc33'),4000);return}catch(e){}}
+  try{const b=new Blob([js],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);note('Save file downloading. Keep it for the next version.','#7dff6a')}catch(e){note('Download blocked here. Use Copy save code instead.','#ffcc33')}}
 let impSave=null;
 function load(){try{const s=impSave||(CL.user?CL.data:JSON.parse(localStorage.getItem(SK)));impSave=null;if(!s||!s.P)return false;P=s.P;if(!P.wv){P.x+=720*TS;P.y+=168*TS;P.wv=2;HOODS.forEach(h=>{if(h.nj){const r=Math.random();h.owner=r<.4?'crips':r<.8?'bloods':'none'}})}s.h.forEach(([o,c],i)=>{if(HOODS[i]){HOODS[i].owner=o;HOODS[i].cap=c}});HOODS.forEach(h=>{if(h.safe){h.owner='none';h.cap=0}});if(P.wv===3){P.x*=2;P.y*=2;P.car=null;P.y+=2900*TS;P.wv=5}if(P.wv===2){P.x=(P.x*2-40*TS)*2;P.y=(P.y*2-200*TS)*2;P.car=null;P.y+=2900*TS;P.wv=5;const k=tidx(P.x,P.y);if(!walk(tile[k])){const h=HOODS.find(h=>h.i===hoodOf[k])||HOODS[6];P.x=h.trap.x;P.y=h.trap.y}}if(P.wv===4){P.y+=2900*TS;if(P.acts)P.acts.spots=[];P.car=null;P.wv=5}street=s.street;plugPx=s.plugPx;if(!street||street.length<BN.length||!plugPx||plugPx.length<BN.length)rollPrices();log=s.log||[];return true}catch(e){return false}}
 
