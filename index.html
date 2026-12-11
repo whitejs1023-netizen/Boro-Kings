@@ -1047,9 +1047,11 @@ function npcAge(name){if(DNC[name])return DNC[name].age;if(VIP[name])return vipA
 function npcFit(name,band){if(DNC[name])return DNC[name].f;if(VIP[name])return Object.assign({},VIP[name].f,{band:null});let h=0;for(const ch of name)h=(h*33+ch.charCodeAt(0))>>>0;const K=['tee','hoodie','polo','jacket','button','tee','puffer'],cop=/Officer|Detective|Cop/.test(name),suit=/Judge|Commissioner|Lawyer|Boss|GM|Agent|Banker|Broker|Investor|Recruiter/.test(name);
  return{top:{c:cop?'#1a2a5a':suit?'#2a2a34':SHIRTS[h%SHIRTS.length],kind:suit?'suit':cop?'button':K[(h>>3)%K.length]},bot:{c:suit?'#22222a':['#16161e','#2a4a7a','#6a6a72','#8a7a50'][(h>>5)%4],kind:'pants'},shoe:{c:['#f0f0f0','#18181c','#c8963c'][(h>>7)%3]},band}}
 function fitKind(f){return f.kind||(f.hood?'hoodie':/^jer/.test(f.id)?'jersey':f.id==='puffer'?'puffer':f.id==='camo'?'jacket':f.id==='polo'?'polo':'tee')}
-function myOutfit(){const f=P.fit||{},t=FI[f.shirt]||FI.tee_w,p=FI[f.pants]||FI.jn_k,s=FI[f.shoes]||FI.kick_w;return{acc:P.acc,tat:P.tat,top:{c:t.c,kind:fitKind(t)},bot:{c:p.c,kind:p.kind||'pants'},shoe:{c:s.c,kind:s.kind||'kick'},hat:P.hat?{t:P.hat,c:P.hatC}:null,band:P.band}}
+function myOutfit(){const f=P.fit||{},t=FI[f.shirt]||FI.tee_w,p=FI[f.pants]||FI.jn_k,s=FI[f.shoes]||FI.kick_w;const hh=FI[f.hat]||{};return{acc:P.acc,tat:P.tat,top:{c:t.c,kind:fitKind(t),d:t.d},bot:{c:p.c,kind:p.kind||'pants',d:p.d},shoe:{c:s.c,kind:s.kind||'kick',d:s.d},hat:P.hat?{t:P.hat,c:P.hatC,d:hh.d}:null,band:P.band}}
 function shd(c,f){if(!c||c[0]!=='#'||c.length<7)return c||'#000';const n=parseInt(c.slice(1,7),16);const q=v=>clamp(Math.round(v*f),0,255);return'#'+((1<<24)|(q(n>>16)<<16)|(q(n>>8&255)<<8)|q(n&255)).toString(16).slice(1)}
 function mix(a,b,t){const A=parseInt(a.slice(1,7),16),B=parseInt(b.slice(1,7),16),q=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return'#'+((1<<24)|(q(16)<<16)|(q(8)<<8)|q(0)).toString(16).slice(1)}
+/* FD: detailed brand pieces. A clothing item with d:'name' gets FD.name.top/arm/bot/shoe/hat drawn over its base look. Units are body units (k-scaled). */
+const FD={};
 function drawPerson(c,X,Y,k,b,o,age,t){const ps=o&&o.pose;if(!ps||!b)return drawPerson0(c,X,Y,k,b,o,age,t);c.save();c.translate(X,Y);c.rotate(ps.lean||0);c.scale(ps.flip||1,1);c.translate(-X,-Y);drawPerson0(c,X+(ps.dx||0)*k,Y,k,b,o,age,t);c.restore()}
 function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0;o=o||{};const PS=o.pose||null,SQ=PS&&PS.sq||0;const m=b.sex==='m',h=curHt(b,age),B=bmiOf(b,age),fat=clamp((B-21)/15,0,1.3),mu=b.mus/100*Math.min(1,age/16),kid=clamp(1-age/16,0,1),CV=(!m&&age>=18&&b.cv)?b.cv/100:0;
  const T=80*h/72,HH=10.5+kid*2,HW=7.6+fat*1.3+kid*.6,Tl=T*(.3-kid*.04),nk=1.8*(1-kid*.5),L=(T-3-Tl-nk-HH)*(1-SQ*.4),br=Math.sin(t*2)*.22;
@@ -1069,12 +1071,16 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  const kneeY=yHip+L*.52,ankY=-2.4,gp=1+fat*.5,tw0=hw-gp*.5;
  const xAt=(s,y)=>{const f=clamp((y-yHip)/(ankY-yHip),0,1),cx=s*(gp*.5+tw0*.5*(1-f)+lw*.5*f+SQ*11*Math.sin(f*Math.PI)+SQ*5*f),wd=tw0*(1-f)+lw*.85*f;return[cx-wd/2,cx+wd/2]};
  const leg=(s,col,y0,y1)=>{const ys=[y0];if(SQ)for(const f of [.25,.5,.75]){const yy=yHip+(ankY-yHip)*f;if(yy>y0+.2&&yy<y1-.2)ys.push(yy)}ys.push(y1);for(let i=0;i<ys.length-1;i++){const a=xAt(s,ys[i]),q=xAt(s,ys[i+1]);poly(col,[[a[0],ys[i]],[a[1],ys[i]],[q[1],ys[i+1]+(i<ys.length-2?.3:0)],[q[0],ys[i+1]+(i<ys.length-2?.3:0)]])}};
+ const bmp=(rows,pal,x,y,cw,ch)=>{ch=ch||cw;for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){const q=rows[j][i];if(q!=='.'&&pal[q])rect(pal[q],x+i*cw,y+j*ch,cw+.03,ch+.03)}};
+ const GX=()=>({c,X,Y,k,rect,poly,ell,bmp,leg,xAt,sw,ww,hw,HW,lw,aw,gp,ySh,yHip,yNk,Tl,L,kneeY,ankY,chY:ySh+Tl*.38,waY:yHip-Tl*.22,tc,tcD,pc,pcD,m,fat,mu,CV,kid,dress:top.kind==='dress',shd,mix});
+ const FDh=(it,slot,ex)=>{const f=it&&it.d&&FD[it.d];if(f&&f[slot])f[slot](Object.assign(GX(),ex||{}),it)};
  const dress=top.kind==='dress';
  for(const s of [-1,1]){const kind=bot.kind,lr=PS?(s<0?PS.ll:PS.rl)||0:0;if(lr){c.save();const jx=X+s*hw*.5*k,jy=Y+yHip*k;c.translate(jx,jy);c.rotate(-s*lr);c.translate(-jx,-jy)}if(dress||kind==='skirt')leg(s,sk,yHip,ankY);else if(kind==='shorts'){leg(s,pc,yHip,kneeY+1.2);leg(s,sk,kneeY+1.2,ankY)}else{leg(s,pc,yHip,ankY);const a=xAt(s,kneeY);rect(pcD,s>0?a[0]:a[1]-.4,kneeY-.2,.4,.5)}
   const sx=s*(gp*.5+lw*.5)+s*.5;if(shoe.kind==='heels'){ell(shoe.c,sx,-1,lw*.55+.4,1.1);rect(shoe.c,sx-.3,-1,.6,1.2)}else if(shoe.kind==='boots'){rect(shoe.c,sx-lw*.55,-4.2,lw*1.1,3.4);ell(shoe.c,sx+s*.4,-1.1,lw*.75+.8,1.3);rect(shd(shoe.c,.7),sx-lw*.8,-.4,lw*1.6+.8,.5)}
-  else{ell(shoe.c,sx+s*.3,-1.3,lw*.7+.9,1.5);rect(shd(shoe.c,.75),sx-lw*.7-.6+s*.3,-.5,lw*1.4+1.2,.55)}if(lr)c.restore()}
+  else{ell(shoe.c,sx+s*.3,-1.3,lw*.7+.9,1.5);rect(shd(shoe.c,.75),sx-lw*.7-.6+s*.3,-.5,lw*1.4+1.2,.55)}FDh(shoe,'shoe',{s,sx});if(lr)c.restore()}
  if(CV){const gc=dress?tc:pc;ell(gc,0,yHip+1.2,hw+CV*.9,3.2+CV*1.6)}
  if(bot.kind==='skirt')poly(pc,[[-hw-.2,yHip-1.2],[hw+.2,yHip-1.2],[hw+2.4,kneeY-1],[-hw-2.4,kneeY-1]]);
+ FDh(bot,'bot');
  const sleeve={tee:'s',polo:'s',jersey:'n',tank:'n',dress:'n'}[top.kind]||'l';
  if(top.kind==='hoodie'||top.kind==='flame'||top.kind==='tech')poly(tcD,[[-HW*.62,yNk-1],[HW*.62,yNk-1],[HW*.8,ySh+1.5],[-HW*.8,ySh+1.5]]);
  // arms
@@ -1082,7 +1088,7 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  const ARMS=()=>{for(const s of [-1,1]){const ra=PS?(s<0?PS.la:PS.ra)||0:0,fb=PS?(s<0?PS.lf:PS.rf)||0:0;c.save();{const jx=X+s*sw*k,jy=Y+(ySh+1)*k;c.translate(jx,jy);c.rotate(-s*ra);c.translate(-jx,-jy)}const x0=s*(sw-aw*.35),x1=s*(sw+aw*.65),ex=s*(sw+aw*.3+fat*.6+CV*.8),wx=s*(sw+aw*.1+fat*.7+CV*2.2);
   const up=[[x0,ySh+.6],[x1,ySh+1.6],[ex+s*aw*.45,elb],[ex-s*aw*.45,elb]],fo=[[ex-s*aw*.45,elb],[ex+s*aw*.45,elb],[wx+s*aw*.36,wr],[wx-s*aw*.36,wr]];
   const ac=sleeve==='n'?sk:tc;poly(ac,up);if(sleeve==='s'){poly(sk,[[x0+s*.2,ySh+Tl*.3],[x1-s*.2,ySh+Tl*.3],[ex+s*aw*.45,elb],[ex-s*aw*.45,elb]]);poly(tc,[[x0,ySh+.6],[x1+s*.3,ySh+1.6],[x1+s*.2,ySh+Tl*.3],[x0,ySh+Tl*.3]])}
-  if(fb){const jx=X+ex*k,jy=Y+elb*k;c.translate(jx,jy);c.rotate(s*fb);c.translate(-jx,-jy)}poly(sleeve==='l'?tc:sk,fo);if(sleeve==='l')rect(tcD,Math.min(wx-s*aw*.36,wx+s*aw*.36),wr-.8,aw*.72,.8);ell(sk,wx,wr+1.1,aw*.38+.3,1.35);ell(skD,wx+s*.15,wr+1.9,aw*.28,.35);if(o.tat&&o.tat.arm&&s<0&&sleeve!=='l'){c.save();c.globalAlpha=.75;poly('#1e3050',[[ex-s*aw*.2,elb+1],[ex+s*aw*.25,elb+1],[wx+s*aw*.2,wr-1.5],[wx-s*aw*.15,wr-1.5]]);c.restore()}if(o.acc&&o.acc.watch&&s>0)rect('#f2c440',wx-aw*.42,wr-.3,aw*.84,1);c.restore()}};if(!(PS&&PS.front))ARMS();
+  if(fb){const jx=X+ex*k,jy=Y+elb*k;c.translate(jx,jy);c.rotate(s*fb);c.translate(-jx,-jy)}poly(sleeve==='l'?tc:sk,fo);if(sleeve==='l')rect(tcD,Math.min(wx-s*aw*.36,wx+s*aw*.36),wr-.8,aw*.72,.8);FDh(top,'arm',{s,x0,x1,ex,wx,elb,wr,sleeve});ell(sk,wx,wr+1.1,aw*.38+.3,1.35);ell(skD,wx+s*.15,wr+1.9,aw*.28,.35);if(o.tat&&o.tat.arm&&s<0&&sleeve!=='l'){c.save();c.globalAlpha=.75;poly('#1e3050',[[ex-s*aw*.2,elb+1],[ex+s*aw*.25,elb+1],[wx+s*aw*.2,wr-1.5],[wx-s*aw*.15,wr-1.5]]);c.restore()}if(o.acc&&o.acc.watch&&s>0)rect('#f2c440',wx-aw*.42,wr-.3,aw*.84,1);c.restore()}};if(!(PS&&PS.front))ARMS();
  // torso
  const chY=ySh+Tl*.38,waY=yHip-Tl*.22,tor=[[-sw,ySh+1.6],[-sw+1.6,ySh],[sw-1.6,ySh],[sw,ySh+1.6],[sw-.4-mu*.6,chY],[ww,waY],[hw*.94+CV*.6,yHip-Tl*.1],[hw+.3,yHip+.6],[-hw-.3,yHip+.6],[-hw*.94-CV*.6,yHip-Tl*.1],[-ww,waY],[-sw+.4+mu*.6,chY]];
  poly(tc,tor);poly(tcD,[[sw-1.6,ySh],[sw,ySh+1.6],[sw-.4-mu*.6,chY],[ww,waY],[hw+.3,yHip+.6],[hw-1.6,yHip+.6],[ww-1.5,waY],[sw-2.4,chY]]);
@@ -1102,7 +1108,8 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
   for(const s2 of [-1,1]){const x=s2*(sw+aw*.2);poly(fl,[[x-1,yHip-L*.02],[x,yHip-L*.02-4],[x+1,yHip-L*.02]])}}
  if(K==='puffer'){for(let y=ySh+2.5;y<yHip;y+=2.6)rect(tcD,-sw+.6,y,sw*2-1.2,.4);rect(tcD,-HW*.5,ySh-1.2,HW,1.8)}
  if(K==='jacket'){poly('#f2f2f2',[[-HW*.3,ySh],[HW*.3,ySh],[1.2,yHip+.4],[-1.2,yHip+.4]]);rect(shd(tc,.6),-1.5,ySh,.5,Tl+.5);rect(shd(tc,.6),1,ySh,.5,Tl+.5);rect(tcD,-HW*.55,ySh-1,HW*1.1,1.4)}
- if(bot.kind!=='skirt'&&!dress){rect(shd(pc,.6),-hw+.4,yHip-.3,hw*2-.8,.8);rect('#c8a838',-.5,yHip-.3,1,.8)}
+ FDh(top,'top');
+ if(bot.kind!=='skirt'&&!dress&&!(bot.d&&FD[bot.d]&&FD[bot.d].nobelt)){rect(shd(pc,.6),-hw+.4,yHip-.3,hw*2-.8,.8);rect('#c8a838',-.5,yHip-.3,1,.8)}
  if(PS&&PS.front)ARMS();
  // neck + head
  const nw=HW*(.46+mu*.18+fat*.12);rect(skD,-nw/2,yNk-.6,nw,nk+1.4);if(o.tat&&o.tat.neck)rect('#1e3050',-nw/2+.3,yNk+.1,1.2,1);if(o.acc&&o.acc.chain){const cc=(ACC.chain[o.acc.chain]||ACC.chain.gold)[2],big=o.acc.chain==='ice';ell(cc,0,ySh+1.2,nw*.75+.3,2.2+(big?.6:0),0,Math.PI);ell(tc,0,ySh+1.0,nw*.75-.4,1.6+(big?.6:0),0,Math.PI);ell(cc,0,ySh+3.4+(big?.7:0),big?1.4:1,big?1.6:1.1);if(big){c.save();c.globalAlpha=.6+.4*Math.sin(performance.now()/120);rect('#fff',-.3,ySh+3+(big?.7:0),.6,.6);c.restore()}}
@@ -1140,7 +1147,7 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  if(o.hat){const hcol=o.hat.c||'#111';if(o.hat.t==='cap'){ell(hcol,0,capY-.2,rx*1.08,ry*.8,Math.PI,Math.PI*2);rect(shd(hcol,.75),-rx*1.1,capY-.6,rx*2.6,1.1);rect('#fff',-.4,capY-ry*.55,.8,.8)}
   else if(o.hat.t==='beanie'){ell(hcol,0,capY+.2,rx*1.1,ry*.95,Math.PI,Math.PI*2);rect(shd(hcol,.8),-rx*1.1,capY-.6,rx*2.2,1.6)}
   else if(o.hat.t==='durag'){ell(hcol,0,capY,rx*1.06,ry*.82,Math.PI,Math.PI*2);rect(hcol,rx*.6,capY-.4,1,ry*1.3)}
-  else if(o.hat.t==='mask'){ell(hcol,0,cy,rx+.2,ry+.2);ell('#ddd',-ex,ey,1.1,.7);ell('#ddd',ex,ey,1.1,.7);ell(EYEC[b.eye],-ex,ey,.45,.5);ell(EYEC[b.eye],ex,ey,.45,.5);ell('#ddd',0,my,1.6,.7)}}}
+  else if(o.hat.t==='mask'){ell(hcol,0,cy,rx+.2,ry+.2);ell('#ddd',-ex,ey,1.1,.7);ell('#ddd',ex,ey,1.1,.7);ell(EYEC[b.eye],-ex,ey,.45,.5);ell(EYEC[b.eye],ex,ey,.45,.5);ell('#ddd',0,my,1.6,.7)}FDh(o.hat,'hat',{capY,rx,ry,cy,ey,ex,my})}}
 function spriteHair(x,y){const b=P.body,hs=b.hair;if(hs==='bald')return;g.fillStyle=HAIRC[b.hc];if(hs==='afro'){g.fillRect(x-3,y-9,7,3);g.fillRect(x-3,y-7,1,2);g.fillRect(x+3,y-7,1,2)}else g.fillRect(x-2,y-8,5,2);
  if(hs==='long'||hs==='braids'||hs==='dreads'){g.fillRect(x-3,y-7,1,5);g.fillRect(x+3,y-7,1,5)}else if(hs==='twists'||hs==='curly'){g.fillRect(x-3,y-7,1,2);g.fillRect(x+3,y-7,1,2)}else if(hs==='bun')g.fillRect(x-1,y-10,3,2);else if(hs==='ponytail')g.fillRect(x+3,y-7,1,4)}
 /* BODY tab */
