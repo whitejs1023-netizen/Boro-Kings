@@ -998,7 +998,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v43','this update','FIXES: downloading your save file works on more computers (and if it ever doesn\'t, the game tells you to use Copy save code). The online Bank Job gives you more time and starts even if you pull up in a car. The online gang map no longer resets when the game updates.'],
+['v44','this update','GUN STORE PREVIEWS: every gun in the store now has its own picture. Point at one to see it in your hand, or tap it for the full look, stats and the Buy button.'],
+['v43','1796917000-v43','FIXES: downloading your save file works on more computers (and if it ever doesn\'t, the game tells you to use Copy save code). The online Bank Job gives you more time and starts even if you pull up in a car. The online gang map no longer resets when the game updates.'],
 ['v42','1796916000-v42','CHOOSE HOW MUCH CASH: at your home stash and at the bank you can now take out (or put in) just the amount you want. Tap a quick amount or type your own. You no longer have to carry everything.'],
 ['v41','1796915000-v41','LA TAVOLA REMASTERED: the Mafia story now has a romance with Rosa Bellandi, people close to you who die, betrayals and twists, hidden secrets, and 4 different endings (Bad, Normal, Good and a Secret one) that depend on what you do. Everything happens in the five boroughs. Already finished it? Open the LA TAVOLA app and press Replay.'],
 ['v40','1796914000-v40','TUTORIAL: new players get offered a quick, optional tutorial (moving, fighting, phone, missions, map, GPS, E, turf, heat). Skip any step or end it any time. Finish it for +$500. Start it again any time from the phone: 🎓 TUTORIAL.'],
@@ -3647,6 +3648,69 @@ gunShop=function(p,cat){const mk=P.age<18?1.5:1,pm=prem();if(!cat){const items=O
   items.push({l:(own?'✓ ':'')+(w.prem?'<b style="color:#ffd23f">★</b> ':'')+w.n+` <small>(${st})</small>`,r:lock?'PREMIUM':money(w.price*mk),dis:own||lock,f:()=>buy(w.price*mk,()=>{P.guns[k]=w.ammoN;P.cur=k;note('Copped a '+w.n)},()=>gunShop(p,cat))});
   if(own&&!w.melee)items.push({l:'  '+w.n+' ammo x'+w.ammoN+' <small>(have '+P.guns[k]+')</small>',r:money(w.ammoP*mk),f:()=>buy(w.ammoP*mk,()=>P.guns[k]+=w.ammoN,()=>gunShop(p,cat))})}
  menu(p.name+' · '+(cat==='prem'?'PREMIUM':GCLS[cat]),`<p>${cat==='prem'&&!pm?'Premium members get these: tighter spread and more damage.':''} Cash ${money(P.cash)}</p>`,items)};
+
+/* --- v44: gun store previews: every gun drawn, shown in your hand before you buy --- */
+const GPAL={gold:['#e8c040','#a8862a','#fff0a0'],chrome:['#c8ccd4','#7a7e88','#ffffff'],black:['#2a2a30','#141418','#4a4a54'],steel:['#4a4e58','#2a2c34','#7a7e88'],tan:['#b89a6a','#7a6440','#d8c090'],orange:['#f07a20','#a04a10','#ffb060'],yellow:['#f0d020','#9a8410','#fff080'],pink:['#e88ab0','#a05070','#ffc0d8'],wood:['#8a5a30','#5a3a1a','#b07a48'],ivory:['#efe6cf','#b8ae98','#ffffff'],red:['#b01a2a','#6a0a14','#ff5a6a'],green:['#4a5a3a','#2a3420','#6a7a52']};
+function gPal(w){const n=w.n||'';if(/Gold/.test(n))return['gold','wood'];if(/Chrome|Silver|Ivory/.test(n))return['chrome',/Ivory/.test(n)?'ivory':'black'];if(/Flare/.test(n))return['orange','orange'];if(/Taser/.test(n))return['yellow','black'];if(/Paintball/.test(n))return['green','black'];if(/Pink|Queen|Lil Mama/.test(n))return['pink','black'];if(/Desert|Tan/.test(n))return['tan','tan'];if(/Dragon|Red Dot/.test(n))return['black','red'];
+ const h=dHash(n)%5;const wood=/AK|Drako|Krinkov|SKS|Lever|Double|Coach|Trench|Bolt|Hunter|Old Glory|Peacemaker|Six Shooter|Bulldog|Pump|Sawed|Steel Lady|1911|Bat|Pool|Hockey|Shovel|Fire Axe|Hammer/.test(n);
+ return[h===0?'chrome':h===1?'steel':'black',wood?'wood':h===3?'tan':'black']}
+function gunArt(c,key,cx,cy,u,flip){const w=W[key];if(!w)return;const cls=w.cls||'pistol',n=w.n||'',[pb,pg]=gPal(w),B=GPAL[pb],G=GPAL[pg],D='#0e0e12',h=dHash(n||key),v=(h%7)/6;
+ c.save();c.translate(cx,cy);if(flip)c.scale(-1,1);c.translate(-24*u,-10*u);
+ const R=(x,y,ww,hh,col)=>{c.fillStyle=col;c.fillRect(Math.round(x*u),Math.round(y*u),Math.max(1,Math.round(ww*u)),Math.max(1,Math.round(hh*u)))};
+ const P2=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x*u,y*u):c.moveTo(x*u,y*u));c.closePath();c.fill()};
+ const grip=(x,y,len,col,dk)=>{P2([[x,y],[x+5,y],[x+3.5,y+len],[x-1.5,y+len]],col);R(x-1,y+len-1.2,4.6,1.2,dk)};
+ const guard=(x,y)=>{R(x,y,5,.8,D);R(x+4.2,y,.8,2.6,D);R(x,y+2.2,5,.8,D)};
+ if(cls==='pistol'){const L=18+v*8;R(12,6,L,4,B[0]);R(12,6,L,1,B[2]);R(12+L-1,7,1,1.5,D);for(let i=0;i<3;i++)R(14+i*1.4,7,.6,2.6,B[1]);R(14,10,L-6,2.4,B[1]);grip(14,12,9,G[0],G[1]);guard(19,12);R(13,5,1.6,1,D);R(10+L,5,1,1,D)}
+ else if(cls==='revolver'){const L=10+v*12;R(24,7,L,2.6,B[0]);R(24,7,L,.8,B[2]);R(23+L,5.8,1,1.2,D);R(14,5,10,7,B[1]);R(15,6,8,5,B[0]);for(let i=0;i<3;i++)R(16+i*2.6,6,.7,5,B[1]);R(10,5,5,6,B[0]);R(10,3.6,1.6,1.6,D);P2([[10,11],[15,11],[12,21],[6,20]],G[0]);R(7,19,5,1.2,G[1]);guard(15,12)}
+ else if(cls==='smg'){const mag=8+v*8;R(10,6,22,6,B[0]);R(10,6,22,1,B[2]);R(32,7.4,6+v*4,2.2,D);R(19,12,4,mag,B[1]);R(19,11+mag,4,1,D);grip(12,12,7,G[0],G[1]);guard(15,12);if(h%2){R(2,7,8,1.6,D);R(2,7,1.6,5,D)}R(14,4.6,3,1.4,D);R(28,4.6,2,1.4,D)}
+ else if(cls==='shotgun'){const dbl=/Double|Coach|Sawed/.test(n),sh=/Sawed|Breacher|Coach/.test(n),L=sh?18:30+v*6;R(14,5,L,2.2,B[1]);if(dbl)R(14,7.2,L,2.2,B[0]);else{R(14,7.4,L-6,1.8,B[0]);R(22+v*4,7,10,3.2,G[0]);for(let i=0;i<4;i++)R(23+v*4+i*2.2,7.2,.7,2.8,G[1])}R(6,4.4,9,6,B[0]);R(6,4.4,9,1,B[2]);guard(9,10.4);if(/Drum/.test(n))R(9,10,7,8,D);if(!/Sawed|Breacher/.test(n))P2([[-4,7],[6,5],[6,10],[1,11],[-4,13]],G[0]);else P2([[3,6],[7,6],[6,12],[2,13]],G[0]);R(14+L-1,4.6,1,.8,D)}
+ else if(cls==='rifle'){const ak=/AK|Drako|Krinkov|SKS/.test(n)||key==='ak'||key==='draco',drako=/Drako|Pistol AR|Krinkov/.test(n)||key==='draco',L=drako?8:14+v*6;
+  R(12,5,15,5,B[0]);R(12,5,15,1,B[2]);R(27,6.4,L+4,1.6,D);R(27,5,L*.7,4,ak?G[0]:B[1]);if(!ak){R(15,3,8,1.6,D);R(16,2,1.4,1.4,D)}else R(13,4,12,1,B[1]);R(27+L+3,5,1,1.6,D);
+  if(ak)P2([[18,10],[22,10],[24.5,18],[21,19]],B[1]);else R(19,10,4,7,B[1]);grip(14,10,6,G[1]===GPAL.wood[1]?GPAL.black[0]:G[0],D);guard(17,10);
+  if(!drako){if(ak)P2([[0,6],[12,5.4],[12,9.4],[6,9.4],[0,12]],G[0]);else{R(2,6,10,2,D);R(0,6,4,6,B[1]);R(2,10,10,1,D)}}}
+ else if(cls==='sniper'){R(12,6,14,4.4,B[0]);R(12,6,14,1,B[2]);R(26,7.2,20,1.4,D);R(42,6.6,3,2.6,D);R(13,1.4,14,2.8,D);R(11,1,3,3.6,B[1]);R(26,1,3,3.6,B[1]);R(17,4.2,1.4,1.8,D);R(22,4.2,1.4,1.8,D);R(20,9.6,3,3,B[1]);guard(16,10.4);P2([[-2,6],[12,6],[12,10.4],[8,11],[5,14],[-2,14]],G[0]);R(23,6.2,2,1,B[2]);if(h%2){R(34,9,.8,6,D);R(36,9,.8,6,D)}}
+ else if(cls==='lmg'){if(/Minigun/.test(n)){R(16,3,8,10,B[1]);for(let i=0;i<4;i++)R(24,3.6+i*2.3,20,1.2,i%2?B[0]:D);R(30,3,1.4,10.6,B[1]);R(40,3,1.4,10.6,B[1]);P2([[10,11],[16,11],[16,17],[10,17]],D);R(18,0,4,3,B[0]);R(6,8,10,1.6,D)}
+  else{R(10,4,18,7,B[0]);R(10,4,18,1,B[2]);R(28,6.4,16,1.8,D);R(28,5.4,8,3.6,B[1]);R(14,11,10,7,/Pig|Drum/.test(n)?D:G[0]);R(15,12,8,5,B[1]);grip(10,11,6,D,D);R(36,8,.8,8,D);R(38.4,8,.8,8,D);P2([[-2,5],[10,4.6],[10,10],[-2,12]],G[0]);R(16,2.6,8,1.4,D)}}
+ else if(cls==='melee'){const k2=key;
+  if(k2==='bat'||/Bat/.test(n))P2([[2,9],[28,7],[44,6],[46,9],[44,13],[28,12],[2,11]],GPAL.wood[0]),R(0,8.6,3,2.8,D);
+  else if(k2==='knife'||/Switch/.test(n)){R(6,8,14,4,D);R(7,9,12,2,G[0]===GPAL.wood[0]?GPAL.wood[0]:'#2a2a30');P2([[20,8],[38,9],[20,12]],'#d8dce4');R(20,8,18,.6,'#ffffff')}
+  else if(/Machete/.test(n)){R(4,8,10,4,GPAL.black[0]);P2([[14,7.4],[40,6],[44,8],[40,12],[14,12.4]],'#c8ccd4');R(14,7.4,26,.7,'#fff')}
+  else if(/Katana/.test(n)){R(2,8.6,12,2.8,'#1a1a20');for(let i=0;i<5;i++)R(3+i*2.2,8.6,1,2.8,'#ffd23f');R(14,7,1.4,6,'#d8b040');P2([[15.4,8.6],[44,7],[47,8.4],[15.4,11.2]],'#e8ecf4');R(15.4,8.6,28,.6,'#fff')}
+  else if(/Knuckles/.test(n)){const col=/Gold/.test(n)?GPAL.gold[0]:'#a0a4ac';for(let i=0;i<4;i++){R(16+i*4.4,4,4,5,col);R(17+i*4.4,5,2,3,'#14121c')}P2([[16,9],[34,9],[30,16],[20,16]],col)}
+  else if(/Crowbar|Tire Iron|Lead Pipe|Nightstick|Pool Cue|Golf/.test(n)){const col=/Crowbar/.test(n)?'#b01a2a':/Nightstick/.test(n)?'#16161a':/Pool/.test(n)?'#c8a060':/Golf/.test(n)?'#c0c4cc':'#6a6e78';R(2,9,42,2,col);if(/Crowbar/.test(n)){R(42,5,2,6,col);R(40,4,4,2,col)}if(/Tire/.test(n))R(42,6,3,8,col);if(/Golf/.test(n)){P2([[42,8],[47,8],[47,13],[40,12]],'#8a8e98');R(2,9,10,2,'#16161a')}if(/Nightstick/.test(n))R(10,6,2,8,col);if(/Pool/.test(n))R(2,8.6,14,2.8,'#2a1a10')}
+  else if(/Hammer/.test(n)){R(4,9,30,2.4,GPAL.wood[0]);R(32,4,6,12,'#5a5e68');P2([[38,4],[44,2],[44,5],[38,7]],'#5a5e68')}
+  else if(/Hockey/.test(n)){R(2,8,34,2.4,GPAL.wood[0]);P2([[36,8],[38.4,8],[46,14],[46,17],[34,17],[34,14.6],[38,14.6]],GPAL.wood[0])}
+  else if(/Shovel/.test(n)){R(2,9,30,2.2,GPAL.wood[0]);R(0,7.6,4,5,D);P2([[32,6],[42,6],[46,10],[42,14],[32,14]],'#6a6e78')}
+  else if(/Axe/.test(n)){R(2,9,38,2.4,GPAL.wood[0]);P2([[34,3],[40,3],[46,0],[46,9],[40,7],[34,7]],'#c01a2a');R(44,0,2,9,'#c8ccd4')}
+  else{R(2,9,40,2.4,B[0])}}
+ else{ // special
+  if(/Crossbow/.test(n)){R(4,8,34,3,GPAL.wood[0]);R(30,1,2,18,D);c.strokeStyle='#ddd';c.lineWidth=Math.max(1,u*.3);c.beginPath();c.moveTo(31*u,1*u);c.lineTo(22*u,9.5*u);c.lineTo(31*u,19*u);c.stroke();R(18,9,24,.8,'#d8b040');grip(10,11,6,GPAL.wood[1],D)}
+  else if(/Bow/.test(n)){c.strokeStyle=GPAL.black[0];c.lineWidth=Math.max(1,u*1.6);c.beginPath();c.arc(14*u,10*u,10*u,-1.2,1.2);c.stroke();R(22,8.4,3,3.2,'#d8b040');c.strokeStyle='#ddd';c.lineWidth=Math.max(1,u*.3);c.beginPath();c.moveTo((14+10*Math.cos(-1.2))*u,(10+10*Math.sin(-1.2))*u);c.lineTo((14+10*Math.cos(1.2))*u,(10+10*Math.sin(1.2))*u);c.stroke();R(16,9.6,28,.8,'#c8a060');P2([[44,8.6],[47,10],[44,11.4]],'#c8ccd4')}
+  else if(/Nail/.test(n)){R(10,4,24,7,'#e8c020');R(10,4,24,1,'#fff080');R(34,6,4,3,D);R(18,11,4,8,'#2a2a30');grip(12,11,7,'#2a2a30',D)}
+  else if(/Paintball/.test(n)){R(10,6,18,5,B[0]);R(28,7,14,2,D);P2([[14,0],[22,0],[20,6],[16,6]],'#ff4a9a');R(4,7,8,3,B[1]);grip(14,11,7,D,D);R(18,11,3,5,'#d8d8e0')}
+  else{R(12,5,16,6,B[0]);R(12,5,16,1,B[2]);R(28,6,4,4,B[1]);grip(14,11,8,B[0],B[1]);guard(19,11);if(/Taser/.test(n)){R(30,6.4,2,1,'#3af');R(30,8.4,2,1,'#3af')}}}
+ if(w.prem){c.fillStyle='#ffd23f';c.font=`${Math.max(6,Math.round(5*u))}px "Press Start 2P",monospace`;c.textBaseline='top';c.fillText('★',44*u,0)}
+ c.restore()}
+const GICO={};function gunIco(k){if(GICO[k])return GICO[k];const c=document.createElement('canvas');c.width=96;c.height=40;const x=c.getContext('2d');gunArt(x,k,48,20,2);return GICO[k]=c.toDataURL()}
+function gunPrevDraw(k){const cv=document.getElementById('gpCv');if(!cv)return;const x=cv.getContext('2d'),W2=cv.width,H2=cv.height,w=W[k];x.clearRect(0,0,W2,H2);x.fillStyle='#14121c';x.fillRect(0,0,W2,H2);x.fillStyle='#1e1a2c';x.fillRect(0,H2-14,W2,14);
+ const kk=1.75*72/Math.max(72,(typeof bStat==='function'?bStat().h:72));try{drawPerson(x,70,H2-8,kk,P.body,myOutfit(),P.age,1)}catch(e){}
+ if(!w)return;const melee=w.cls==='melee',big=['rifle','sniper','lmg','shotgun'].includes(w.cls)||melee&&w.n!=='Switchblade'&&!/Knuckles/.test(w.n);
+ const hy=H2-8-82*kk/1.75*.98;gunArt(x,k,70+(big?30:22)*kk/1.75+(melee?6:0),hy,big?1.25:1);
+ {const gr=x.createLinearGradient(0,10,0,H2-10);gr.addColorStop(0,'#4a4660');gr.addColorStop(1,'#2a2638');x.fillStyle=gr;x.fillRect(150,10,W2-160,H2-20)}x.strokeStyle='#ffffff30';x.strokeRect(150.5,10.5,W2-161,H2-21);x.save();x.filter='drop-shadow(0 0 2px #ffffffaa)';gunArt(x,k,150+(W2-161)/2,H2/2,(W2-170)/48);x.restore();
+ const t=document.getElementById('gpTx');if(t){const st=w.melee?`Damage ${w.dmg}`:`Damage ${w.dmg}${w.pellets?' x'+w.pellets:''} · ${Math.round(1/w.rate*60)} rounds/min · ${w.ammoN} per box`;t.innerHTML=`<b>${esc(w.n)}</b> <small>${esc(GCLS[w.cls]||'')}</small><br><small>${st}</small>`}}
+function gunPrevHook(){const p=$('#panel');if(p.__gp)return;p.__gp=1;const up=e=>{const b=e.target.closest&&e.target.closest('.it');if(!b)return;const g=b.querySelector('[data-g]');if(g&&document.getElementById('gpCv'))gunPrevDraw(g.dataset.g)};p.addEventListener('mouseover',up);p.addEventListener('focusin',up)}
+const GPHTML=`<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;position:sticky;top:-.6em;z-index:2;background:#0e0c16;padding-bottom:4px;margin-top:-.6em;padding-top:.6em"><canvas id="gpCv" width="420" height="150" style="width:100%;max-width:420px;image-rendering:pixelated;border:1px solid #333;background:#14121c"></canvas><div id="gpTx" style="line-height:1.6"></div></div>`;
+const gIcoTag=k=>`<img data-g="${k}" src="${gunIco(k)}" style="width:48px;height:20px;vertical-align:middle;image-rendering:pixelated;margin-right:6px">`;
+function gunView(p,cat,k){const w=W[k],mk=P.age<18?1.5:1,own=P.guns[k]!==undefined,lock=w.prem&&!prem();const items=[{l:'‹ Back',r:'',f:()=>gunShop(p,cat)}];
+ if(!own)items.push({l:`<b>Buy ${esc(w.n)}</b>`,r:lock?'PREMIUM':money(w.price*mk),dis:lock,f:()=>buy(w.price*mk,()=>{P.guns[k]=w.ammoN;P.cur=k;note('Copped a '+w.n)},()=>gunView(p,cat,k))});
+ else{items.push({l:P.cur===k?'In your hand':'Hold it',r:P.cur===k?'✓':'',dis:P.cur===k,f:()=>{P.cur=k;gunView(p,cat,k)}});if(!w.melee)items.push({l:'Ammo x'+w.ammoN+' <small>(have '+P.guns[k]+')</small>',r:money(w.ammoP*mk),f:()=>buy(w.ammoP*mk,()=>P.guns[k]+=w.ammoN,()=>gunView(p,cat,k))})}
+ menu(p.name+' · '+w.n,GPHTML+`<p>${own?'You own this one.':lock?'Premium members can buy this one.':'Cash '+money(P.cash)}</p>`,items);gunPrevHook();setTimeout(()=>gunPrevDraw(k),0)}
+const _v44gs=gunShop;gunShop=function(p,cat){if(!cat){const m0=menu;menu=function(t,h,items,ph){items=items.map(it=>{const c=Object.keys(GCLS).find(c=>it.f&&it.l.startsWith(GCLS[c]+' '));if(!c)return it;const k=WK.slice(1).find(k=>W[k].cls===c);return k?{...it,l:gIcoTag(k)+it.l}:it});return m0(t,h,items,ph)};try{return _v44gs(p)}finally{menu=m0}}
+ const mk=P.age<18?1.5:1,pm=prem(),L=WK.slice(1).filter(k=>cat==='prem'?W[k].prem:W[k].cls===cat),items=[{l:'‹ Back',r:'',f:()=>gunShop(p)}];
+ for(const k of L){const w=W[k],own=P.guns[k]!==undefined,lock=w.prem&&!pm;const st=w.melee?`dmg ${w.dmg}`:`dmg ${w.dmg}${w.pellets?'x'+w.pellets:''} · ${Math.round(1/w.rate*60)} rpm`;
+  items.push({l:gIcoTag(k)+(own?'✓ ':'')+(w.prem?'<b style="color:#ffd23f">★</b> ':'')+w.n+` <small>(${st})</small>`,r:own?'OWNED':lock?'PREMIUM':money(w.price*mk),f:()=>gunView(p,cat,k)})}
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':GCLS[cat]),GPHTML+`<p>${cat==='prem'&&!pm?'Premium members get these: tighter spread and more damage. ':''}Point at a gun to see it in your hand. Tap it for the full look and to buy. Cash ${money(P.cash)}</p>`,items);gunPrevHook();
+ const first=L.find(k=>P.guns[k]===undefined)||L[0];if(first)setTimeout(()=>gunPrevDraw(first),0)};
 
 /* --- more drip --- */
 const FIT31=[
