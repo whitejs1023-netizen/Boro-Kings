@@ -1109,7 +1109,7 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  if(K==='puffer'){for(let y=ySh+2.5;y<yHip;y+=2.6)rect(tcD,-sw+.6,y,sw*2-1.2,.4);rect(tcD,-HW*.5,ySh-1.2,HW,1.8)}
  if(K==='jacket'){poly('#f2f2f2',[[-HW*.3,ySh],[HW*.3,ySh],[1.2,yHip+.4],[-1.2,yHip+.4]]);rect(shd(tc,.6),-1.5,ySh,.5,Tl+.5);rect(shd(tc,.6),1,ySh,.5,Tl+.5);rect(tcD,-HW*.55,ySh-1,HW*1.1,1.4)}
  FDh(top,'top');
- if(bot.kind!=='skirt'&&!dress&&!(bot.d&&FD[bot.d]&&FD[bot.d].nobelt)){rect(shd(pc,.6),-hw+.4,yHip-.3,hw*2-.8,.8);rect('#c8a838',-.5,yHip-.3,1,.8)}
+ if(bot.kind!=='skirt'&&!dress&&!(bot.d&&FD[bot.d]&&FD[bot.d].nobelt)&&!(top.d&&FD[top.d]&&FD[top.d].over)){rect(shd(pc,.6),-hw+.4,yHip-.3,hw*2-.8,.8);rect('#c8a838',-.5,yHip-.3,1,.8)}
  if(PS&&PS.front)ARMS();
  // neck + head
  const nw=HW*(.46+mu*.18+fat*.12);rect(skD,-nw/2,yNk-.6,nw,nk+1.4);if(o.tat&&o.tat.neck)rect('#1e3050',-nw/2+.3,yNk+.1,1.2,1);if(o.acc&&o.acc.chain){const cc=(ACC.chain[o.acc.chain]||ACC.chain.gold)[2],big=o.acc.chain==='ice';ell(cc,0,ySh+1.2,nw*.75+.3,2.2+(big?.6:0),0,Math.PI);ell(tc,0,ySh+1.0,nw*.75-.4,1.6+(big?.6:0),0,Math.PI);ell(cc,0,ySh+3.4+(big?.7:0),big?1.4:1,big?1.6:1.1);if(big){c.save();c.globalAlpha=.6+.4*Math.sin(performance.now()/120);rect('#fff',-.3,ySh+3+(big?.7:0),.6,.6);c.restore()}}
@@ -3748,13 +3748,37 @@ const FIT31=[
 const FIT31N=[];
 for(const[slot,kind,hood,tag,suf,list,base,hat]of FIT31)list.forEach(([raw,c],i)=>{const p=raw[0]==='*',n=(p?raw.slice(1):raw)+(suf?' '+suf.toLowerCase():''),id='f31_'+tag+i;if(FI[id])return;
  const f={id,slot,n,c,p:Math.round(base*(p?4:1+(dHash(n)%60)/100)/5)*5};if(kind)f.kind=kind;if(hood)f.hood=1;if(hat)f.hat=hat;if(p)f.prem=1;FIT.push(f);FI[id]=f;FIT31N.push(f)});
+/* ---------- BRANDS: real pieces drawn 1:1 on the body (FD registry) ---------- */
+// shared helpers for brand pieces
+const BRD={
+ boxyTee(G,o){// oversized boxy tee: straight torso, dropped shoulders, ribbed crew collar, hem stitch
+  const{poly,rect,ell,sw,ww,hw,ySh,yHip,Tl,tc,tcD,shd,mix}=G,bw=Math.max(ww,hw)+1.1,L=mix(tc,'#ffffff',.1);
+  const yb=yHip+1.5;poly(tc,[[-sw,ySh+1.6],[sw,ySh+1.6],[bw,yb],[-bw,yb]]);
+  poly(tcD,[[sw-1.7,ySh+1.6],[sw,ySh+1.6],[bw,yb],[bw-2,yb]]);
+  rect(shd(tc,.85),-bw+.2,yb-.55,bw*2-.4,.22);
+  ell(L,0,ySh-.1,G.HW*.36+.35,1.85,0,Math.PI);ell(shd(G.tc,.9),0,ySh-.1,G.HW*.36+.1,1.6,0,Math.PI)},
+ boxySleeve(G){// wider short sleeve ending near the elbow
+  const{poly,rect,s,x0,x1,ySh,Tl,tc,tcD,shd}=G,y2=ySh+Tl*.44;
+  poly(tc,[[x0,ySh+.6],[x1+s*.9,ySh+1.8],[x1+s*1.1,y2],[x0-s*.3,y2]]);
+  poly(tcD,s>0?[[x1+s*.4,ySh+1.8],[x1+s*.9,ySh+1.8],[x1+s*1.1,y2],[x1+s*.5,y2]]:[[x0,ySh+.6],[x0-s*.6,ySh+.8],[x0-s*.3,y2],[x0+s*.2,y2]]);
+  rect(shd(tc,.8),Math.min(x0-s*.3,x1+s*1.1),y2-.35,Math.abs(x1+s*1.1-(x0-s*.3)),.3)}
+};
+// Eric Emanuel EE monogram (outlined, white on black)
+const EE_LOGO=['....WWWWWWWWWWWW....', '....W..........W....', '....WWW.WWWWWW.W....', '......W.W....W.W....', 'WWWWWWW.WWWWWW.WWWWW', 'W..................W', 'WWW.WWW.WWWWWWWWWW.W', '..W.W.W.W........WWW', '..W.WWW.WWWWWWWW....', '..W............W....', '..W.WWW.WWWWWWWW....', '..W.W.W.W........WWW', 'WWW.WWW.WWWWWWWWWW.W', 'W..................W', 'WWWWWWW.WWWWWW.WWWWW', '......W.W....W.W....', '....WWW.WWWWWW.W....', '....W..........W....', '....WWWWWWWWWWWW....'];
+FD.ee_tee={
+ top(G){BRD.boxyTee(G);const cw=.15,w=EE_LOGO[0].length*cw,x=G.sw*.36-w/2,y=G.ySh+G.Tl*.27;
+  G.bmp(EE_LOGO,{W:'#f4f4f2'},x,y,cw);G.ell('#f4f4f2',x+w+.35,y+EE_LOGO.length*cw-.1,.28,.28);G.ell(G.tc,x+w+.35,y+EE_LOGO.length*cw-.1,.17,.17);G.rect('#f4f4f2',x+w+.3,y+EE_LOGO.length*cw-.17,.1,.14)},
+ arm(G){if(G.sleeve==='s')BRD.boxySleeve(G)},over:1};
+const BRANDFIT=[
+ {id:'b_ee_tee_k',slot:'shirt',n:'Eric Emanuel EE tee (black)',c:'#141416',p:95,kind:'tee',d:'ee_tee',brand:'Eric Emanuel'}];
+for(const f of BRANDFIT)if(!FI[f.id]){FIT.push(f);FI[f.id]=f}
 const DSLOT={shirt:'Tops',pants:'Bottoms',hat:'Hats',shoes:'Shoes'};
-dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0).length})</small>`,r:'',f:()=>dripShop(p,s)}));items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
+dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0).length})</small>`,r:'',f:()=>dripShop(p,s)}));items.unshift({l:'<b style="color:#7dff6a">BRANDS</b> <small>('+FIT.filter(f=>f.brand).length+')</small>',r:'',f:()=>dripShop(p,'brand')});items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
   return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
- const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:f.slot===cat));
+ const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:cat==='brand'?f.brand:f.slot===cat&&!f.brand));
  const items=[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
   return{l:`<span class="bul" style="background:${f.c};border:1px solid #fff4"></span> ${f.prem?'<b style="color:#ffd23f">★</b> ':''}${f.n}${f.hood?' <small>(hood up: cops spot you closer)</small>':''}${f.hat==='mask'?' <small>(crimes add 40% less heat)</small>':''}${f.gang?` <small style="color:${GC[f.gang]}">${SETN(f.gang)} colors</small>`:''}`,r:on?'WEARING':own?'WEAR':lock?'PREMIUM':money(f.p),dis:on||lock,f:()=>{if(own){wear(f.id);dripShop(p,cat)}else buy(f.p,()=>{P.closet.push(f.id);wear(f.id)},()=>dripShop(p,cat))}}}));
- menu(p.name+' · '+(cat==='prem'?'PREMIUM':DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':cat==='brand'?'BRANDS':DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
 
 /* --- Dead Fresh Cutz: barbershop on Fulton St, Bed-Stuy, with its own beat on the speaker --- */
 const DFC_BEAT={n:'Dead Fresh (Cutz Mix)',bpm:142,key:5,g:[
