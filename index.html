@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v46','this update','NEW PLAYERS: the first time someone plays Boro Kings on a browser, the tutorial starts by itself. It\'s still optional: press Skip tutorial any time to just play.'],
+['v47','this update','BRANDS + CLOTHES PREVIEWS: a new BRANDS section at every drip shop with 57 pieces drawn in detail on your body: Mike Tech fleece (6 colors), Mike Air Force 1 (26 colorways), Mike V5 RNR, and Eric Emanuel tees, hoodies, shorts, sweats and a beanie. Sneaker stores carry the Mike shoes too. Also: every piece at the drip shops and sneaker stores now shows on your character before you buy. Each one has a picture, point at it to see it on you with a close-up, and tap it for the full look with the Buy button.'],
+['v46','1796920000-v46','NEW PLAYERS: the first time someone plays Boro Kings on a browser, the tutorial starts by itself. It\'s still optional: press Skip tutorial any time to just play.'],
 ['v45','1796919000-v45','BIGGER TUTORIAL + MONEY BOARD: the tutorial now has a Part 2 that explains money, selling, cops, dying, food and sleep, homes, shops, cars, life, turf, missions, online and saving, with Show me buttons. New Beginner\'s Guide in PHONE · TUTORIAL explains every part of the game in plain words. Online: the new MONEY BOARD (PHONE · ONLINE) ranks the richest players. And when an update drops, a message now pops up so you can refresh and get it.'],
 ['v44','1796918000-v44','GUN STORE PREVIEWS: every gun in the store now has its own picture. Point at one to see it in your hand, or tap it for the full look, stats and the Buy button.'],
 ['v43','1796917000-v43','FIXES: downloading your save file works on more computers (and if it ever doesn\'t, the game tells you to use Copy save code). The online Bank Job gives you more time and starts even if you pull up in a car. The online gang map no longer resets when the game updates.'],
@@ -1047,9 +1048,11 @@ function npcAge(name){if(DNC[name])return DNC[name].age;if(VIP[name])return vipA
 function npcFit(name,band){if(DNC[name])return DNC[name].f;if(VIP[name])return Object.assign({},VIP[name].f,{band:null});let h=0;for(const ch of name)h=(h*33+ch.charCodeAt(0))>>>0;const K=['tee','hoodie','polo','jacket','button','tee','puffer'],cop=/Officer|Detective|Cop/.test(name),suit=/Judge|Commissioner|Lawyer|Boss|GM|Agent|Banker|Broker|Investor|Recruiter/.test(name);
  return{top:{c:cop?'#1a2a5a':suit?'#2a2a34':SHIRTS[h%SHIRTS.length],kind:suit?'suit':cop?'button':K[(h>>3)%K.length]},bot:{c:suit?'#22222a':['#16161e','#2a4a7a','#6a6a72','#8a7a50'][(h>>5)%4],kind:'pants'},shoe:{c:['#f0f0f0','#18181c','#c8963c'][(h>>7)%3]},band}}
 function fitKind(f){return f.kind||(f.hood?'hoodie':/^jer/.test(f.id)?'jersey':f.id==='puffer'?'puffer':f.id==='camo'?'jacket':f.id==='polo'?'polo':'tee')}
-function myOutfit(){const f=P.fit||{},t=FI[f.shirt]||FI.tee_w,p=FI[f.pants]||FI.jn_k,s=FI[f.shoes]||FI.kick_w;return{acc:P.acc,tat:P.tat,top:{c:t.c,kind:fitKind(t)},bot:{c:p.c,kind:p.kind||'pants'},shoe:{c:s.c,kind:s.kind||'kick'},hat:P.hat?{t:P.hat,c:P.hatC}:null,band:P.band}}
+function myOutfit(){const f=P.fit||{},t=FI[f.shirt]||FI.tee_w,p=FI[f.pants]||FI.jn_k,s=FI[f.shoes]||FI.kick_w;const hh=FI[f.hat]||{};return{acc:P.acc,tat:P.tat,top:{c:t.c,kind:fitKind(t),d:t.d},bot:{c:p.c,kind:p.kind||'pants',d:p.d},shoe:{c:s.c,kind:s.kind||'kick',d:s.d},hat:P.hat?{t:P.hat,c:P.hatC,d:hh.d}:null,band:P.band}}
 function shd(c,f){if(!c||c[0]!=='#'||c.length<7)return c||'#000';const n=parseInt(c.slice(1,7),16);const q=v=>clamp(Math.round(v*f),0,255);return'#'+((1<<24)|(q(n>>16)<<16)|(q(n>>8&255)<<8)|q(n&255)).toString(16).slice(1)}
 function mix(a,b,t){const A=parseInt(a.slice(1,7),16),B=parseInt(b.slice(1,7),16),q=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return'#'+((1<<24)|(q(16)<<16)|(q(8)<<8)|q(0)).toString(16).slice(1)}
+/* FD: detailed brand pieces. A clothing item with d:'name' gets FD.name.top/arm/bot/shoe/hat drawn over its base look. Units are body units (k-scaled). */
+const FD={};
 function drawPerson(c,X,Y,k,b,o,age,t){const ps=o&&o.pose;if(!ps||!b)return drawPerson0(c,X,Y,k,b,o,age,t);c.save();c.translate(X,Y);c.rotate(ps.lean||0);c.scale(ps.flip||1,1);c.translate(-X,-Y);drawPerson0(c,X+(ps.dx||0)*k,Y,k,b,o,age,t);c.restore()}
 function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0;o=o||{};const PS=o.pose||null,SQ=PS&&PS.sq||0;const m=b.sex==='m',h=curHt(b,age),B=bmiOf(b,age),fat=clamp((B-21)/15,0,1.3),mu=b.mus/100*Math.min(1,age/16),kid=clamp(1-age/16,0,1),CV=(!m&&age>=18&&b.cv)?b.cv/100:0;
  const T=80*h/72,HH=10.5+kid*2,HW=7.6+fat*1.3+kid*.6,Tl=T*(.3-kid*.04),nk=1.8*(1-kid*.5),L=(T-3-Tl-nk-HH)*(1-SQ*.4),br=Math.sin(t*2)*.22;
@@ -1069,12 +1072,16 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  const kneeY=yHip+L*.52,ankY=-2.4,gp=1+fat*.5,tw0=hw-gp*.5;
  const xAt=(s,y)=>{const f=clamp((y-yHip)/(ankY-yHip),0,1),cx=s*(gp*.5+tw0*.5*(1-f)+lw*.5*f+SQ*11*Math.sin(f*Math.PI)+SQ*5*f),wd=tw0*(1-f)+lw*.85*f;return[cx-wd/2,cx+wd/2]};
  const leg=(s,col,y0,y1)=>{const ys=[y0];if(SQ)for(const f of [.25,.5,.75]){const yy=yHip+(ankY-yHip)*f;if(yy>y0+.2&&yy<y1-.2)ys.push(yy)}ys.push(y1);for(let i=0;i<ys.length-1;i++){const a=xAt(s,ys[i]),q=xAt(s,ys[i+1]);poly(col,[[a[0],ys[i]],[a[1],ys[i]],[q[1],ys[i+1]+(i<ys.length-2?.3:0)],[q[0],ys[i+1]+(i<ys.length-2?.3:0)]])}};
+ const bmp=(rows,pal,x,y,cw,ch)=>{ch=ch||cw;for(let j=0;j<rows.length;j++)for(let i=0;i<rows[j].length;i++){const q=rows[j][i];if(q!=='.'&&pal[q])rect(pal[q],x+i*cw,y+j*ch,cw+.03,ch+.03)}};
+ const GX=()=>({c,X,Y,k,rect,poly,ell,bmp,leg,xAt,sw,ww,hw,HW,lw,aw,gp,ySh,yHip,yNk,Tl,L,kneeY,ankY,chY:ySh+Tl*.38,waY:yHip-Tl*.22,tc,tcD,pc,pcD,m,fat,mu,CV,kid,dress:top.kind==='dress',shd,mix});
+ const FDh=(it,slot,ex)=>{const f=it&&it.d&&FD[it.d];if(f&&f[slot])f[slot](Object.assign(GX(),ex||{}),it)};
  const dress=top.kind==='dress';
  for(const s of [-1,1]){const kind=bot.kind,lr=PS?(s<0?PS.ll:PS.rl)||0:0;if(lr){c.save();const jx=X+s*hw*.5*k,jy=Y+yHip*k;c.translate(jx,jy);c.rotate(-s*lr);c.translate(-jx,-jy)}if(dress||kind==='skirt')leg(s,sk,yHip,ankY);else if(kind==='shorts'){leg(s,pc,yHip,kneeY+1.2);leg(s,sk,kneeY+1.2,ankY)}else{leg(s,pc,yHip,ankY);const a=xAt(s,kneeY);rect(pcD,s>0?a[0]:a[1]-.4,kneeY-.2,.4,.5)}
   const sx=s*(gp*.5+lw*.5)+s*.5;if(shoe.kind==='heels'){ell(shoe.c,sx,-1,lw*.55+.4,1.1);rect(shoe.c,sx-.3,-1,.6,1.2)}else if(shoe.kind==='boots'){rect(shoe.c,sx-lw*.55,-4.2,lw*1.1,3.4);ell(shoe.c,sx+s*.4,-1.1,lw*.75+.8,1.3);rect(shd(shoe.c,.7),sx-lw*.8,-.4,lw*1.6+.8,.5)}
-  else{ell(shoe.c,sx+s*.3,-1.3,lw*.7+.9,1.5);rect(shd(shoe.c,.75),sx-lw*.7-.6+s*.3,-.5,lw*1.4+1.2,.55)}if(lr)c.restore()}
+  else{ell(shoe.c,sx+s*.3,-1.3,lw*.7+.9,1.5);rect(shd(shoe.c,.75),sx-lw*.7-.6+s*.3,-.5,lw*1.4+1.2,.55)}FDh(shoe,'shoe',{s,sx});if(lr)c.restore()}
  if(CV){const gc=dress?tc:pc;ell(gc,0,yHip+1.2,hw+CV*.9,3.2+CV*1.6)}
  if(bot.kind==='skirt')poly(pc,[[-hw-.2,yHip-1.2],[hw+.2,yHip-1.2],[hw+2.4,kneeY-1],[-hw-2.4,kneeY-1]]);
+ FDh(bot,'bot');
  const sleeve={tee:'s',polo:'s',jersey:'n',tank:'n',dress:'n'}[top.kind]||'l';
  if(top.kind==='hoodie'||top.kind==='flame'||top.kind==='tech')poly(tcD,[[-HW*.62,yNk-1],[HW*.62,yNk-1],[HW*.8,ySh+1.5],[-HW*.8,ySh+1.5]]);
  // arms
@@ -1082,7 +1089,7 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  const ARMS=()=>{for(const s of [-1,1]){const ra=PS?(s<0?PS.la:PS.ra)||0:0,fb=PS?(s<0?PS.lf:PS.rf)||0:0;c.save();{const jx=X+s*sw*k,jy=Y+(ySh+1)*k;c.translate(jx,jy);c.rotate(-s*ra);c.translate(-jx,-jy)}const x0=s*(sw-aw*.35),x1=s*(sw+aw*.65),ex=s*(sw+aw*.3+fat*.6+CV*.8),wx=s*(sw+aw*.1+fat*.7+CV*2.2);
   const up=[[x0,ySh+.6],[x1,ySh+1.6],[ex+s*aw*.45,elb],[ex-s*aw*.45,elb]],fo=[[ex-s*aw*.45,elb],[ex+s*aw*.45,elb],[wx+s*aw*.36,wr],[wx-s*aw*.36,wr]];
   const ac=sleeve==='n'?sk:tc;poly(ac,up);if(sleeve==='s'){poly(sk,[[x0+s*.2,ySh+Tl*.3],[x1-s*.2,ySh+Tl*.3],[ex+s*aw*.45,elb],[ex-s*aw*.45,elb]]);poly(tc,[[x0,ySh+.6],[x1+s*.3,ySh+1.6],[x1+s*.2,ySh+Tl*.3],[x0,ySh+Tl*.3]])}
-  if(fb){const jx=X+ex*k,jy=Y+elb*k;c.translate(jx,jy);c.rotate(s*fb);c.translate(-jx,-jy)}poly(sleeve==='l'?tc:sk,fo);if(sleeve==='l')rect(tcD,Math.min(wx-s*aw*.36,wx+s*aw*.36),wr-.8,aw*.72,.8);ell(sk,wx,wr+1.1,aw*.38+.3,1.35);ell(skD,wx+s*.15,wr+1.9,aw*.28,.35);if(o.tat&&o.tat.arm&&s<0&&sleeve!=='l'){c.save();c.globalAlpha=.75;poly('#1e3050',[[ex-s*aw*.2,elb+1],[ex+s*aw*.25,elb+1],[wx+s*aw*.2,wr-1.5],[wx-s*aw*.15,wr-1.5]]);c.restore()}if(o.acc&&o.acc.watch&&s>0)rect('#f2c440',wx-aw*.42,wr-.3,aw*.84,1);c.restore()}};if(!(PS&&PS.front))ARMS();
+  if(fb){const jx=X+ex*k,jy=Y+elb*k;c.translate(jx,jy);c.rotate(s*fb);c.translate(-jx,-jy)}poly(sleeve==='l'?tc:sk,fo);if(sleeve==='l')rect(tcD,Math.min(wx-s*aw*.36,wx+s*aw*.36),wr-.8,aw*.72,.8);FDh(top,'arm',{s,x0,x1,ex,wx,elb,wr,sleeve});ell(sk,wx,wr+1.1,aw*.38+.3,1.35);ell(skD,wx+s*.15,wr+1.9,aw*.28,.35);if(o.tat&&o.tat.arm&&s<0&&sleeve!=='l'){c.save();c.globalAlpha=.75;poly('#1e3050',[[ex-s*aw*.2,elb+1],[ex+s*aw*.25,elb+1],[wx+s*aw*.2,wr-1.5],[wx-s*aw*.15,wr-1.5]]);c.restore()}if(o.acc&&o.acc.watch&&s>0)rect('#f2c440',wx-aw*.42,wr-.3,aw*.84,1);c.restore()}};if(!(PS&&PS.front))ARMS();
  // torso
  const chY=ySh+Tl*.38,waY=yHip-Tl*.22,tor=[[-sw,ySh+1.6],[-sw+1.6,ySh],[sw-1.6,ySh],[sw,ySh+1.6],[sw-.4-mu*.6,chY],[ww,waY],[hw*.94+CV*.6,yHip-Tl*.1],[hw+.3,yHip+.6],[-hw-.3,yHip+.6],[-hw*.94-CV*.6,yHip-Tl*.1],[-ww,waY],[-sw+.4+mu*.6,chY]];
  poly(tc,tor);poly(tcD,[[sw-1.6,ySh],[sw,ySh+1.6],[sw-.4-mu*.6,chY],[ww,waY],[hw+.3,yHip+.6],[hw-1.6,yHip+.6],[ww-1.5,waY],[sw-2.4,chY]]);
@@ -1102,7 +1109,8 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
   for(const s2 of [-1,1]){const x=s2*(sw+aw*.2);poly(fl,[[x-1,yHip-L*.02],[x,yHip-L*.02-4],[x+1,yHip-L*.02]])}}
  if(K==='puffer'){for(let y=ySh+2.5;y<yHip;y+=2.6)rect(tcD,-sw+.6,y,sw*2-1.2,.4);rect(tcD,-HW*.5,ySh-1.2,HW,1.8)}
  if(K==='jacket'){poly('#f2f2f2',[[-HW*.3,ySh],[HW*.3,ySh],[1.2,yHip+.4],[-1.2,yHip+.4]]);rect(shd(tc,.6),-1.5,ySh,.5,Tl+.5);rect(shd(tc,.6),1,ySh,.5,Tl+.5);rect(tcD,-HW*.55,ySh-1,HW*1.1,1.4)}
- if(bot.kind!=='skirt'&&!dress){rect(shd(pc,.6),-hw+.4,yHip-.3,hw*2-.8,.8);rect('#c8a838',-.5,yHip-.3,1,.8)}
+ FDh(top,'top');
+ if(bot.kind!=='skirt'&&!dress&&!(bot.d&&FD[bot.d]&&FD[bot.d].nobelt)&&!(top.d&&FD[top.d]&&FD[top.d].over)){rect(shd(pc,.6),-hw+.4,yHip-.3,hw*2-.8,.8);rect('#c8a838',-.5,yHip-.3,1,.8)}
  if(PS&&PS.front)ARMS();
  // neck + head
  const nw=HW*(.46+mu*.18+fat*.12);rect(skD,-nw/2,yNk-.6,nw,nk+1.4);if(o.tat&&o.tat.neck)rect('#1e3050',-nw/2+.3,yNk+.1,1.2,1);if(o.acc&&o.acc.chain){const cc=(ACC.chain[o.acc.chain]||ACC.chain.gold)[2],big=o.acc.chain==='ice';ell(cc,0,ySh+1.2,nw*.75+.3,2.2+(big?.6:0),0,Math.PI);ell(tc,0,ySh+1.0,nw*.75-.4,1.6+(big?.6:0),0,Math.PI);ell(cc,0,ySh+3.4+(big?.7:0),big?1.4:1,big?1.6:1.1);if(big){c.save();c.globalAlpha=.6+.4*Math.sin(performance.now()/120);rect('#fff',-.3,ySh+3+(big?.7:0),.6,.6);c.restore()}}
@@ -1140,7 +1148,7 @@ function drawPerson0(c,X,Y,k,b,o,age,t){if(!b)return;age=age==null?25:age;t=t||0
  if(o.hat){const hcol=o.hat.c||'#111';if(o.hat.t==='cap'){ell(hcol,0,capY-.2,rx*1.08,ry*.8,Math.PI,Math.PI*2);rect(shd(hcol,.75),-rx*1.1,capY-.6,rx*2.6,1.1);rect('#fff',-.4,capY-ry*.55,.8,.8)}
   else if(o.hat.t==='beanie'){ell(hcol,0,capY+.2,rx*1.1,ry*.95,Math.PI,Math.PI*2);rect(shd(hcol,.8),-rx*1.1,capY-.6,rx*2.2,1.6)}
   else if(o.hat.t==='durag'){ell(hcol,0,capY,rx*1.06,ry*.82,Math.PI,Math.PI*2);rect(hcol,rx*.6,capY-.4,1,ry*1.3)}
-  else if(o.hat.t==='mask'){ell(hcol,0,cy,rx+.2,ry+.2);ell('#ddd',-ex,ey,1.1,.7);ell('#ddd',ex,ey,1.1,.7);ell(EYEC[b.eye],-ex,ey,.45,.5);ell(EYEC[b.eye],ex,ey,.45,.5);ell('#ddd',0,my,1.6,.7)}}}
+  else if(o.hat.t==='mask'){ell(hcol,0,cy,rx+.2,ry+.2);ell('#ddd',-ex,ey,1.1,.7);ell('#ddd',ex,ey,1.1,.7);ell(EYEC[b.eye],-ex,ey,.45,.5);ell(EYEC[b.eye],ex,ey,.45,.5);ell('#ddd',0,my,1.6,.7)}FDh(o.hat,'hat',{capY,rx,ry,cy,ey,ex,my})}}
 function spriteHair(x,y){const b=P.body,hs=b.hair;if(hs==='bald')return;g.fillStyle=HAIRC[b.hc];if(hs==='afro'){g.fillRect(x-3,y-9,7,3);g.fillRect(x-3,y-7,1,2);g.fillRect(x+3,y-7,1,2)}else g.fillRect(x-2,y-8,5,2);
  if(hs==='long'||hs==='braids'||hs==='dreads'){g.fillRect(x-3,y-7,1,5);g.fillRect(x+3,y-7,1,5)}else if(hs==='twists'||hs==='curly'){g.fillRect(x-3,y-7,1,2);g.fillRect(x+3,y-7,1,2)}else if(hs==='bun')g.fillRect(x-1,y-10,3,2);else if(hs==='ponytail')g.fillRect(x+3,y-7,1,4)}
 /* BODY tab */
@@ -1371,7 +1379,7 @@ function shopMenu(p){const k=SHI[p.sk]||SHOPK[0],items=[],A=(P.acc=P.acc||{}),O=
   items.push({l:'Laser removal (all tattoos)',r:'$300',dis:!Object.values(P.tat).some(Boolean),f:()=>buy(300,()=>{P.tat={};note('Clean skin again.')},()=>shopMenu(p))});txt='The needle buzzes. Flash art covers the walls.'}
  else if(p.sk==='acc'){for(const c in ACC.chain)items.push({l:`<span class="bul" style="background:${ACC.chain[c][2]}"></span> ${ACC.chain[c][0]}`,r:O[c]?'OWNED':money(ACC.chain[c][1]),dis:!!O[c],f:()=>buy(ACC.chain[c][1],()=>{O[c]=1;A.chain=c;P.rep+=c==='ice'?8:c==='gold'?3:1;note(ACC.chain[c][0]+' on. Wear it from phone › STYLE.','#ffd23f')},()=>shopMenu(p))});
   for(const c of ['shades','watch','ear'])items.push({l:ACC[c][0],r:O[c]?'OWNED':money(ACC[c][1]),dis:!!O[c],f:()=>buy(ACC[c][1],()=>{O[c]=1;A[c]=1;note(ACC[c][0]+' on.','#ffd23f')},()=>shopMenu(p))});txt='Glass cases full of shine.'}
- else if(p.sk==='sneak'){for(const f of NEWFIT)items.push({l:`<span class="bul" style="background:${f.c}"></span> ${f.n}`,r:(P.closet||[]).includes(f.id)?'OWNED':money(f.p),dis:(P.closet||[]).includes(f.id),f:()=>buy(f.p,()=>{giveFit(f.id);P.fit.shoes=f.id;fitChanged&&fitChanged();note('Laced up: '+f.n,'#7dff6a')},()=>shopMenu(p))});txt='A wall of sneakers from floor to ceiling.'}
+ else if(p.sk==='sneak'){const SK=NEWFIT.concat(BRANDS_ON?FIT.filter(f=>f.brand&&f.slot==='shoes'):[]);for(const f of SK)items.push({l:fIcoTag(f.id)+f.n,r:P.fit.shoes===f.id?'WEARING':(P.closet||[]).includes(f.id)?'OWNED':money(f.p),f:()=>fitView(p,null,f.id,()=>shopMenu(p))});setTimeout(()=>{fitPrevHook();const s0=SK.find(f=>!(P.closet||[]).includes(f.id));if(s0)fitPrevDraw(s0.id)},0);txt='A wall of sneakers from floor to ceiling. Point at a pair to see them on you, tap for the full look.'}
  else if(p.sk==='pizza'){items.push({l:'Dollar slice (+12 food)',r:'$1.50',f:()=>buy(1.5,()=>{eat(12,1);heal(4)},()=>shopMenu(p))},{l:'Whole pie (+60 food)',r:'$14',f:()=>buy(14,()=>{eat(60,1);heal(15)},()=>shopMenu(p))},{l:'Garlic knots (+8 food)',r:'$3',f:()=>buy(3,()=>{eat(8,1)},()=>shopMenu(p))});txt='Hot slices, paper plates, red pepper flakes.'}
  else if(p.sk==='pawn'){const own=Object.keys(P.guns).filter(g=>g!=='fists'&&W[g]&&W[g].price);for(const gk of own)items.push({l:`Sell your ${W[gk].n}`,r:'+'+money(Math.round(W[gk].price*.4)),f:()=>{const v=Math.round(W[gk].price*.4);delete P.guns[gk];if(P.cur===gk)P.cur='fists';P.cash+=v;note('Pawned for '+money(v));shopMenu(p)}});
   for(const c in ACC.chain)if(O[c])items.push({l:`Pawn your ${ACC.chain[c][0]}`,r:'+'+money(Math.round(ACC.chain[c][1]*.5)),f:()=>{delete O[c];if(A.chain===c)A.chain=0;P.cash+=Math.round(ACC.chain[c][1]*.5);shopMenu(p)}});
@@ -1386,7 +1394,7 @@ function shopMenu(p){const k=SHI[p.sk]||SHOPK[0],items=[],A=(P.acc=P.acc||{}),O=
   {l:'Prize: $100 (300 tickets)',r:'',dis:(P.tix||0)<300,f:()=>{P.tix-=300;P.cash+=100;shopMenu(p)}});txt=`Blinking cabinets and 8-bit music. Tickets: ${P.tix||0}.`}
  else if(p.sk==='barber'){items.push({l:'Line-up (+looks this week)',r:'$15',f:()=>buy(15,()=>{P.body.groom=P.day;note('Crispy line-up.','#ff7ad9')},()=>shopMenu(p))},{l:'New hairstyle',r:'$30',f:hairMenu});txt='Clippers buzzing, sports on the TV, everybody arguing.'}
  else if(p.sk==='box'){items.push({l:'Train on the heavy bag (+muscle)',r:'$20',f:()=>buy(20,()=>{P.body.mus=Math.min(100,P.body.mus+1);heal(-5);note('Arms are burning. Muscle +1','#ff9a2a')},()=>shopMenu(p))},{l:'Spar a round',r:'',f:()=>{closeMenu();enterStory({bg:'gym',who:'Coach Benny',title:'Sparring'});runGame('gun',{n:6},sc=>{if(sc>=.5){P.rep+=2}else hurtP(10);storyBox('Coach Benny',sc>=.5?'<b class="st">GOOD WORK</b><br>"You got hands, kid."':'<b class="st">ROCKED</b><br>"Keep your hands up."',[{l:'DONE',f:exitStory}])})}});txt='Sweat, leather and a ring in the middle.'}
- menu(p.name,`<p>${txt} Cash ${money(P.cash)}</p>`,items)}
+ menu(p.name,(p.sk==='sneak'?FPHTML:'')+`<p>${txt} Cash ${money(P.cash)}</p>`,items)}
 
 /* ---------- v26: CAR MODS (at chop shops) ---------- */
 const PAINTS=[['Midnight black','#111116'],['Pearl white','#f0f0f4'],['Candy red','#c8101e'],['Royal blue','#1f4fd0'],['Lime','#7fe020'],['Sunset orange','#ff7a1a'],['Hot pink','#ff4fb0'],['Purple','#6a2ab0'],['Teal','#10b0a0'],['Matte gray','#4a4a52'],['Chrome','#d8dde6','chrome'],['Gold','#e8c040','goldpaint']];
@@ -3741,13 +3749,160 @@ const FIT31=[
 const FIT31N=[];
 for(const[slot,kind,hood,tag,suf,list,base,hat]of FIT31)list.forEach(([raw,c],i)=>{const p=raw[0]==='*',n=(p?raw.slice(1):raw)+(suf?' '+suf.toLowerCase():''),id='f31_'+tag+i;if(FI[id])return;
  const f={id,slot,n,c,p:Math.round(base*(p?4:1+(dHash(n)%60)/100)/5)*5};if(kind)f.kind=kind;if(hood)f.hood=1;if(hat)f.hat=hat;if(p)f.prem=1;FIT.push(f);FI[id]=f;FIT31N.push(f)});
+/*BRANDS-START*/
+/* ---------- BRANDS: real pieces drawn 1:1 on the body (FD registry) ---------- */
+const EE_LOGO=['....WWWWWWWWWWWW....','....W..........W....','....WWW.WWWWWW.W....','......W.W....W.W....','WWWWWWW.WWWWWW.WWWWW','W..................W','WWW.WWW.WWWWWWWWWW.W','..W.W.W.W........WWW','..W.WWW.WWWWWWWW....','..W............W....','..W.WWW.WWWWWWWW....','..W.W.W.W........WWW','WWW.WWW.WWWWWWWWWW.W','W..................W','WWWWWWW.WWWWWW.WWWWW','......W.W....W.W....','....WWW.WWWWWW.W....','....W..........W....','....WWWWWWWWWWWW....'];
+const PAISLEY=['...WW.','..W.W.','.W..W.','W.W.W.','W.WW..','W...W.','.WWW..','......','.....W'];
+const BQ_CROWN=['Y.....Y.....Y','Y.....Y.....Y','YY...YYY...YY','.YY.YY.YY.YY.','..YYY...YYY..','..YYYYYYYYY..','..Y.Y.Y.Y.Y..','..YYYYYYYYY..'];
+const LSU_TIGER=['.K........K.','KYK......KYK','KYYKKKKKKYYK','.KYYYYYYYYK.','KYYKYYYYKYYK','KYWKYYYYKWYK','KYYYYYYYYYYK','.KYYYKKYYYK.','.KWYYKKYYWK.','..KWWYYWWK..','...KKWWKK...','.....KK.....'];
+const UO_DUCK=['....GGGG....','...GGGGGG...','..GGGGGGGG..','..YYYYYYYY..','..WWWWWWWW..','.WWKWWWWKWW.','.WWWWWWWWWW.','OOOOOWWWWWW.','OOOOOOOWWWW.','.OOOOOWWWWW.','...WWWWWWW..','....WWWWW...'];
+const BRD={
+ ee(G,x,y,cw,col){G.bmp(EE_LOGO,{W:col},x,y,cw)},
+ eeW:cw=>EE_LOGO[0].length*cw,
+ swoosh(G,x,y,w,col,f){f=f||1;G.poly(col,[[0,.22],[.07,.44],[.3,.46],[1,-.04],[.28,.3],[.13,.31],[.08,.2]].map(p=>[x+f*(p[0]-.5)*w,y+(p[1]-.2)*w]))},
+ clip(G,pts,fn){const{c,X,Y,k}=G;c.save();c.beginPath();pts.forEach((p,i)=>{const a=X+p[0]*k,b=Y+p[1]*k;i?c.lineTo(a,b):c.moveTo(a,b)});c.closePath();c.clip();fn();c.restore()},
+ legPts(G,s,y0,y1){const a=G.xAt(s,y0),b=G.xAt(s,y1);return[[a[0],y0],[a[1],y0],[b[1],y1],[b[0],y1]]},
+ torsoPts(G,box){const{sw,ww,hw,ySh,yHip,chY,waY,mu}=G;if(box){const bw=Math.max(ww,hw)+1.1;return[[-sw,ySh],[sw,ySh],[sw,ySh+1.6],[bw,yHip+1.5],[-bw,yHip+1.5],[-sw,ySh+1.6]]}
+  return[[-sw,ySh+1.6],[-sw+1.6,ySh],[sw-1.6,ySh],[sw,ySh+1.6],[sw-.4-mu*.6,chY],[ww,waY],[hw+.3,yHip+.6],[-hw-.3,yHip+.6],[-ww,waY],[-sw+.4+mu*.6,chY]]},
+ tile(G,rows,pal,x0,y0,x1,y1,cw){const w=rows[0].length*cw+cw*1.5,h=rows.length*cw+cw;let r=0;for(let y=y0-h;y<y1;y+=h,r++)for(let x=x0-w+(r%2)*w/2;x<x1;x+=w)G.bmp(rows,pal,x,y,cw)},
+ flames(G,x0,x1,yb,hh,c1,c2,n){n=n||7;const d=(x1-x0)/n,T=(xa,w,h,lean,col)=>G.poly(col,[[xa,yb],[xa+w*.05,yb-h*.3],[xa+w*.3+lean*.2,yb-h*.55],[xa+w*.2+lean*.6,yb-h*.8],[xa+w*.5+lean,yb-h],[xa+w*.62+lean*.5,yb-h*.62],[xa+w*.85+lean*.2,yb-h*.45],[xa+w*.8,yb-h*.25],[xa+w,yb]]);
+  for(let i=0;i<n;i++){const xa=x0+i*d-d*.2,h=hh*(.6+((i*7)%5)/10),ln=((i%3)-1)*d*.35;T(xa,d*1.4,h,ln,c1);if(c2)T(xa+d*.35,d*.7,h*.5,ln*.5,c2)}},
+ boxyTee(G){const{poly,rect,ell,sw,ww,hw,ySh,yHip,tc,tcD,shd,mix}=G,bw=Math.max(ww,hw)+1.1,yb=yHip+1.5;
+  poly(tc,[[-sw,ySh+1.6],[sw,ySh+1.6],[bw,yb],[-bw,yb]]);poly(tcD,[[sw-1.7,ySh+1.6],[sw,ySh+1.6],[bw,yb],[bw-2,yb]]);rect(shd(tc,.85),-bw+.2,yb-.55,bw*2-.4,.22);
+  ell(mix(tc,'#ffffff',.1),0,ySh-.1,G.HW*.36+.35,1.85,0,Math.PI);ell(shd(tc,.9),0,ySh-.1,G.HW*.36+.1,1.6,0,Math.PI)},
+ boxySleeve(G){const{poly,rect,s,x0,x1,ySh,Tl,tc,tcD,shd}=G,y2=ySh+Tl*.44;
+  poly(tc,[[x0,ySh+.6],[x1+s*.9,ySh+1.8],[x1+s*1.1,y2],[x0-s*.3,y2]]);
+  poly(tcD,s>0?[[x1+s*.4,ySh+1.8],[x1+s*.9,ySh+1.8],[x1+s*1.1,y2],[x1+s*.5,y2]]:[[x0,ySh+.6],[x0-s*.6,ySh+.8],[x0-s*.3,y2],[x0+s*.2,y2]]);
+  rect(shd(tc,.8),Math.min(x0-s*.3,x1+s*1.1),y2-.35,Math.abs(x1+s*1.1-(x0-s*.3)),.3)},
+ hoodie(G){const{rect,ell,poly,sw,ww,hw,ySh,yHip,waY,tc,tcD,shd}=G,bw=Math.max(ww,hw)+.9,yb=yHip+1.3;// heavyweight relaxed hoodie, ribbed hem, kangaroo pocket
+  poly(tc,[[-sw,ySh+1.6],[sw,ySh+1.6],[bw,yb],[-bw,yb]]);poly(tcD,[[sw-1.7,ySh+1.6],[sw,ySh+1.6],[bw,yb],[bw-1.8,yb]]);
+  rect(shd(tc,.82),-bw,yb-1.3,bw*2,1.3);for(let x=-bw+.4;x<bw;x+=.7)rect(shd(tc,.74),x,yb-1.2,.12,1.1);
+  poly(shd(tc,.9),[[-ww*.62,waY-2.6],[ww*.62,waY-2.6],[ww*.75,yb-1.4],[-ww*.75,yb-1.4]]);poly(tc,[[-ww*.58,waY-2.35],[ww*.58,waY-2.35],[ww*.7,yb-1.6],[-ww*.7,yb-1.6]]);
+  rect(shd(tc,.75),-ww*.62,waY-2.6,.25,2.4);rect(shd(tc,.75),ww*.62-.25,waY-2.6,.25,2.4)},
+ cuffL(G){const{rect,s,wx,wr,aw,tc,shd}=G;rect(shd(tc,.8),wx-aw*.42,wr-1.6,aw*.84,1.6);for(let i=0;i<3;i++)rect(shd(tc,.7),wx-aw*.3+i*aw*.28,wr-1.5,.1,1.4)},
+ legCuff(G,col){for(const s of[-1,1]){const a=G.xAt(s,G.ankY-.2);G.rect(col,a[0]-.1,G.ankY-1.6,a[1]-a[0]+.2,1.6);for(let x=a[0]+.3;x<a[1];x+=.6)G.rect(G.shd(col,.85),x,G.ankY-1.5,.1,1.4)}}
+};
+const BRANDFIT=[];
+const bAdd=(f,fd)=>{BRANDFIT.push(f);if(fd)FD[f.d]=fd};
+
+/* ===== ERIC EMANUEL ===== */
+bAdd({id:'b_ee_tee_k',slot:'shirt',n:'Eric Emanuel EE tee (black)',c:'#141416',p:95,kind:'tee',d:'ee_tee',brand:'Eric Emanuel'},
+ {top(G){BRD.boxyTee(G);const cw=.15,w=BRD.eeW(cw),x=G.sw*.36-w/2,y=G.ySh+G.Tl*.27,yy=y+EE_LOGO.length*cw;BRD.ee(G,x,y,cw,'#f4f4f2');G.ell('#f4f4f2',x+w+.35,yy-.1,.28,.28);G.ell(G.tc,x+w+.35,yy-.1,.17,.17)},arm(G){if(G.sleeve==='s')BRD.boxySleeve(G)},over:1});
+bAdd({id:'b_ee_bq_tee',slot:'shirt',n:'Eric Emanuel x Basquiat tee (black)',c:'#141416',p:120,kind:'tee',d:'ee_bq_tee',brand:'Eric Emanuel'},
+ {top(G){BRD.boxyTee(G);const cw=.42,w=BQ_CROWN[0].length*cw;G.bmp(BQ_CROWN,{Y:'#f2c81e'},-w/2,G.ySh+G.Tl*.24,cw);G.c.save();G.c.fillStyle='#f4f4f2';G.c.font=`bold ${Math.max(1,G.k*1.5)}px monospace`;G.c.textAlign='center';G.c.fillText('SAMO©',G.X,G.Y+(G.ySh+G.Tl*.24+cw*8+2)*G.k);G.c.restore();BRD.ee(G,-.7,G.yHip-2.8,.07,'#f4f4f2')},arm(G){if(G.sleeve==='s')BRD.boxySleeve(G)},over:1});
+bAdd({id:'b_ee_hood_g',slot:'shirt',n:'Eric Emanuel EE hoodie (grey)',c:'#9a9ca1',p:220,hood:1,d:'ee_hood_g',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);const cw=.28,w=BRD.eeW(cw);BRD.ee(G,-w/2,G.ySh+G.Tl*.14,cw,'#141416')},arm:BRD.cuffL,over:1});
+bAdd({id:'b_ee_hood_fl',slot:'shirt',n:'Eric Emanuel flames hoodie (black)',c:'#141416',p:240,hood:1,d:'ee_hood_fl',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);const{sw,ww,hw,yHip}=G,bw=Math.max(ww,hw)+.9;BRD.clip(G,BRD.torsoPts(G,1),()=>BRD.flames(G,-bw-1,bw+1,yHip+1.4,G.Tl*.45,'#f4f4f2','#141416',9));BRD.ee(G,sw*.3,G.ySh+G.Tl*.2,.13,'#f4f4f2')},
+  arm(G){const{wx,wr,aw,ex,elb}=G;BRD.clip(G,[[ex-aw*.5,elb],[ex+aw*.5,elb],[wx+aw*.4,wr],[wx-aw*.4,wr]],()=>BRD.flames(G,wx-aw*.7,wx+aw*.7,wr-1.4,4.5,'#f4f4f2','#141416',2));BRD.cuffL(G)},over:1});
+bAdd({id:'b_ee_hood_pz',slot:'shirt',n:'Eric Emanuel paisley hoodie (black)',c:'#141416',p:240,hood:1,d:'ee_hood_pz',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);BRD.clip(G,BRD.torsoPts(G,1),()=>BRD.tile(G,PAISLEY,{W:'#e8e8e6'},-G.sw,G.ySh,G.sw,G.yHip+2,.2))},arm(G){BRD.clip(G,[[G.x0,G.ySh],[G.x1,G.ySh],[G.wx+G.aw,G.wr],[G.wx-G.aw,G.wr]],()=>BRD.tile(G,PAISLEY,{W:'#e8e8e6'},Math.min(G.x0,G.wx)-2,G.ySh,Math.max(G.x1,G.wx)+2,G.wr,.2));BRD.cuffL(G)},over:1});
+bAdd({id:'b_ee_hood_bq',slot:'shirt',n:'Eric Emanuel x Basquiat hoodie (black)',c:'#141416',p:260,hood:1,d:'ee_hood_bq',brand:'Eric Emanuel'},
+ {top(G){BRD.hoodie(G);const cw=.4,w=BQ_CROWN[0].length*cw;G.bmp(BQ_CROWN,{Y:'#f2c81e'},-w/2,G.ySh+G.Tl*.12,cw);BRD.ee(G,G.sw*.32,G.ySh+G.Tl*.06,.09,'#f4f4f2')},arm:BRD.cuffL,over:1});
+// shorts: mesh, above the knee, EE logo on the left leg
+const eeShort=(bg,logo,extra)=>({bot(G){const kY=G.kneeY+1.2;for(const s of[-1,1]){BRD.clip(G,BRD.legPts(G,s,G.yHip-.5,kY),()=>{if(extra)extra(G,s,kY);G.rect(G.shd(bg,.8),s>0?G.xAt(s,kY)[1]-.4:G.xAt(s,kY)[0],G.yHip,.4,kY-G.yHip);G.rect(G.shd(bg,.78),G.xAt(s,kY)[0]-1,kY-.5,12,.5)})}
+  const a=G.xAt(1,G.yHip+3),cw=.16;if(logo)BRD.ee(G,(a[0]+a[1])/2-BRD.eeW(cw)/2,kY-4.6,cw,logo)},nobelt:1});
+bAdd({id:'b_ee_sh_lsu',slot:'pants',n:'Eric Emanuel x LSU shorts',c:'#4b2a7b',p:150,kind:'shorts',d:'ee_sh_lsu',brand:'Eric Emanuel'},
+ eeShort('#4b2a7b','#f2c81e',(G,s,kY)=>{if(s<0){const a=G.xAt(s,G.yHip+3),cw=.3;G.bmp(LSU_TIGER,{K:'#141416',Y:'#f2c81e',W:'#ffffff'},(a[0]+a[1])/2-1.8,G.yHip+1.6,cw)}}));
+bAdd({id:'b_ee_sh_uo',slot:'pants',n:'Eric Emanuel x Oregon shorts',c:'#1f6b3a',p:150,kind:'shorts',d:'ee_sh_uo',brand:'Eric Emanuel'},
+ eeShort('#1f6b3a','#f2d81e',(G,s,kY)=>{if(s<0){const a=G.xAt(s,G.yHip+3),cw=.3;G.bmp(UO_DUCK,{G:'#1f6b3a',Y:'#f2d81e',W:'#ffffff',K:'#141416',O:'#f28a1e'},(a[0]+a[1])/2-1.8,G.yHip+1.6,cw);G.rect('#0f4a26',(a[0]+a[1])/2-1.8,G.yHip+1.6+.3*4,3.6,.08)}}));
+bAdd({id:'b_ee_sh_pzk',slot:'pants',n:'Eric Emanuel paisley shorts (black)',c:'#141416',p:130,kind:'shorts',d:'ee_sh_pzk',brand:'Eric Emanuel'},
+ eeShort('#141416','#e8e8e6',(G,s,kY)=>BRD.tile(G,PAISLEY,{W:'#e8e8e6'},-12,G.yHip-1,12,kY,.2)));
+bAdd({id:'b_ee_sh_pzo',slot:'pants',n:'Eric Emanuel paisley shorts (olive)',c:'#5a5e3a',p:130,kind:'shorts',d:'ee_sh_pzo',brand:'Eric Emanuel'},
+ eeShort('#5a5e3a','#f0f0ea',(G,s,kY)=>BRD.tile(G,PAISLEY,{W:'#f0f0ea'},-12,G.yHip-1,12,kY,.2)));
+bAdd({id:'b_ee_sweat_g',slot:'pants',n:'Eric Emanuel EE sweatpants (grey)',c:'#9a9ca1',p:200,d:'ee_sweat_g',brand:'Eric Emanuel'},
+ {bot(G){BRD.legCuff(G,G.pc);const a=G.xAt(1,G.yHip+4),cw=.13;BRD.ee(G,(a[0]+a[1])/2-BRD.eeW(cw)/2,G.yHip+2.4,cw,'#141416');G.rect(G.shd(G.pc,.75),-.2,G.yHip-.4,.12,2.4);G.rect(G.shd(G.pc,.75),.2,G.yHip-.4,.12,2.6)},nobelt:1});
+bAdd({id:'b_ee_sweat_fl',slot:'pants',n:'Eric Emanuel flames sweatpants (black)',c:'#141416',p:220,d:'ee_sweat_fl',brand:'Eric Emanuel'},
+ {bot(G){for(const s of[-1,1])BRD.clip(G,BRD.legPts(G,s,G.yHip,G.ankY),()=>{const a=G.xAt(s,G.ankY);BRD.flames(G,a[0]-1.5,a[1]+1.5,G.ankY-1.5,(G.ankY-G.kneeY)*.9,'#f4f4f2','#141416',3)});BRD.legCuff(G,G.pc);const a=G.xAt(1,G.yHip+4);BRD.ee(G,(a[0]+a[1])/2-1.1,G.yHip+2.4,.11,'#f4f4f2')},nobelt:1});
+bAdd({id:'b_ee_beanie_o',slot:'hat',n:'Eric Emanuel EE beanie (olive)',c:'#4f5233',p:70,hat:'beanie',d:'ee_beanie_o',brand:'Eric Emanuel'},
+ {hat(G){const{rect,capY,rx,ry,shd}=G,c='#4f5233';G.c.save();G.c.beginPath();G.c.ellipse(G.X,G.Y+(capY+.2)*G.k,rx*1.1*G.k,ry*.95*G.k,0,Math.PI,Math.PI*2);G.c.clip();for(let x=-rx;x<rx;x+=.55)rect(shd(c,.85),x,capY-ry,.12,ry);G.c.restore();rect('#e8762a',-rx*1.1,capY-.6,rx*2.2,1.6);for(let x=-rx;x<rx;x+=.5)rect('#c85e1a',x,capY-.6,.12,1.6);BRD.ee(G,-BRD.eeW(.07)/2,capY-.55,.07,'#141416')}});
+
+/* ===== MIKE (parody sportswear brand) ===== */
+// Mike Tech fleece: slim full-zip hoodie with bonded seams, chest zip pocket, swoosh; tapered joggers with thigh zip pocket and ribbed cuffs
+const TECHC=[['Black','#17171a','#f4f4f2'],['Blue','#24479c','#f4f4f2'],['Yellow','#e8c22e','#141416'],['Green','#2f6b45','#f4f4f2'],['Grey','#7f8188','#141416'],['White','#ececea','#141416']];
+for(const[nm,col,sc]of TECHC){const k=nm.toLowerCase();
+ bAdd({id:'b_mk_tech_'+k,slot:'shirt',n:'Mike Tech fleece hoodie ('+nm+')',c:col,p:160,kind:'tech',hood:1,d:'mk_tech_'+k,brand:'Mike'},
+  {top(G){const{poly,rect,sw,ww,hw,ySh,yHip,chY,waY,tc,shd}=G,sm=shd(tc,.82);
+    poly(sm,[[-sw+.3,ySh+5.2],[-ww,waY-.6],[-ww+.3,waY-.2],[-sw+.6,ySh+5.8]]);poly(sm,[[sw-.3,ySh+5.2],[ww,waY-.6],[ww-.3,waY-.2],[sw-.6,ySh+5.8]]);
+    poly(sm,[[-sw+1,ySh+2],[-2,ySh+4.2],[-2,ySh+4.6],[-sw+1,ySh+2.5]]);poly(sm,[[sw-1,ySh+2],[2,ySh+4.2],[2,ySh+4.6],[sw-1,ySh+2.5]]);
+    poly('#2a2a2e',[[sw*.25,ySh+3.4],[sw*.62,ySh+2.6],[sw*.62,ySh+2.95],[sw*.25,ySh+3.75]]);rect('#c8c8cc',sw*.6,ySh+2.5,.45,.6);
+    BRD.swoosh(G,-sw*.42,ySh+3.2,2.2,sc);rect('#d0d0d4',-.2,ySh+.2,.4,yHip-ySh+.6);rect('#9a9aa0',-.6,ySh+.2,.12,yHip-ySh+.6);rect('#9a9aa0',.48,ySh+.2,.12,yHip-ySh+.6);
+    rect(shd(tc,.78),-hw-.3,yHip-.6,hw*2+.6,1.2)},
+   arm(G){const{poly,s,x0,x1,ex,wx,elb,wr,aw,ySh,tc,shd}=G;poly(shd(tc,.82),[[x1-s*.2,ySh+3],[x1,ySh+3.4],[ex+s*aw*.2,elb],[ex,elb]]);BRD.cuffL(G)},over:1});
+ bAdd({id:'b_mk_techp_'+k,slot:'pants',n:'Mike Tech fleece joggers ('+nm+')',c:col,p:130,d:'mk_techp_'+k,brand:'Mike'},
+  {bot(G){const{rect,poly,xAt,yHip,kneeY,ankY,pc,shd}=G,sm=shd(pc,.82);
+    for(const s of[-1,1]){const a=xAt(s,kneeY),q=xAt(s,yHip+2);poly(sm,[[q[s>0?1:0]-s*.6,yHip+2],[q[s>0?1:0]-s*.3,yHip+2],[a[s>0?0:1]+s*.4,kneeY+.3],[a[s>0?0:1]+s*.1,kneeY+.3]]);rect(sm,a[0],kneeY-.1,a[1]-a[0],.25)}
+    const L=xAt(-1,yHip+5);poly('#2a2a2e',[[L[0]+.6,yHip+3],[L[0]+.9,yHip+3],[L[0]+1.4,yHip+7.5],[L[0]+1.1,yHip+7.5]]);rect('#c8c8cc',L[0]+1.05,yHip+7.3,.4,.6);
+    const R=xAt(1,yHip+2);BRD.swoosh(G,(R[0]+R[1])/2+.8,yHip+2.2,1.8,sc);BRD.legCuff(G,shd(pc,.92))},nobelt:1})}
+
+// Mike Air Force 1 low: [name, upper, swoosh, midsole, outsole, laces]
+const AF1=[['Triple White','#f6f6f4','#f6f6f4','#f6f6f4','#ececea','#f6f6f4'],['Triple Black','#151517','#151517','#151517','#101012','#151517'],['White/Black','#f6f6f4','#151517','#f6f6f4','#ececea','#f6f6f4'],['Black/White','#151517','#f6f6f4','#f6f6f4','#ececea','#151517'],
+ ['White/University Red','#f6f6f4','#c8102e','#f6f6f4','#c8102e','#f6f6f4'],['White/Game Royal','#f6f6f4','#1f4fbf','#f6f6f4','#1f4fbf','#f6f6f4'],['White/Gum','#f6f6f4','#f6f6f4','#f6f6f4','#b5814a','#f6f6f4'],['Wheat','#c8913f','#c08a3a','#f0e6cf','#8a5a2a','#c8913f'],
+ ['Sail/Gum','#efe6d2','#efe6d2','#efe6d2','#b5814a','#efe6d2'],['Light Bone','#e4dac8','#e4dac8','#f2ecde','#e4dac8','#e4dac8'],['Grey Fog','#c9cbcd','#f6f6f4','#f6f6f4','#c9cbcd','#c9cbcd'],['Obsidian','#1f2a44','#f6f6f4','#f6f6f4','#1f2a44','#1f2a44'],
+ ['University Blue','#f6f6f4','#8fb8e8','#f6f6f4','#8fb8e8','#f6f6f4'],['Pine Green','#f6f6f4','#1f5e3a','#f6f6f4','#1f5e3a','#f6f6f4'],['Gym Red','#b3202a','#f6f6f4','#f6f6f4','#b3202a','#b3202a'],['Valentine Pink','#f6f6f4','#f2a2c0','#f6f6f4','#f2a2c0','#f6f6f4'],
+ ['Triple Red','#b3202a','#b3202a','#b3202a','#9a1a22','#b3202a'],['Royal Blue','#1f4fbf','#f6f6f4','#f6f6f4','#1f4fbf','#1f4fbf'],['White/Metallic Gold','#f6f6f4','#c8a24a','#f6f6f4','#f6f6f4','#f6f6f4'],['Black/Gum','#151517','#151517','#151517','#b5814a','#151517'],
+ ['Medium Olive','#6b6b3f','#6b6b3f','#f0e6cf','#6b6b3f','#6b6b3f'],['White/Wolf Grey','#f6f6f4','#9a9ca0','#f6f6f4','#9a9ca0','#f6f6f4'],['Cacao Wow','#5a3a28','#7a5038','#efe6d2','#5a3a28','#5a3a28'],['White/Safety Orange','#f6f6f4','#ff6a1a','#f6f6f4','#ff6a1a','#f6f6f4'],
+ ['White/Court Purple','#f6f6f4','#5a2a8a','#f6f6f4','#5a2a8a','#f6f6f4'],['Black/Volt','#151517','#d4f22a','#f6f6f4','#151517','#151517']];
+const shoeAF1=(u,sw,mid,out,lc)=>({shoe(G){const{rect,ell,poly,s,sx,lw,shd}=G,rx=lw*.7+1,cx=sx+s*.3;
+  ell(out,cx,-.35,rx,.55);rect(out,cx-rx,-.75,rx*2,.5);ell(mid,cx,-1.05,rx+.05,.75);rect(mid,cx-rx-.05,-1.6,rx*2+.1,.85);rect(shd(mid,.84),cx-rx+.2,-1.05,rx*2-.4,.12);
+  ell(u,cx,-1.55,rx-.25,1.55,Math.PI,Math.PI*2);ell(shd(u,.9),cx+s*rx*.35,-1.6,rx*.55,1.2,Math.PI,Math.PI*2);
+  for(let i=0;i<4;i++)ell(shd(u,.82),cx-s*rx*.45+i*.35*s,-2.0,.07,.07);
+  rect(shd(lc,.9),cx-.75,-3.2,1.5,1.5);for(let i=0;i<3;i++)rect(shd(lc,.72),cx-.75,-3.05+i*.45,1.5,.14);
+  BRD.swoosh(G,cx+s*rx*.48,-2.05,rx*.95,sw,s);rect(shd(u,.75),cx-rx+.3,-1.62,rx*2-.6,.1)}});
+for(const[nm,u,sw,mid,out,lc]of AF1){const k='mk_af1_'+nm.toLowerCase().replace(/[^a-z]+/g,'_');bAdd({id:'b_'+k,slot:'shoes',n:'Mike Air Force 1 ('+nm+')',c:u,p:150,kind:'kick',d:k,brand:'Mike'},shoeAF1(u,sw,mid,out,lc))}
+// Mike V5 RNR: retro runner, ripstop upper, layered chunky midsole
+const V5=[['Grey Ripstop','#8e9096','#f4f4f2','#d8d8dc','#2a2a2e','#b8bac0'],['Brown Premium','#6a4a32','#efe6d2','#e8dcc4','#3a2a1e','#8a6a4a'],['Black','#1a1a1e','#f4f4f2','#3a3a40','#101012','#5a5a62'],['White/Metallic Silver','#f2f2f0','#b8bcc4','#f6f6f4','#9a9ca2','#c8ccd4'],['Sail','#ece2cc','#b08a5a','#f4eee0','#7a6a50','#d8ccb0'],['Navy','#1e2a48','#f4f4f2','#e8e8ec','#141a2a','#5a6a8a']];
+const shoeV5=(u,sw,mid,out,ov)=>({shoe(G){const{rect,ell,s,sx,lw,shd}=G,rx=lw*.7+1.1,cx=sx+s*.3;
+  ell(out,cx,-.3,rx,.5);rect(out,cx-rx,-.7,rx*2,.45);rect(mid,cx-rx,-1.85,rx*2,1.2);ell(mid,cx,-1.25,rx,.8);rect(ov,cx-rx+.2,-1.5,rx*2-.4,.28);for(let i=-2;i<=2;i++)rect(shd(mid,.8),cx+i*rx*.38,-1.8,.12,1.1);
+  ell(u,cx,-1.85,rx-.3,1.45,Math.PI,Math.PI*2);for(let i=-3;i<=3;i++)rect(shd(u,.88),cx+i*.45,-3.1,.06,1.2);rect(shd(u,.88),cx-rx+.6,-2.5,rx*2-1.2,.06);
+  ell(ov,cx-s*rx*.35,-1.9,rx*.5,.9,Math.PI,Math.PI*2);rect('#2a2a2e',cx-.6,-3.3,1.2,1.3);for(let i=0;i<3;i++)rect('#e8e8e8',cx-.6,-3.2+i*.42,1.2,.12);BRD.swoosh(G,cx+s*rx*.45,-2.3,rx*.9,sw,s)}});
+for(const[nm,u,sw,mid,out,ov]of V5){const k='mk_v5_'+nm.toLowerCase().replace(/[^a-z]+/g,'_');bAdd({id:'b_'+k,slot:'shoes',n:'Mike V5 RNR ('+nm+')',c:u,p:140,kind:'kick',d:k,brand:'Mike'},shoeV5(u,sw,mid,out,ov))}
+
+for(const f of BRANDFIT)if(!FI[f.id]){FIT.push(f);FI[f.id]=f}
+const BRANDS=[...new Set(BRANDFIT.map(f=>f.brand))];
+var BRANDS_ON=true;
+/*BRANDS-END*/
 const DSLOT={shirt:'Tops',pants:'Bottoms',hat:'Hats',shoes:'Shoes'};
-dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0).length})</small>`,r:'',f:()=>dripShop(p,s)}));items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
+dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0).length})</small>`,r:'',f:()=>dripShop(p,s)}));items.unshift({l:'<b style="color:#7dff6a">BRANDS</b> <small>('+FIT.filter(f=>f.brand).length+')</small>',r:'',f:()=>dripShop(p,'brand')});items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
   return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
- const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:f.slot===cat));
- const items=[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
+ if(cat==='brand')return menu(p.name+' · BRANDS',`<p>Real labels. Cash ${money(P.cash)}</p>`,[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(BRANDS.map(b=>({l:`<b>${b}</b> <small>(${FIT.filter(f=>f.brand===b).length})</small>`,r:'',f:()=>dripShop(p,'brand:'+b)}))));
+ const bc=cat.startsWith('brand:')?cat.slice(6):null;
+ const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:bc?f.brand===bc:f.slot===cat&&!f.brand));
+ const items=[{l:'‹ Back',r:'',f:()=>dripShop(p,bc?'brand':undefined)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
   return{l:`<span class="bul" style="background:${f.c};border:1px solid #fff4"></span> ${f.prem?'<b style="color:#ffd23f">★</b> ':''}${f.n}${f.hood?' <small>(hood up: cops spot you closer)</small>':''}${f.hat==='mask'?' <small>(crimes add 40% less heat)</small>':''}${f.gang?` <small style="color:${GC[f.gang]}">${SETN(f.gang)} colors</small>`:''}`,r:on?'WEARING':own?'WEAR':lock?'PREMIUM':money(f.p),dis:on||lock,f:()=>{if(own){wear(f.id);dripShop(p,cat)}else buy(f.p,()=>{P.closet.push(f.id);wear(f.id)},()=>dripShop(p,cat))}}}));
- menu(p.name+' · '+(cat==='prem'?'PREMIUM':DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':bc?bc.toUpperCase():DSLOT[cat]),`<p>${cat==='prem'&&!pm?'Premium members can buy these.':''} Cash ${money(P.cash)}</p>`,items)};
+
+/*DRIPPV-START*/
+/* --- v47: drip shop previews: every piece shown on you before you buy (icon, hover preview, tap for full view + Buy) --- */
+const FSLOT={hat:[73.5,15],shirt:[54,30],pants:[22,44],shoes:[2.2,9]};
+function fitOutfit(id){const o=Object.assign({},myOutfit()),f=FI[id];if(!f)return o;
+ if(f.slot==='shirt')o.top={c:f.c,kind:fitKind(f),d:f.d};else if(f.slot==='pants')o.bot={c:f.c,kind:f.kind||'pants',d:f.d};else if(f.slot==='shoes')o.shoe={c:f.c,kind:f.kind||'kick',d:f.d};else o.hat=f.hat?{t:f.hat,c:f.c,d:f.d}:null;return o}
+function fitZoom(x,id,cx,cy,w,h){const f=FI[id];if(!f)return;let ht=1;try{ht=80*curHt(P.body,P.age)/72/77.8}catch(e){}ht=ht||1;const [mid,span]=FSLOT[f.slot]||FSLOT.shirt,k=Math.min(h/(span*ht),w/(span*ht*1.1));
+ x.save();x.beginPath();x.rect(cx-w/2,cy-h/2,w,h);x.clip();try{drawPerson(x,cx,cy+mid*ht*k,k,P.body,fitOutfit(id),P.age,1)}catch(e){}x.restore()}
+const FICO={};function fitIco(id){const key=id+'|'+(P.body&&P.body.sk)+'|'+(P.body&&P.body.sex);if(FICO[key])return FICO[key];const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#1e1a2c';x.fillRect(0,0,64,64);fitZoom(x,id,32,32,62,62);return FICO[key]=c.toDataURL()}
+const fIcoTag=id=>`<img data-f="${id}" src="${fitIco(id)}" style="width:32px;height:32px;vertical-align:middle;margin-right:6px;border:1px solid #ffffff22;border-radius:3px">`;
+function fitPrevDraw(id){const cv=document.getElementById('fpCv');if(!cv)return;const x=cv.getContext('2d'),W2=cv.width,H2=cv.height,f=FI[id];x.clearRect(0,0,W2,H2);x.fillStyle='#14121c';x.fillRect(0,0,W2,H2);x.fillStyle='#1e1a2c';x.fillRect(0,H2-14,W2,14);if(!f)return;
+ const kk=1.75*72/Math.max(72,(typeof bStat==='function'?bStat().h:72));try{drawPerson(x,75,H2-8,kk,P.body,fitOutfit(id),P.age,1)}catch(e){}
+ {const gr=x.createLinearGradient(0,10,0,H2-10);gr.addColorStop(0,'#4a4660');gr.addColorStop(1,'#2a2638');x.fillStyle=gr;x.fillRect(160,10,W2-170,H2-20)}x.strokeStyle='#ffffff30';x.strokeRect(160.5,10.5,W2-171,H2-21);fitZoom(x,id,160+(W2-170)/2,H2/2,W2-174,H2-24);
+ const t=document.getElementById('fpTx');if(t)t.innerHTML=`<b>${esc(f.n)}</b> <small>${f.brand?esc(f.brand)+' · ':''}${DSLOT[f.slot]||''}</small>`}
+function fitPrevHook(){const p=$('#panel');if(p.__fp)return;p.__fp=1;const up=e=>{const b=e.target.closest&&e.target.closest('.it');if(!b)return;const g=b.querySelector('[data-f]');if(g&&document.getElementById('fpCv'))fitPrevDraw(g.dataset.f)};p.addEventListener('mouseover',up);p.addEventListener('focusin',up)}
+const FPHTML=`<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;position:sticky;top:-.6em;z-index:2;background:#0e0c16;padding-bottom:4px;margin-top:-.6em;padding-top:.6em"><canvas id="fpCv" width="420" height="190" style="width:100%;max-width:420px;border:1px solid #333;background:#14121c"></canvas><div id="fpTx" style="line-height:1.6"></div></div>`;
+function fitTag(f){return`${f.hood?' <small>(hood up: cops spot you closer)</small>':''}${f.hat==='mask'?' <small>(crimes add 40% less heat)</small>':''}${f.gang?` <small style="color:${GC[f.gang]}">${SETN(f.gang)} colors</small>`:''}`}
+function fitView(p,cat,id,back){const f=FI[id],own=P.closet.includes(id),on=P.fit[f.slot]===id,lock=f.prem&&!prem()&&!own,bk=back||(()=>dripShop(p,cat)),items=[{l:'‹ Back',r:'',f:bk}];
+ if(own)items.push({l:on?'Wearing it':'<b>Wear it</b>',r:on?'✓':'',dis:on,f:()=>{wear(id);fitView(p,cat,id,back)}});
+ else items.push({l:`<b>Buy ${esc(f.n)}</b>`,r:lock?'PREMIUM':money(f.p),dis:lock,f:()=>buy(f.p,()=>{P.closet.push(id);wear(id);note('Copped: '+f.n,'#7dff6a')},()=>fitView(p,cat,id,back))});
+ menu(p.name+' · '+f.n,FPHTML+`<p>${fitTag(f)} ${own?'You own this one.':lock?'Premium members can buy this one.':'Cash '+money(P.cash)}</p>`,items);fitPrevHook();setTimeout(()=>fitPrevDraw(id),0)}
+dripShop=function(p,cat){const pm=prem();
+ if(!cat){const items=Object.keys(DSLOT).map(s=>({l:`${DSLOT[s]} <small>(${FIT.filter(f=>f.slot===s&&f.p>0&&!f.brand).length})</small>`,r:'',f:()=>dripShop(p,s)}));
+  if(BRANDS_ON)items.unshift({l:'<b style="color:#7dff6a">BRANDS</b> <small>('+FIT.filter(f=>f.brand).length+')</small>',r:'',f:()=>dripShop(p,'brand')});items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
+  return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0&&(BRANDS_ON||!f.brand)).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
+ if(cat==='brand')return menu(p.name+' · BRANDS',`<p>Real labels. Cash ${money(P.cash)}</p>`,[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(BRANDS.map(b=>({l:`<b>${b}</b> <small>(${FIT.filter(f=>f.brand===b).length})</small>`,r:'',f:()=>dripShop(p,'brand:'+b)}))));
+ const bc=cat.startsWith('brand:')?cat.slice(6):null,L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:bc?f.brand===bc:f.slot===cat&&!f.brand));
+ const items=[{l:'‹ Back',r:'',f:()=>dripShop(p,bc?'brand':undefined)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
+  return{l:fIcoTag(f.id)+(f.prem?'<b style="color:#ffd23f">★</b> ':'')+f.n+fitTag(f),r:on?'WEARING':own?'OWNED':lock?'PREMIUM':money(f.p),f:()=>fitView(p,cat,f.id)}}));
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':bc?bc.toUpperCase():DSLOT[cat]),FPHTML+`<p>${cat==='prem'&&!pm?'Premium members can buy these. ':''}Point at a piece to see it on you. Tap it for the full look and to buy. Cash ${money(P.cash)}</p>`,items);fitPrevHook();
+ const first=L.find(f=>!P.closet.includes(f.id))||L[0];if(first)setTimeout(()=>fitPrevDraw(first.id),0)};
+/*DRIPPV-END*/
 
 /* --- Dead Fresh Cutz: barbershop on Fulton St, Bed-Stuy, with its own beat on the speaker --- */
 const DFC_BEAT={n:'Dead Fresh (Cutz Mix)',bpm:142,key:5,g:[
