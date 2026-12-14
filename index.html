@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v57','this update','3D STREET VIEW (new, try it): press V or the 3D button to drop the camera behind your character. Buildings rise up from the real map, streets, parks and rooftops keep their pixel art, and your fit shows on your character. W/S walk, A/D turn, or click the screen to steer with the mouse (Esc frees it). Driving gets a chase cam, night lights up the windows, and your HUD and minimap stay on screen. Press V again for the classic 2D view.'],
+['v59','this update','CUT UP: weave through highway traffic at 50+ mph to chain NEAR MISSES and CLOSE CALLS into combos (crash and you lose it). Highways now fill up with traffic when you cut up. It\'s illegal: every near miss adds heat, a cop who sees it chases you, and big combos can get you a speed camera ticket (up to $2,500) or Highway Patrol on your tail. STREAMERS get cut-up battle invites in the new CUT UP app: put up the stake, go live on the highway for 60 seconds with chat watching, most points takes the pot and their followers. 6 rivals from Lil Lane Change up to the king, Squeez Benz.'],
+['v57','1796935000-v57','3D STREET VIEW (new, try it): press V or the 3D button to drop the camera behind your character. Buildings rise up from the real map, streets, parks and rooftops keep their pixel art, and your fit shows on your character. W/S walk, A/D turn, or click the screen to steer with the mouse (Esc frees it). Driving gets a chase cam, night lights up the windows, and your HUD and minimap stay on screen. Press V again for the classic 2D view.'],
 ['v56','1796934000-v56','CLOSET FITS: the CLOSET app shows your character in what you have on, with close-ups of your hat, top, bottoms and shoes. Browse what you own by Tops, Bottoms, Shoes and Hats and point at a piece to see it with your fit. Save up to 20 fits with names, then throw on a whole fit in one tap from MY FITS (update or delete them any time).'],
 ['v55','1796933000-v55','MORE REALISTIC LOOK: characters now have real lighting and shadows (arms, legs and heads look round instead of flat), fabric folds and creases on shirts, sleeves and pants, shaded faces with eyelids and cheeks, and hands with fingers. Every outfit in the game gets it, brands included.'],
 ['v54','1796932000-v54','REAL-LIFE SCALE: you are now sized like a real person next to the city. The camera sits much closer (3x by default, zoom 2x to 6x with the mouse wheel or + / -), and every person on the street is drawn at true scale next to cars and buildings, so a car is about 2.5 people long. MTA buses now run in traffic: a 12 meter bus is about 7 people end to end, just like standing next to one on the corner. Walking pace is tuned for the smaller body, you can stand closer to walls and curbs, and street names stay readable up close.'],
@@ -4927,6 +4928,89 @@ function popWant(kind,h,own){const q=popInfo(h),hr=P.time/60,night=hr<5||hr>=22,
  return Math.min(70,Math.round((2+34*Math.pow(r,.6)*q.busy*k)*(own?1.15:1)))}
 // 3D: cars bump each other at a smaller size, to match the smaller 3D cars
 const _v58hit=v51Hit;v51Hit=function(c,o){if(typeof D3==='undefined'||!D3.on)return _v58hit(c,o);const s=1/.72;return _v58hit(c,{...o,x:c.x+(o.x-c.x)*s,y:c.y+(o.y-c.y)*s})};
+/* ---------- v59 CUT UP: highway cut-ups, near-miss combos, fines + chases, streamer cut-up battles ---------- */
+const CU_R=[
+ {id:'lane',n:'Lil Lane Change',car:'civic',col:'#7dd8c0',rate:150,stake:500,fol:300,need:0,bio:'Just got his license. Brave, not good.'},
+ {id:'tia',n:'Turbo Tia',car:'mustang',col:'#ff7ad9',rate:230,stake:1500,fol:900,need:1,bio:'Weaves the BQE every night on stream. Never lifts.'},
+ {id:'nate',n:'NightShift Nate',car:'charger',col:'#ffd23f',rate:310,stake:3000,fol:2000,need:2,bio:'Only cuts up after midnight. Chat calls him the Ghost of the Cross Bronx.'},
+ {id:'gio',n:'Ghost Lane Gio',car:'m5',col:'#5ad0ff',rate:400,stake:6000,fol:4500,need:3,bio:'Finds gaps that are not there. 1M views on one clip.'},
+ {id:'rico',n:'Redline Rico',car:'porsh',col:'#ff6a00',rate:500,stake:12000,fol:9000,need:4,bio:'Bounces off the limiter the whole run. Has never been caught.'},
+ {id:'benz',n:'Squeez Benz',car:'gwag',col:'#c8c8d0',rate:640,stake:25000,fol:25000,need:5,boss:1,bio:'The king of NYC cut-ups. Squeezes a G-Wagon through gaps a bike would skip. Beat him and the whole city sees it.'}];
+const CU_CHAT=['W CUT 🔥','bro is COOKED','SHEEEESH','that gap was NOT there','lift off the gas 😭','he finna crash','EASY','chat we up','who taught him to drive','📸 clip that','12 behind you fr','send it','that was CLOSE','no brakes gang','LMAOOO'];
+let CU={combo:0,ct:0,pts:0,flash:'',ft:0,lastHp:0,cars:0,bt:null,chat:[],chatT:0,spT:0};
+function cuP(){if(!P.cut)P.cut={best:0,total:0,runs:0,tickets:0,paid:0,wins:{},fol:0};return P.cut}
+function cuIsStreamer(){try{if(typeof isStreamer==='function')return !!isStreamer()}catch(e){}return !!(P.stream&&(P.stream.pc||P.stream.live))||!!P.isStreamer}
+function cuOnHwy(x,y){return tile[tidx(x,y)]===HWY}
+function cuMph(){return P.car?Math.round(Math.abs(P.car.v)/2):0}
+function cuWitness(){return cars.some(o=>o.m==='cop'&&!o.wreck&&Math.hypot(o.x-P.x,o.y-P.y)<260)||ents.some(e=>e.kind==='cop'&&Math.hypot(e.x-P.x,e.y-P.y)<200)}
+function cuSpawnHwy(){if(typeof mwGuest==='function'&&mwGuest())return;const c=P.car;for(let k=0;k<25;k++){const back=Math.random()<.25,a=c.a+(back?Math.PI:0)+rnd(-.55,.55),d=rnd(back?90:130,back?200:300),tx=Math.floor((P.x+Math.cos(a)*d)/TS),ty=Math.floor((P.y+Math.sin(a)*d)/TS);
+  if(T(tx,ty)!==HWY)continue;const x=tx*TS+4,y=ty*TS+4;if(cars.some(o=>Math.hypot(o.x-x,o.y-y)<26))continue;
+  let best=-1,bd=9;for(let i=0;i<4;i++){if(!road(tx+DV[i][0],ty+DV[i][1]))continue;let da=Math.abs(i*Math.PI/2-c.a)%(2*Math.PI);if(da>Math.PI)da=2*Math.PI-da;if(da<bd){bd=da;best=i}}if(best<0)continue;
+  let m=pick(TRAF);if(m==='bus'||m==='scoot')m='camry';return mkCar(m,x,y,{ai:'traffic',tx,ty,d:best,p:0,a:best*Math.PI/2,drv:1,sp0:rnd(46,70),cuH:1})}}
+function cuNear(c,dt){const fx=Math.cos(c.a),fy=Math.sin(c.a),sp=Math.abs(c.v);
+ for(const o of cars){if(o===c||o.wreck||o.ai!=='traffic')continue;const rx=o.x-c.x,ry=o.y-c.y;if(rx*rx+ry*ry>1600){o._cf=null;continue}
+  const f=rx*fx+ry*fy,l=Math.abs(rx*-fy+ry*fx),pf=o._cf;o._cf=f;
+  if(pf!=null&&pf>0&&f<=0&&l<14&&!o._cuDone&&sp>=100){o._cuDone=1;cuHit(l<9.5,o)}}}
+function cuHit(close,o){const u=cuP();CU.combo++;CU.ct=3.5;const mult=1+CU.combo*.25,p=Math.round((close?220:100)*mult*Math.abs(P.car.v)/120);CU.pts+=p;
+ CU.flash=(close?'CLOSE CALL! ':'NEAR MISS ')+'x'+CU.combo;CU.ft=1.1;texts.push({t:'+'+p,x:P.x,y:P.y-16,c:close?'#ff7ad9':'#5ad0ff',life:1});tone(close?880:660,.06,'square',.035);setTimeout(()=>tone(close?1320:990,.06,'square',.03),60);
+ if(CU.bt&&CU.bt.on){CU.bt.me+=p;CU.bt.hype+=close?3:1}
+ P.heat=Math.min(100,P.heat+(CU.bt&&CU.bt.on?1.5:3)*hm());
+ if(cuWitness()&&P.heat<45){P.heat=45;note(`Cop saw you cut up at ${cuMph()} mph. They're coming!`,'#ff3344')}}
+function cuBank(){const u=cuP();if(CU.combo<=0)return;const c=CU.combo,p=CU.pts;u.total+=p;u.runs++;if(c>u.best){u.best=c;if(c>=5)note(`New best cut-up: ${c} near misses in a row!`,'#ffd23f')}
+ if(c>=3)P.rep+=Math.floor(c/3);
+ if(!(CU.bt&&CU.bt.on)&&c>=4){const r=Math.random();
+  if(r<.3){const fine=Math.min(2500,150*c);u.tickets++;if(P.cash>=fine){P.cash-=fine;u.paid+=fine;note(`📸 Speed camera ticket: reckless driving at ${cuMph()} mph. Fined ${money(fine)}.`,'#ff8f99')}else{u.paid+=P.cash;P.cash=0;P.heat=Math.min(100,P.heat+20);note(`📸 Ticket for ${money(fine)} and you can't pay it. A warrant is out.`,'#ff3344')}}
+  else if(r<.45&&P.heat<40){P.heat=Math.max(P.heat,42);note('🚨 Highway Patrol clocked your cut-up. Lose them!','#ff3344')}}
+ CU.combo=0;CU.pts=0}
+function cuTick(dt){if(!P)return;if(CU.bt&&CU.bt.on&&state==='dead'){CU.bt.lost='Busted.';cuEnd();return}if(state!=='play')return;const c=P.car;
+ if(CU.ft>0)CU.ft-=dt;
+ if(CU.ct>0){CU.ct-=dt;if(CU.ct<=0)cuBank()}
+ if(c&&!c.boat){if(CU.lastHp&&c.hp<CU.lastHp-2&&CU.combo){note(`Crashed! Lost a ${CU.combo}x combo.`,'#ff3344');CU.combo=0;CU.pts=0;CU.ct=0;if(CU.bt&&CU.bt.on){CU.bt.me=Math.max(0,CU.bt.me-400);CU.bt.crash++}}CU.lastHp=c.hp;
+  const onH=cuOnHwy(c.x,c.y);
+  if(onH){CU.spT-=dt;if(CU.spT<=0){CU.spT=.35;if(cars.filter(o=>o.cuH&&!o.wreck).length<(CU.bt&&CU.bt.on?16:12))cuSpawnHwy()}cuNear(c,dt)}
+  if(CU.bt&&!CU.bt.on&&onH&&Math.abs(c.v)>=100)cuStart()}else CU.lastHp=0;
+ const b=CU.bt;if(b&&b.on){b.t-=dt;const r=CU_R.find(x=>x.id===b.id);b.rv+=r.rate*dt*(.6+.8*Math.random())*(b.boost||1);
+  if(b.car&&!b.car.wreck&&Math.hypot(b.car.x-P.x,b.car.y-P.y)>380){b.car.gone=1;b.car=null}
+  if(!b.car&&P.car)b.car=cuRivalCar(r);
+  CU.chatT-=dt;if(CU.chatT<=0){CU.chatT=rnd(.5,1.3);CU.chat.push(pick(['xX'+r.n.split(' ')[0]+'Xx','nyc_driver','bqe_ghost','queenslocal','pull_up_tay','lanesplit','bxkid2009','clipfarmer'])+': '+(Math.random()<.25?(b.me>b.rv?'rival is washed':r.n+' about to cook u'):pick(CU_CHAT)));if(CU.chat.length>5)CU.chat.shift()}
+  if(!P.car||(P.car&&P.car.wreck)){b.lost='You left your car.';cuEnd();return}
+  if(b.t<=0)cuEnd()}}
+function cuRivalCar(r){for(let k=0;k<20;k++){const c=cuSpawnHwy();if(c){c.m=r.car;c.hp=CM[r.car].hp;c.col=r.col;c.glow=r.col;c.sp0=rnd(80,95);c.racer=r.n;c.cuH=0;return c}}return null}
+function cuChallenge(id){const r=CU_R.find(x=>x.id===id),u=cuP();
+ if(!cuIsStreamer())return note('Only streamers get cut-up battle invites. Start streaming first.','#ff8f99');
+ if(CU.bt)return note('You already have a battle going.','#ff8f99');
+ if(P.cash<r.stake)return note(`You need ${money(r.stake)} to put up against ${r.n}.`,'#ff3344');
+ P.cash-=r.stake;CU.bt={id,on:0,t:60,me:0,rv:0,hype:0,crash:0,stake:r.stake};closeMenu();
+ note(`You accepted ${r.n}'s battle (${money(r.stake)} each). Get in a car, hit the highway and go 50+ mph to go live.`,'#ffd23f')}
+function cuStart(){const b=CU.bt,r=CU_R.find(x=>x.id===b.id);b.on=1;b.t=60;CU.chat=[];CU.combo=0;CU.pts=0;b.car=cuRivalCar(r);
+ note(`🔴 LIVE: cut-up battle vs ${r.n}! 60 seconds. Most cut-up points wins.`,'#ff3344');[523,659,784].forEach((f,k)=>setTimeout(()=>tone(f,.12),k*110))}
+function cuEnd(){const b=CU.bt,r=CU_R.find(x=>x.id===b.id),u=cuP();cuBank();CU.bt=null;if(b.car&&!b.car.wreck){b.car.gone=1}
+ const win=!b.lost&&b.me>b.rv,viewers=Math.round((r.fol/10+b.hype*40)*(win?1.4:1));
+ if(win){const prize=b.stake*2;P.cash+=prize;P.rep+=r.boss?25:5+CU_R.indexOf(r)*2;const first=!u.wins[r.id];u.wins[r.id]=(u.wins[r.id]||0)+1;const fol=first?r.fol:Math.round(r.fol/4);
+  cuFol(fol,viewers,'Cut-up battle W vs '+r.n);note(`🏆 You beat ${r.n} ${Math.round(b.me)} to ${Math.round(b.rv)}! +${money(prize)}, +${fol.toLocaleString()} followers.${r.boss&&first?' The whole city saw you take the crown from Squeez Benz.':''}`,'#7dff6a');[523,659,784,1046].forEach((f,k)=>setTimeout(()=>tone(f,.15),k*120))}
+ else{const fol=Math.round(r.fol/20);cuFol(fol,viewers,'Cut-up battle L vs '+r.n);note(`${b.lost?b.lost+' ':''}${r.n} won the battle ${Math.round(b.rv)} to ${Math.round(b.me)}. You lost ${money(b.stake)}. Chat still showed up: +${fol} followers.`,'#ff8f99')}}
+function cuFol(f,v,l){try{if(typeof streamGain==='function')return streamGain(f,v,l)}catch(e){}cuP().fol+=f}
+function cutTab(){const u=cuP(),st=cuIsStreamer(),wins=Object.keys(u.wins).length;
+ let html=`<p>Cut up = weave through highway traffic at 50+ mph. Every car you pass close without hitting it is a <b style="color:#5ad0ff">NEAR MISS</b>, a really tight one is a <b style="color:#ff7ad9">CLOSE CALL</b>. Chain them for a combo. Crash and the combo is gone.</p>
+<p style="color:#ff8f99">It's illegal. Each near miss adds heat. If a cop sees you, they chase you. Big combos can get you a speed camera ticket (up to $2,500) or Highway Patrol on your back.</p>
+<p style="color:var(--ink)">Best combo <b style="color:#ffd23f">${u.best}</b> · Cut-ups ${u.runs} · Points ${u.total.toLocaleString()} · Tickets ${u.tickets} (${money(u.paid)} paid)${u.fol?` · Followers from battles ${u.fol.toLocaleString()}`:''}</p>`;
+ const items=[];
+ if(CU.bt){const r=CU_R.find(x=>x.id===CU.bt.id);html+=`<p style="color:#ffd23f">Battle vs ${r.n} ${CU.bt.on?'is LIVE':'is waiting: get on a highway and hit 50 mph'}.</p>`;if(!CU.bt.on)items.push({l:'Back out of the battle',r:'lose half the stake',f:()=>{P.cash+=Math.round(CU.bt.stake/2);CU.bt=null;note('You backed out. Chat is calling you scared.','#ff8f99');cutTab()}})}
+ html+=`<p><b style="color:#ff3344">🔴 STREAMER BATTLES</b><br>${st?'Rival cut-up streamers want smoke. Both put up the stake, you go live on the highway for 60 seconds, most cut-up points takes it all plus their followers. Beat them in order to unlock the next one.':'Only streamers get battle invites. Get a streaming setup first, then come back.'}</p>`;
+ for(const r of CU_R){const lock=wins<r.need,w=u.wins[r.id];items.push({l:`${r.boss?'👑 ':''}<b style="color:${r.col}">${r.n}</b> <small>· ${CM[r.car].n}${w?' · beat '+w+'x':''}</small><br><small>${lock?'Beat '+r.need+' streamers to unlock':r.bio}</small>`,r:lock?'🔒':money(r.stake),dis:!st||lock||!!CU.bt,f:()=>cuChallenge(r.id)})}
+ menu('PHONE · CUT UP',html,items,'CUTUP')}
+function cuDraw(){if(state!=='play'||!P)return;const b=CU.bt;if(!CU.combo&&!(b&&b.on)&&!(CU.ft>0))return;
+ g.save();g.setTransform(1,0,0,1,0,0);g.font=FONT;g.textBaseline='top';const sh=(t,x,y,c)=>{g.fillStyle='#000';g.fillText(t,x+1,y+1);g.fillStyle=c;g.fillText(t,x,y)};
+ if(CU.combo){const t=`CUT UP x${CU.combo}  ${CU.pts}`;sh(t,VW/2-t.length*4,26,'#ffd23f');g.fillStyle='#0008';g.fillRect(VW/2-40,38,80,3);g.fillStyle='#ffd23f';g.fillRect(VW/2-40,38,80*Math.max(0,CU.ct/3.5),3)}
+ if(CU.ft>0&&CU.flash)sh(CU.flash,VW/2-CU.flash.length*4,44,CU.flash[0]==='C'?'#ff7ad9':'#5ad0ff');
+ if(b&&b.on){const r=CU_R.find(x=>x.id===b.id);const bx=VW/2-80,by=VH-46-CU.chat.length*8;g.fillStyle='#000b';g.fillRect(bx,by,160,44+CU.chat.length*8);sh('LIVE '+Math.ceil(b.t)+'s',bx+4,by+3,'#ff3344');sh('YOU '+Math.round(b.me),bx+4,by+14,b.me>=b.rv?'#7dff6a':'#fff');sh(r.n.split(' ').pop().toUpperCase().slice(0,8)+' '+Math.round(b.rv),bx+4,by+25,r.col);
+  g.font='6px monospace';CU.chat.forEach((m,i)=>{g.fillStyle='#ccc';g.fillText(m.slice(0,40),bx+4,by+37+i*8)});g.font=FONT;
+  if(b.car&&!b.car.wreck&&!(typeof D3!=='undefined'&&D3.on)){const x=Math.round((b.car.x-cam.x-ZC.x)*zCur),y=Math.round((b.car.y-cam.y-ZC.y)*zCur)-22;if(x>0&&y>0&&x<VW&&y<VH)sh(r.n,x-r.n.length*4,y,r.col)}}
+ g.restore()}
+TABS.splice(TABS.indexOf('UPDATES'),0,'CUTUP');APPI.CUTUP=['🏎️','#c8402a'];
+const _cuPhone=phone;phone=function(t){if(t==='CUTUP')return cutTab();return _cuPhone.apply(this,arguments)};
+const _cuUpd=update;update=function(dt){_cuUpd(dt);try{cuTick(dt)}catch(e){console.error(e)}};
+const _cuRad=drawRadar;drawRadar=function(){const r=_cuRad.apply(this,arguments);try{cuDraw()}catch(e){console.error(e)}return r};
 
 })().catch(e=>{console.error(e);document.body.insertAdjacentHTML('beforeend','<pre style="color:#f66;position:fixed;top:0;left:0;z-index:99">'+e.stack+'</pre>')});
 </script></body></html>
