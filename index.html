@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v59','this update','CUT UP: weave through highway traffic at 50+ mph to chain NEAR MISSES and CLOSE CALLS into combos (crash and you lose it). Highways now fill up with traffic when you cut up. It\'s illegal: every near miss adds heat, a cop who sees it chases you, and big combos can get you a speed camera ticket (up to $2,500) or Highway Patrol on your tail. STREAMERS get cut-up battle invites in the new CUT UP app: put up the stake, go live on the highway for 60 seconds with chat watching, most points takes the pot and their followers. 6 rivals from Lil Lane Change up to the king, Squeez Benz.'],
+['v60','this update','STREAMER CAREER: become a streamer on Glitch or StreamTube. Buy one of 12 stream PCs (from a $400 laptop to a $150,000 Quantum Battlestation) plus gear and an IRL backpack rig at the new TECH stores (8 across the city). Better PCs mean better stream quality, more viewers and more followers per hour. Go live from your crib (🎥 Go live) or IRL from the phone, pick from 46 things to do on stream (gaming, just chatting, freestyles, food tours, subway IRL, collabs, charity streams, subathons, tournaments and more), handle raids, donations, trolls, sub trains and sponsors in chat, and work through a 30-mission story from your first stream to Streamer of the Year. Open phone › STREAM.'],
+['v59','1796936000-v59','CUT UP: weave through highway traffic at 50+ mph to chain NEAR MISSES and CLOSE CALLS into combos (crash and you lose it). Highways now fill up with traffic when you cut up. It\'s illegal: every near miss adds heat, a cop who sees it chases you, and big combos can get you a speed camera ticket (up to $2,500) or Highway Patrol on your tail. STREAMERS get cut-up battle invites in the new CUT UP app: put up the stake, go live on the highway for 60 seconds with chat watching, most points takes the pot and their followers. 6 rivals from Lil Lane Change up to the king, Squeez Benz.'],
 ['v57','1796935000-v57','3D STREET VIEW (new, try it): press V or the 3D button to drop the camera behind your character. Buildings rise up from the real map, streets, parks and rooftops keep their pixel art, and your fit shows on your character. W/S walk, A/D turn, or click the screen to steer with the mouse (Esc frees it). Driving gets a chase cam, night lights up the windows, and your HUD and minimap stay on screen. Press V again for the classic 2D view.'],
 ['v56','1796934000-v56','CLOSET FITS: the CLOSET app shows your character in what you have on, with close-ups of your hat, top, bottoms and shoes. Browse what you own by Tops, Bottoms, Shoes and Hats and point at a piece to see it with your fit. Save up to 20 fits with names, then throw on a whole fit in one tap from MY FITS (update or delete them any time).'],
 ['v55','1796933000-v55','MORE REALISTIC LOOK: characters now have real lighting and shadows (arms, legs and heads look round instead of flat), fabric folds and creases on shirts, sleeves and pants, shaded faces with eyelids and cheeks, and hands with fingers. Every outfit in the game gets it, brands included.'],
@@ -5011,6 +5012,281 @@ TABS.splice(TABS.indexOf('UPDATES'),0,'CUTUP');APPI.CUTUP=['🏎️','#c8402a'];
 const _cuPhone=phone;phone=function(t){if(t==='CUTUP')return cutTab();return _cuPhone.apply(this,arguments)};
 const _cuUpd=update;update=function(dt){_cuUpd(dt);try{cuTick(dt)}catch(e){console.error(e)}};
 const _cuRad=drawRadar;drawRadar=function(){const r=_cuRad.apply(this,arguments);try{cuDraw()}catch(e){console.error(e)}return r};
+
+/* ---------- v58 STREAMER: go live on Glitch or StreamTube, PC shop, 45 stream activities, 30-mission career ---------- */
+const v8STP={glitch:{n:'Glitch',c:'#9146ff',v:1.15,f:1,m:1.1,d:'Live-first. More viewers live, bigger subs and donations.'},tube:{n:'StreamTube',c:'#ff2a2a',v:.9,f:1.15,m:.85,d:'Clips and replays. More followers per hour, daily ad money from your VODs.'}};
+const v8SPC=[
+ {n:'Hand-me-down Laptop',p:400,q:'480p · 20fps',fm:1,vm:1,lag:.3,mon:1,d:'Fan sounds like a jet. It works. Barely.'},
+ {n:'Refurb Office Tower',p:900,q:'720p · 30fps',fm:1.35,vm:1.15,lag:.22,mon:1,d:'Off a school auction. Still has a sticker on it.'},
+ {n:'Starter Gaming PC',p:1800,q:'720p · 60fps',fm:1.8,vm:1.35,lag:.16,mon:1,d:'First real rig. RGB fans, no RGB budget.'},
+ {n:'Bodega Special Build',p:2800,q:'900p · 60fps',fm:2.3,vm:1.55,lag:.12,mon:2,d:'Built by the plug\'s cousin. Two monitors.'},
+ {n:'Mid Tower RGB',p:4500,q:'1080p · 30fps',fm:2.9,vm:1.8,lag:.09,mon:2,d:'Glass case, light strips, real cooling.'},
+ {n:'Creator Pro',p:7500,q:'1080p · 60fps',fm:3.6,vm:2.1,lag:.06,mon:2,d:'Smooth 1080p60. Chat stops saying "pixel stream".'},
+ {n:'Dual-PC Setup',p:12000,q:'1080p60 · dual encode',fm:4.5,vm:2.5,lag:.04,mon:3,d:'One PC games, one PC streams. Zero dropped frames.'},
+ {n:'Studio Rig',p:20000,q:'1440p · 60fps',fm:5.6,vm:3,lag:.025,mon:3,d:'Three monitors, cam arm, sound treatment.'},
+ {n:'Elite Stream Station',p:35000,q:'1440p · 120fps',fm:7,vm:3.6,lag:.015,mon:3,d:'Custom water cooling. Looks like a spaceship.'},
+ {n:'Pro Esports Rig',p:55000,q:'4K · 60fps',fm:8.8,vm:4.3,lag:.008,mon:4,d:'What the pros use. Four screens.'},
+ {n:'Penthouse Studio',p:90000,q:'4K · 120fps',fm:11,vm:5.2,lag:.004,mon:4,d:'A full studio wall: lights, cameras, a desk that moves.'},
+ {n:'Quantum Battlestation',p:150000,q:'8K · 120fps',fm:14,vm:6.5,lag:0,mon:5,d:'The best stream in New York. Maybe the world.'}];
+const v8SACC={mic:{n:'Studio mic',p:250,d:'+10% followers',f:1.1},cam:{n:'4K webcam',p:400,d:'+10% viewers',v:1.1},light:{n:'Ring light',p:150,d:'+5% viewers',v:1.05},green:{n:'Green screen',p:600,d:'+5% followers and viewers',f:1.05,v:1.05},deck:{n:'Stream deck',p:300,d:'+10% money',m:1.1},chair:{n:'Gaming chair',p:500,d:'stream 2 extra hours a day',x:120}};
+const v8SRIG={p:2500,n:'IRL backpack rig',vm:2.2,fm:2.4,lag:.1};
+const v8SCAT={game:'🎮 GAMING',chat:'💬 JUST CHATTING',music:'🎤 MUSIC & CREATIVE',irl:'📍 IRL (phone rig, anywhere)',event:'⭐ EVENTS & SPECIALS'};
+// id, name, category, minutes, viewer mult, follow mult, money mult, extra
+const v8SACT=[
+ ['fps','Ranked shooter grind','game',120,1,1,1,{d:'Climb ranked in Warzone-style "Frontline 6".'}],
+ ['br','Battle royale squads','game',120,1.1,1,1,{d:'Drop in with randoms. Last squad standing.'}],
+ ['horror','Horror game, lights off','game',90,1.15,1.2,1,{d:'Blind playthrough. Every scream is a clip.'}],
+ ['speedrun','Speedrun attempts','game',120,.85,1.1,.9,{d:'Chasing a world record on a 90s platformer.'}],
+ ['retro','Retro arcade marathon','game',120,.8,1,1,{d:'Old cabinets, old games, high scores.'}],
+ ['hoops','Court Kings 27 league','game',90,1,1,1,{d:'Run a hoop league online. Trash talk included.'}],
+ ['racing','Racing sim night','game',90,.95,1,1,{d:'Wheel, pedals, the Brooklyn street pack.'}],
+ ['rpg','Open-world RPG lore','game',150,.9,1.05,1,{d:'Long, chill, deep in the lore.'}],
+ ['fight','Fighting game ranked','game',90,1,1,1,{d:'Combos, rage quits and rematches.'}],
+ ['aim','Aim trainer challenge','game',45,.9,1.15,1,{d:'Hit the targets live. Minigame: chat watches your aim.',game:'gun'}],
+ ['subs','Play with viewers','game',120,1.05,1.15,1.1,{d:'Customs with chat. Everyone wants in.',fol:25}],
+ ['rage','Rage climbing game','game',120,1.2,1.2,1,{d:'One wrong move and you fall to the bottom.'}],
+ ['newgame','Day-one new release','game',180,1.4,1.3,1,{d:'Buy the new game ($70) and be first.',cost:70}],
+ ['chat','Just chatting','chat',60,.9,.9,1.1,{d:'Talk with chat about whatever.'}],
+ ['react','React to videos','chat',90,1.1,1,1,{d:'Chat sends links, you react.'}],
+ ['story','Storytime: life in the hood','chat',60,1.15,1.1,1,{d:'Real stories from your block. +rep.',rep:1}],
+ ['qa','Q&A, ask me anything','chat',60,.95,1.05,1.05,{d:'Answer the questions chat really wants to know.',fol:50}],
+ ['pod','Podcast with the homies','chat',120,1.05,1.1,1,{d:'Mics on the table, homies on the couch.'}],
+ ['cook','Cooking stream','chat',60,.9,1,1,{d:'Make chopped cheese live ($15). +food.',cost:15,food:45}],
+ ['work','Workout stream','chat',60,.85,1,1,{d:'Push-ups for every follow. +health.',hp:15}],
+ ['sleep','Sleep stream (till 8 AM)','chat',0,.6,.7,.6,{d:'Go to sleep on stream. Chat watches. Ends the stream.',sleep:1}],
+ ['drama','Spill the drama','chat',60,1.6,1.25,1,{d:'Big viewers, but you might get banned for a day.',fol:200,risk:.15}],
+ ['free','Freestyle on stream','music',45,1.05,1.2,1,{d:'Chat gives you words, you rap. Rhythm minigame.',game:'rap'}],
+ ['beats','Make beats live','music',120,.85,1.05,1,{d:'Cook up beats from scratch.'}],
+ ['listen','Listening party','music',60,1.3,1.2,1,{d:'Play your songs for chat. +music fame.',song:1}],
+ ['art','Pixel art stream','music',120,.8,1,1,{d:'Draw the city in pixels. Chill vibes.'}],
+ ['merch','Design merch live','music',90,.9,1,1.6,{d:'Chat votes on designs, merch sells live.',fol:150}],
+ ['irl_walk','IRL walk around','irl',90,1,1.1,1,{d:'Walk around wherever you are and talk to chat.',irl:1,bg:'street'}],
+ ['irl_food','Food tour','irl',90,1.05,1.1,1,{d:'Rate bodegas and pizza spots ($25). +food.',irl:1,bg:'deli',cost:25,food:40}],
+ ['irl_sub','Subway IRL','irl',60,1,1.05,1,{d:'Ride the train live. Showtime!',irl:1,bg:'subway'}],
+ ['irl_hoop','Pull up to the court','irl',60,1.05,1.15,1,{d:'Run 1v1s with strangers. Shooting minigame.',irl:1,bg:'court',game:'hoop'}],
+ ['irl_drip','Shopping haul','irl',90,1,1.05,1,{d:'Try on fits and rate them ($100).',irl:1,bg:'street',cost:100}],
+ ['irl_car','Car meet ride-along','irl',90,1.15,1.1,1,{d:'Show off your whip at the meet.',irl:1,bg:'car',car:1}],
+ ['irl_prank','Pranks in Times Square','irl',60,1.4,1.3,1,{d:'Chaos in Midtown. +heat, might get banned.',irl:1,bg:'street',heat:12,risk:.1,fol:100}],
+ ['irl_coney','Coney Island day','irl',120,1.1,1.1,1,{d:'Rides, Nathan\'s, the boardwalk ($40).',irl:1,bg:'park',cost:40}],
+ ['irl_club','Night out at the club','irl',120,1.25,1.15,1,{d:'Bottles and music (21+). Better at night.',irl:1,bg:'stage',age:21,night:1}],
+ ['irl_hood','Hood tour','irl',60,1.3,1.2,1,{d:'Show chat your block. +rep, risky if your opps are watching.',irl:1,bg:'block',rep:2,risk:.05}],
+ ['irl_roof','Rooftop sunset','irl',60,.95,1.05,1,{d:'Skyline views. Golden hour hits different.',irl:1,bg:'roof'}],
+ ['collab','Collab stream','event',120,1.3,1.4,1,{d:'Go live with another streamer and swap fans.',fol:50}],
+ ['charity','Charity stream','event',180,1.3,1.6,0,{d:'Raise money for a NYC youth center. Big respect.',fol:100,charity:1}],
+ ['give','Giveaway ($500)','event',60,1.5,1.5,1,{d:'Give away a console. Chat floods in.',cost:500}],
+ ['tourney','Host a tournament','event',240,1.6,1.5,1.2,{d:'$2,000 prize pool, 32 players, you cast it.',fol:1000,cost:2000}],
+ ['subathon','Subathon (12 hours)','event',720,1.2,1.3,1.6,{d:'Every sub adds time. Ends when it ends.',aff:1}],
+ ['spon','Sponsored segment','event',30,.9,.9,4,{d:'Read the ad for a drink brand. Paid.',fol:500}],
+ ['wheel','Spin the dare wheel','event',90,1.2,1.2,1,{d:'Chat spins, you do the dare.',fol:30}],
+ ['watch','Watch party: Knicks game','event',150,1.2,1.05,1,{d:'Watch the game with chat (no game footage, just you yelling).'}]
+].map(([id,n,cat,min,v,f,m,x])=>Object.assign({id,n,cat,min,v,f,m},x));
+const v8SAI=Object.fromEntries(v8SACT.map(a=>[a.id,a]));
+const v8SNPC=['NovaNineteen','BigTunaLive','LilPixel','ChefBodega','QueensQueenTV','TrapGamerTony','SlimSpeedruns','DeeJayDeLuxe','BronxBomberGG','KingKaine'];
+const v8SUSR=['xX_ruben_Xx','dnyce718','borokid','lowkeylex','pizzarat','bxbaby','sunsetpark99','jaythegoat','mamiii','kevo_g','tonyfromqns','ninja_nae','statenslim','trapcat','yerrr','bigdawg_k','milo4k','nyc_nina','cheesehead','grandmaG'];
+const v8SMSG={game:['W','L','clip that','no way','bro is cracked','skill issue','GG','that was crazy','HOW','reload!!','behind you','lmaooo'],chat:['facts','real','true','LOL','say hi to my mom','where you from','W take','ratio','we listening','based'],music:['FIRE 🔥','run it back','bars','beat hard','drop it','go off','sheesh'],irl:['where is this','NYC hits different','yerrr','say hi to chat','is that the 4 train','zoom in','lmaooo','W city'],event:['LETS GO','W streamer','HYPE','first time here','POG','huge'],x:['W','LOL','hi chat','👋','🔥','yo','💯','HYPE']};
+const v8STMIS=[
+ // [title, who, story, goal text, check, reward cash]
+ ['The Dream','Dee Rivers','Yo, I\'m Dee. I manage creators. You got a face for this and a mouth for chat. First thing: you can\'t stream on a calculator. Hit a TECH store and cop a PC. Your phone\'s STREAM app can GPS you to one.','Buy your first PC',s=>s.pc>=1,100],
+ ['Hello, Chat','Dee Rivers','Rig\'s set up. Go home, sit down, and go live. Even if it\'s two people and a bot, you talk like it\'s a thousand.','Go live once',s=>s.streams>=1,150],
+ ['Put In Hours','Dee Rivers','Streaming is a grind. Nobody blows up on day one. Get 3 hours of live time in.','Stream 3 hours total',s=>s.mins>=180,200],
+ ['First Ten','Dee Rivers','Ten followers. Sounds small. It\'s the hardest ten you\'ll ever get.','Reach 10 followers',s=>s.fol>=10,250],
+ ['Variety','Dee Rivers','Don\'t be one-note. Try different things and see what chat likes.','Do 4 different stream activities',s=>v8sDone(s)>=4,300],
+ ['Affiliate','Dee Rivers','Hit 50 followers and 8 hours live and the platform lets you take subs. That\'s real money.','Become an Affiliate (50 followers, 8 hours)',s=>s.aff,500],
+ ['Tip Jar','Dee Rivers','Somebody\'s gonna throw you money just for being you. Say thank you, say their name.','Get a donation on stream',s=>s.don>=1,300],
+ ['Twenty-Five Deep','Dee Rivers','25 people watching at once. That\'s a whole classroom hanging on your every word.','Hit 25 peak viewers',s=>s.peak>=25,500],
+ ['Upgrade','Dee Rivers','Chat is calling it a slideshow. Upgrade the PC. Better rig, better stream, more follows every hour.','Own a Starter Gaming PC or better',s=>s.pc>=3,800],
+ ['The Collab','NovaNineteen','Dee hooked us up. I\'m NovaNineteen. Run a collab with me, my chat\'s gonna check you out.','Do a collab stream',s=>s.done.collab,1000],
+ ['250 Club','Dee Rivers','Collab worked. Keep that energy. Get to 250 followers.','Reach 250 followers',s=>s.fol>=250,1200],
+ ['Outside','Dee Rivers','The city is the content. Grab an IRL rig and stream out on the streets.','Do an IRL stream activity',s=>v8SACT.some(a=>a.irl&&s.done[a.id]),1500],
+ ['Troll Toll','Dee Rivers','You got big enough for haters. When a troll pulls up in chat, handle it.','Deal with a troll in chat',s=>s.trolls>=1,1000],
+ ['Give Back','Dee Rivers','Run a charity stream for the youth center on Fordham. It\'s the right thing, and people remember who showed up.','Do a charity stream',s=>s.done.charity,2000],
+ ['Triple Digits','Dee Rivers','100 people watching live. Now you\'re a show.','Hit 100 peak viewers',s=>s.peak>=100,2500],
+ ['One Thousand','KingKaine','Heard about you. I\'m KingKaine, biggest streamer in the city. 1,000 followers? Cute. Call me when it\'s real.','Reach 1,000 followers',s=>s.fol>=1000,3000],
+ ['Bag Secured','Dee Rivers','A brand wants you. Read the ad, get paid, don\'t sound like a robot.','Do a sponsored segment or take a sponsor deal',s=>s.sponsor>=1,3000],
+ ['Consistency','Dee Rivers','The algorithm loves a schedule. Stream on 7 different days.','Stream on 7 different days',s=>s.dayN>=7,3500],
+ ['Jack of All Streams','Dee Rivers','The best streamers can do anything. Try 15 different activities.','Do 15 different stream activities',s=>v8sDone(s)>=15,4000],
+ ['Subathon','Dee Rivers','Time for the big one. Twelve hours straight. Bring snacks.','Run a subathon',s=>s.done.subathon,6000],
+ ['Five K','Dee Rivers','5,000 followers. People know your name on the train now.','Reach 5,000 followers',s=>s.fol>=5000,6000],
+ ['Partner','Dee Rivers','7,500 followers and the platform makes you a Partner: bigger cut of every sub. You unlock MULTISTREAM too: go live on Glitch and StreamTube at once.','Become a Partner (7,500 followers)',s=>s.partner,10000],
+ ['Real Equipment','Dee Rivers','Partners don\'t stream on mid. Get a Dual-PC Setup or better.','Own a Dual-PC Setup or better',s=>s.pc>=7,8000],
+ ['Beat The King','KingKaine','You think you can pull my numbers? My record is 1,000 people live. Let\'s see it.','Hit 1,000 peak viewers',s=>s.peak>=1000,15000],
+ ['Twenty K','Dee Rivers','KingKaine is mad. Good. Get to 20,000 followers.','Reach 20,000 followers',s=>s.fol>=20000,15000],
+ ['Fifty Racks','Dee Rivers','Let\'s talk business. Make $50,000 total from streaming.','Earn $50,000 from streaming',s=>s.earned>=50000,20000],
+ ['Run The Tournament','Dee Rivers','Host your own tournament. 32 players, real prize money, you on the mic.','Host a tournament',s=>s.done.tourney,20000],
+ ['Six Figures','Dee Rivers','100,000 followers. You\'re a real New York celebrity now.','Reach 100,000 followers',s=>s.fol>=100000,40000],
+ ['Do It All','Dee Rivers','Before the awards, show them range. Try 30 different stream activities.','Do 30 different stream activities',s=>v8sDone(s)>=30,40000],
+ ['Streamer of the Year','Dee Rivers','The NYC Stream Awards are at the Barclays. 250,000 followers and 10,000 people live at once, and the trophy is yours.','Reach 250,000 followers and 10,000 peak viewers',s=>s.fol>=250000&&s.peak>=10000,100000]];
+function v8SP(){if(!P.stream)P.stream={};const s=P.stream;const d={pc:0,acc:{},rig:0,plat:'glitch',fol:0,peak:0,mins:0,earned:0,streams:0,dayN:0,lastDay:-1,done:{},mis:0,aff:0,partner:0,multi:0,don:0,trolls:0,sponsor:0,hist:[],ban:-1,today:0,todayD:-1,lastLive:-1};for(const k in d)if(s[k]===undefined)s[k]=d[k];return s}
+const v8sDone=s=>Object.keys(s.done||{}).length;
+function isStreamer(){return !!(P&&P.stream&&P.stream.pc>0)}
+function streamGain(fol,viewers,label){const s=v8SP();fol=Math.max(0,Math.round(fol||0));s.fol+=fol;if(viewers)s.peak=Math.max(s.peak,Math.round(viewers));if(v8LV){v8LV.fol+=fol;if(viewers)v8LV.peak=Math.max(v8LV.peak,Math.round(viewers))}if(label){s.hist.unshift({d:P.day,t:label,fol,peak:Math.round(viewers||0),mins:0,cash:0});s.hist.length=Math.min(s.hist.length,12)}v8sRanks();v8stMisCheck();return s.fol}
+window.isStreamer=isStreamer;window.streamGain=streamGain;
+function v8sRanks(){const s=v8SP();if(!s.aff&&s.fol>=50&&s.mins>=480){s.aff=1;note('You are now a '+v8STP[s.plat].n+' Affiliate! Viewers can sub to you.','#c9a6ff')}if(!s.partner&&s.fol>=7500){s.partner=1;s.multi=1;note('PARTNER! Bigger sub cut, and MULTISTREAM is unlocked.','#c9a6ff')}}
+function v8sAccM(k){const s=v8SP();let m=1;for(const a in s.acc)if(s.acc[a]&&v8SACC[a][k])m*=v8SACC[a][k];return m}
+function v8sDayCap(){return 600+(v8SP().acc.chair?120:0)}
+function v8stMisCheck(){const s=v8SP();let n=0;while(s.mis<v8STMIS.length&&n<40){const m=v8STMIS[s.mis];if(!m[4](s))break;s.mis++;n++;P.cash+=m[5];tone(880,.1);tone(1320,.12);note('STREAM MISSION DONE: '+m[0]+' · +'+money(m[5]),'#c9a6ff');if(s.mis>=v8STMIS.length)note('STREAMER OF THE YEAR. You won the NYC Stream Awards.','#ffd23f')}}
+
+/* ---- live session ---- */
+let v8LV=null;
+function v8sNow(){return P.time}
+function v8sStart(irl){const s=v8SP();if(P.age<13)return note('You have to be 13 to stream.','#ff8f99'),false;
+ if(s.ban>=P.day){note('You are banned from '+v8STP[s.plat].n+' until tomorrow.','#ff8f99');return false}
+ if(s.todayD===P.day&&s.today>=v8sDayCap()){note('You streamed '+Math.round(s.today/60)+' hours today. Rest up and go live tomorrow.','#ff8f99');return false}
+ if(!irl&&!s.pc){note('Buy a PC at a TECH store first.','#ff8f99');return false}if(irl&&!s.rig){note('Buy the IRL rig at a TECH store first.','#ff8f99');return false}
+ const pc=irl?v8SRIG:v8SPC[s.pc-1];
+ v8LV={irl:!!irl,pc,mins:0,v:0,peak:0,fol:0,cash:0,hype:1,last:null,acts:0,chat:[],ct:0,spon:0,home:!!(S&&S.home)};
+ if(s.todayD!==P.day){s.todayD=P.day;s.today=0}
+ if(s.lastDay!==P.day){s.lastDay=P.day;s.dayN++}
+ s.streams++;s.lastLive=P.day;v8LV.v=Math.max(1,Math.round(v8sBase(1)*.6));v8sChat('x',3);return true}
+function v8sBase(am){const s=v8SP(),pl=v8STP[s.plat];return(2+s.fol*.03)*v8LV.pc.vm*v8sAccM('v')*pl.v*(s.multi?1.25:1)*am*v8LV.hype}
+function v8sChat(cat,n=1,txt){for(let i=0;i<n;i++){const l=v8SMSG[cat]||v8SMSG.x;v8LV.chat.push([pick(v8SUSR),txt||pick(Math.random()<.3?v8SMSG.x:l),'hsl('+ri(0,359)+',80%,70%)']);txt=null}if(v8LV.chat.length>14)v8LV.chat.splice(0,v8LV.chat.length-14)}
+function v8sTitle(){const s=v8SP();return'LIVE on '+(s.multi?'Glitch + StreamTube':v8STP[s.plat].n)}
+function v8sHead(){const s=v8SP();return`<b class="st" style="color:${v8STP[s.plat].c}">🔴 ${v8sTitle()}</b><br>${v8LV.irl?'IRL rig':esc(v8LV.pc.n)} · ${v8LV.pc.q||'phone 1080p'} · live ${Math.floor(v8LV.mins/60)}h ${v8LV.mins%60}m · 👁 ${fmtK(v8LV.v)} watching · +${fmtK(v8LV.fol)} followers · ${money(v8LV.cash)} made · chat hype ${Math.round(v8LV.hype*100)}%<br>`}
+function v8sActOk(a){const s=v8SP();if(!!a.irl!==v8LV.irl)return'';if(a.fol&&s.fol<a.fol)return'needs '+fmtK(a.fol)+' followers';if(a.aff&&!s.aff)return'Affiliates only';if(a.age&&P.age<a.age)return a.age+'+';if(a.cost&&P.cash<a.cost)return'need '+money(a.cost);if(a.song&&!(P.music&&P.music.songs>0))return'record a song first';if(a.car&&!(P.car||(P.garage&&P.garage.length)))return'need a car';if(a.min>0&&v8LV.mins+a.min>720)return'too long for today';return null}
+function v8sMenu(msg){const s=v8SP();if(!v8LV)return;const cats=v8LV.irl?['irl']:['game','chat','music','event'];
+ const b=[];for(const c of cats)b.push({l:v8SCAT[c],f:()=>v8sCat(c)});
+ b.push({l:'<b style="color:#ff8f99">⏹ End stream</b>',f:v8sEnd});
+ storyBox('Chat',v8sHead()+(msg?'<br>'+msg:'<br>What are we doing on stream?'),b)}
+function v8sCat(c){const b=[];for(const a of v8SACT){if(a.cat!==c)continue;const why=v8sActOk(a);if(why==='')continue;b.push({l:(v8SP().done[a.id]?'':'🆕 ')+a.n+' <small>'+(a.min?Math.round(a.min/60*10)/10+'h':'')+(why?' · '+why:'')+'</small>',dis:!!why,f:()=>v8sDo(a)})}
+ b.push({l:'Back',f:()=>v8sMenu()});storyBox('Chat',v8sHead()+'<br>'+v8SCAT[c]+'<br><small>'+v8SACT.filter(a=>a.cat===c&&v8sActOk(a)!=='').map(a=>'<b>'+a.n+'</b>: '+a.d).join('<br>')+'</small>',b)}
+function v8sDo(a){if(a.game){const G0=S.bg;return runGame(a.game,a.game==='rap'?{n:8,bpm:84+Math.round((typeof rapSk==='function'?rapSk():0)/5)}:{n:a.game==='gun'?8:5},(sc,h,G)=>{S.bg=G0;const n=(G&&G.n)||8,pf=clamp((h||0)/n,0,1);v8sApply(a,.55+pf*1.3,`${a.game==='rap'?'Bars':a.game==='gun'?'Targets':'Buckets'}: ${h||0}/${n}. ${pf>.7?'Chat went CRAZY.':pf>.4?'Chat was feeling it.':'Chat clowned you a little.'}`)})}
+ v8sApply(a,1)}
+function v8sApply(a,perf,pre){const s=v8SP(),pl=v8STP[s.plat];if(a.cost){if(P.cash<a.cost)return v8sMenu('Not enough cash.');P.cash-=a.cost}
+ let mins=a.min;if(a.sleep){mins=P.time<480?480-P.time:1440-P.time+480;mins=Math.min(mins,720-v8LV.mins);if(mins<60)mins=60}
+ // repeat = chat gets bored; new = hype
+ if(v8LV.last===a.id)v8LV.hype=Math.max(.45,v8LV.hype-.18);else v8LV.hype=Math.min(2.2,v8LV.hype+.06);
+ let am=a.v*(perf||1);if(a.night&&!(P.time>=1260||P.time<240))am*=.7;
+ const v=Math.max(1,Math.round(v8sBase(am)*rnd(.75,1.25)));v8LV.v=v;v8LV.peak=Math.max(v8LV.peak,v);
+ const lag=Math.random()<v8LV.pc.lag;
+ let fol=(6+v*.35)*v8LV.pc.fm*v8sAccM('f')*pl.f*a.f*(perf||1)*(mins/60)*rnd(.7,1.3)*(s.multi?1.35:1);if(lag)fol*=.5;
+ let rate=(s.aff?.6:.05)*(s.partner?1.5:1)*pl.m*v8sAccM('m');let cash=v*(mins/60)*rate*a.m*rnd(.8,1.2);
+ if(a.id==='spon'){cash+=150+s.fol*.08;s.sponsor++}
+ if(a.id==='merch')cash+=s.fol*.02;
+ if(a.id==='give'||a.id==='tourney')fol+=40+s.fol*.01;
+ fol=Math.round(fol);cash=Math.round(cash);
+ v8LV.fol+=fol;s.fol+=fol;v8LV.cash+=cash;s.earned+=cash;P.cash+=cash;v8LV.mins+=mins;s.mins+=mins;s.today+=mins;v8LV.acts++;v8LV.last=a.id;s.done[a.id]=(s.done[a.id]||0)+1;
+ advance(mins);if(P.ls){P.ls.sleep=a.sleep?100:clp((P.ls.sleep||50)-mins/14);P.ls.mood=clp((P.ls.mood||50)+(perf>1?4:1))}
+ if(a.food&&typeof eat==='function')eat(a.food,3);if(a.hp)P.hp=Math.min(P.maxHp,P.hp+a.hp);if(a.rep)P.rep+=a.rep;if(a.heat)P.heat=Math.min(100,(P.heat||0)+a.heat);
+ if(a.song&&P.music)P.music.fame=(P.music.fame||0)+2;
+ v8sChat(a.cat,4);
+ let msg=(pre?pre+'<br>':'')+`<b>${a.n}</b> · ${Math.round(mins/60*10)/10}h · 👁 ${fmtK(v)} · +${fmtK(fol)} followers${cash?' · +'+money(cash):''}${lag?'<br><span style="color:#ff8f99">Your stream dropped frames the whole time. Chat left. A better PC fixes that.</span>':''}`;
+ if(a.charity)msg+='<br>You raised '+money(Math.round(200+v*30))+' for the youth center. Respect +3.',P.rep+=3;
+ v8sRanks();
+ if(a.risk&&Math.random()<a.risk){s.ban=P.day;v8sRec();v8stMisCheck();return v8sOver('<span style="color:#ff8f99"><b>BANNED</b> for 24 hours. That one went too far.</span><br>'+msg)}
+ if(a.sleep){v8sRec();v8stMisCheck();return v8sOver('You slept on stream. '+fmtK(v)+' people watched you snore.<br>'+msg)}
+ v8stMisCheck();
+ if(v8LV.mins>=720||s.today>=v8sDayCap())return v8sOver(msg+'<br>You are exhausted. Time to end the stream.');
+ if(Math.random()<.55)return v8sEvent(msg);
+ v8sMenu(msg)}
+function v8sEvent(msg){const s=v8SP(),v=v8LV.v,big=Math.max(1,s.fol/1000);const ev=[];
+ ev.push('don','don');if(v>3)ev.push('raid');if(s.fol>=40)ev.push('troll');if(s.aff)ev.push('train');ev.push('clip');if(s.fol>=300&&!v8LV.spon)ev.push('spon');if(s.fol>=60)ev.push('q');
+ const e=pick(ev),u=pick(v8SUSR);
+ if(e==='don'){const amt=Math.round(ri(2,50)*(1+Math.sqrt(big)))*(Math.random()<.08?10:1);s.don++;P.cash+=amt;v8LV.cash+=amt;s.earned+=amt;v8LV.hype=Math.min(2.2,v8LV.hype+.05);v8sChat('x',1,'💸 '+money(amt)+'!!');
+  return storyBox('Chat',v8sHead()+msg+`<br><br>💸 <b>${u}</b> donated <b>${money(amt)}</b>: "${pick(['say hi to my mom','W stream','you\'re my favorite streamer','buy a new mic lol','first donation ever!','from the Bronx with love','do the dance','for the snacks'])}"`,[{l:'Shout them out',f:()=>{v8LV.hype=Math.min(2.2,v8LV.hype+.05);v8stMisCheck();v8sMenu('You yelled their name. They\'re a fan for life.')}},{l:'Do a little dance',f:()=>{v8LV.hype=Math.min(2.2,v8LV.hype+.1);v8stMisCheck();v8sMenu('Chat spammed 💃 for a full minute.')}}])}
+ if(e==='raid'){const who=pick(v8SNPC),n=Math.max(3,Math.round(v*rnd(.4,2)+ri(5,40)*Math.sqrt(big)));
+  return storyBox('Chat',v8sHead()+msg+`<br><br>🚨 <b>RAID!</b> ${who} is raiding with <b>${fmtK(n)}</b> viewers!`,[{l:'Welcome the raiders',f:()=>{const f=Math.round(n*rnd(.15,.35));streamGain(f,v8LV.v+n);v8LV.v+=n;v8LV.hype=Math.min(2.2,v8LV.hype+.15);v8sChat('event',4);v8sMenu(`The raiders stayed. +${fmtK(f)} followers.`)}},{l:'Ignore and keep playing',f:()=>{const f=Math.round(n*.05);streamGain(f,v8LV.v);v8sMenu('Most of them left. +'+f+' followers.')}}])}
+ if(e==='troll')return storyBox('Chat',v8sHead()+msg+`<br><br>🤡 <b>${u}</b>: "${pick(['your stream is mid','who even watches this','fell off','is this a slideshow','ratio + L + no viewers','you\'re not even from NY'])}"`,[{l:'Ban them',f:()=>{s.trolls++;v8stMisCheck();v8sMenu('Banned. Mods cheered. Chat stayed chill.')}},{l:'Roast them on stream',f:()=>{s.trolls++;if(Math.random()<.6){v8LV.hype=Math.min(2.2,v8LV.hype+.2);const f=Math.round(10+v8LV.v*.2);streamGain(f,v8LV.v);v8stMisCheck();v8sMenu('You COOKED them. The clip went around. +'+f+' followers.')}else{v8LV.hype=Math.max(.45,v8LV.hype-.15);v8stMisCheck();v8sMenu('They roasted you back harder. Chat is laughing at you.')}}},{l:'Ignore it',f:()=>{s.trolls++;v8stMisCheck();v8sMenu('Don\'t feed the trolls. They left.')}}]);
+ if(e==='train'){const n=ri(3,10)+Math.round(Math.sqrt(v8LV.v)),amt=Math.round(n*(s.partner?3.5:2.5));P.cash+=amt;v8LV.cash+=amt;s.earned+=amt;v8LV.hype=Math.min(2.2,v8LV.hype+.12);v8sChat('event',3);
+  return storyBox('Chat',v8sHead()+msg+`<br><br>🚂 <b>SUB TRAIN!</b> ${n} subs in a row. +${money(amt)}.`,[{l:'LET\'S GO',f:()=>{v8stMisCheck();v8sMenu()}}])}
+ if(e==='clip'){const f=Math.round(20+s.fol*rnd(.02,.06));return storyBox('Chat',v8sHead()+msg+`<br><br>📈 A clip of you ${pick(['screaming at a jump scare','falling out your chair','hitting an impossible shot','arguing with your mom on stream','dancing on the subway'])} is going viral on FLIKZ.`,[{l:'Post it everywhere',f:()=>{streamGain(f,v8LV.v);if(P.ig)P.ig.fol=(P.ig.fol||0)+Math.round(f*.3);v8sMenu('+'+fmtK(f)+' followers from the clip.')}}])}
+ if(e==='spon'){v8LV.spon=1;const brand=pick(['VOLT energy drink','Hero Chips','Pixel Peak headsets','BodegaBox snacks','Slyde sneakers']),pay=Math.round(300+s.fol*.05);
+  return storyBox('Chat',v8sHead()+msg+`<br><br>📩 <b>${brand}</b> DMs you: ${money(pay)} to plug their product on stream right now.`,[{l:'Take the deal (+'+money(pay)+')',f:()=>{P.cash+=pay;v8LV.cash+=pay;s.earned+=pay;s.sponsor++;v8LV.hype=Math.max(.45,v8LV.hype-.05);v8sChat('x',1,'sellout lol');v8stMisCheck();v8sMenu('Bag secured. A couple people typed "sellout". Who cares.')}},{l:'Turn it down',f:()=>{v8LV.hype=Math.min(2.2,v8LV.hype+.05);v8sMenu('Chat respects it. Integrity.')}}])}
+ return storyBox('Chat',v8sHead()+msg+`<br><br>❓ <b>${u}</b>: "${pick(['what borough you from?','how old are you?','what PC you got?','you ever been robbed?','who\'s the best rapper in NY?','you gonna collab with KingKaine?'])}"`,[{l:'Answer for real',f:()=>{v8LV.hype=Math.min(2.2,v8LV.hype+.04);v8sMenu('Chat loved the answer.')}},{l:'Give a funny answer',f:()=>{v8LV.hype=Math.min(2.2,v8LV.hype+(Math.random()<.6?.1:-.06));v8sMenu('Half of chat laughed.')}}])}
+function v8sRec(){const s=v8SP();s.peak=Math.max(s.peak,v8LV.peak);s.hist.unshift({d:P.day,t:v8LV.irl?'IRL stream':'Stream',fol:v8LV.fol,peak:v8LV.peak,mins:v8LV.mins,cash:v8LV.cash});s.hist.length=Math.min(s.hist.length,12)}
+function v8sOver(msg){const s=v8SP(),L=v8LV;if(!L.rec){L.rec=1;if(!L.done)v8sRec()}L.done=1;v8sRanks();v8stMisCheck();
+ storyBox('Chat',`<b class="st">STREAM OVER</b><br>${msg?msg+'<br><br>':''}Live ${Math.floor(L.mins/60)}h ${L.mins%60}m · peak 👁 ${fmtK(L.peak)} · +${fmtK(L.fol)} followers (now ${fmtK(s.fol)}) · ${money(L.cash)} made`,[{l:'Done',f:v8sLeave}])}
+function v8sEnd(){const L=v8LV;if(!L.acts){v8LV=null;return v8sLeave0('You ended the stream before doing anything.')}v8sRec();L.done=L.rec=1;v8sOver('GG chat. See you next stream.')}
+function v8sLeave(){v8sLeave0()}
+function v8sLeave0(msg){const L=v8LV;v8LV=null;save&&save();if(S&&S.home&&L&&L.home){S.bg='home';S.title=S.home.name;if(S.who0!==undefined){S.who=S.who0;delete S.who0}return homeMain(msg||'Stream ended. '+fmtK(v8SP().fol)+' followers.')}if(S&&S.home&&!L){S.bg='home';if(S.who0!==undefined){S.who=S.who0;delete S.who0}return homeMain(msg)}exitStory();if(msg)note(msg,'#c9a6ff')}
+function v8sGoLive(irl){const fromHome=!!(S&&S.home&&!irl);if(!v8sStart(irl))return;
+ if(fromHome){S.bg='stream';S.title=v8sTitle();S.who0=S.who;S.who='You';return v8sMenu()}
+ const bg=irl?'street':'stream';enterStory({bg,who:'You',title:v8sTitle()});v8sMenu()}
+// IRL activities change the background
+const _v58sDo=v8sDo;v8sDo=function(a){if(v8LV&&v8LV.irl&&a.bg&&S)S.bg=a.bg;return _v58sDo(a)};
+
+/* ---- stream room + live overlay ---- */
+const _v58v3=v3Scene;v3Scene=function(bg,t){if(bg!=='stream')return _v58v3(bg,t);const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};const s=v8SP(),pc=v8SPC[Math.max(0,s.pc-1)],tier=s.pc||1;
+ R('#15121e',0,0,480,270);for(let i=0;i<12;i++)R(i%2?'#1a1626':'#181424',i*40,0,40,190);R('#2a2238',0,190,480,80);
+ // acoustic panels
+ if(tier>=6)for(let i=0;i<4;i++)for(let j=0;j<2;j++)R('#262040',20+i*42+j*0,30+j*42,36,36);
+ // RGB strip
+ if(tier>=3){const h=(t*60)%360;g.fillStyle=`hsl(${h},90%,55%)`;g.fillRect(0,186,480,3);g.fillStyle=`hsla(${h},90%,55%,.12)`;g.fillRect(0,150,480,40)}
+ // window with skyline + poster
+ R('#0c1430',200,24,120,70);for(let i=0;i<9;i++){const hh=18+((i*37)%40);R('#05070f',202+i*13,92-hh,11,hh);for(let k=0;k<hh-6;k+=6)if((i+k)%3)R('#ffd76a',204+i*13,94-hh+k,2,2)}R('#3a2c22',198,22,124,3);R('#3a2c22',198,93,124,3);R('#3a2c22',258,22,3,74);
+ R('#a8243a',350,40,40,56);g.fillStyle='#ffd23f';g.font=FONT;g.fillText('BORO',354,50);g.fillText('KINGS',352,62);
+ // desk + monitors
+ R('#3a2c22',150,184,250,10);R('#2a1e16',160,194,8,60);R('#2a1e16',382,194,8,60);
+ const n=pc.mon||1,mw=n>3?50:n>2?62:80,gap=5,tw=n*mw+(n-1)*gap,x0=270-tw/2;
+ for(let i=0;i<n;i++){const x=x0+i*(mw+gap);R('#0a0a10',x,120,mw,48);g.fillStyle=i===0?'#163a2a':`hsl(${(i*90+t*20)%360},45%,25%)`;g.fillRect(x+3,121,mw-6,40);if(i===0){g.fillStyle='#7dff6a';for(let k=0;k<5;k++)g.fillRect(x+6,124+k*7,(Math.sin(t*3+k)+1.3)*12,3)}R('#222',x+mw/2-3,168,6,10);R('#333',x+mw/2-10,180,20,4)}
+ // tower
+ R('#111',404,144,30,40);if(tier>=3){g.fillStyle=`hsl(${(t*80)%360},90%,60%)`;g.fillRect(408,150,22,2);g.fillRect(408,174,22,2)}
+ if(s.acc.mic){R('#555',200,150,3,34);R('#222',195,140,12,14)}
+ if(s.acc.light){g.strokeStyle='#fff8';g.lineWidth=3;g.beginPath();g.arc(30,90,18,0,7);g.stroke();R('#666',29,108,2,80)}
+ if(s.acc.green)R('#1f9a3a',20,20,70,160);
+ if(s.acc.chair){R('#7a1f2a',90,150,40,70)}
+ return true};
+const _v58rs=renderStory;renderStory=function(){_v58rs.apply(this,arguments);if(!S||!v8LV||v8LV.done||S.game)return;const t=performance.now()/1000,s=v8SP();
+ g.save();g.scale(VW/480,VH/270);g.font=FONT;g.textBaseline='top';
+ const T=(x,y,str,c)=>{g.fillStyle=c;g.fillText(str,x,y)},W=str=>g.measureText(str).width,fit=(str,w)=>{str=String(str);while(str.length>1&&W(str)>w)str=str.slice(0,-1);return str};
+ const lw=W('LIVE')+6;g.fillStyle='#d11';g.fillRect(6,16,lw,11);T(9,18,'LIVE','#fff');const vt=fmtK(v8LV.v)+' watching · '+fmtK(s.fol)+' followers';g.fillStyle='#000b';g.fillRect(8+lw,16,W(vt)+8,11);T(12+lw,18,vt,'#fff');
+ if(t-v8LV.ct>1.3){v8LV.ct=t;v8sChat(v8LV.irl?'irl':'x',1)}
+ const cw=150,cx=480-cw-6,cy=16,lines=v8LV.chat.slice(-9);g.fillStyle='#000c';g.fillRect(cx,cy,cw,14+lines.length*11+4);g.fillStyle=v8STP[s.plat].c;g.fillRect(cx,cy,cw,11);T(cx+4,cy+2,fit((s.multi?'MULTISTREAM':v8STP[s.plat].n.toUpperCase())+' CHAT',cw-8),'#fff');
+ lines.forEach((c,i)=>{const y=cy+15+i*11,nm=fit(c[0],60)+':';T(cx+4,y,nm,c[2]);T(cx+8+W(nm),y,fit(c[1],cw-14-W(nm)),'#e8e8f0')});
+ g.restore()};
+
+/* ---- home: go live from your crib ---- */
+const _v58hm=homeMain;homeMain=function(msg){const sb=storyBox;storyBox=function(w,t,btns,ex){storyBox=sb;const s=v8SP();if(s.pc&&btns&&btns.length){let i=btns.findIndex(b=>/Use the computer|Upgrade the crib/.test(b.l));if(i<0)i=btns.findIndex(b=>/^(Leave|Back)/.test(b.l));btns.splice(i<0?btns.length:i,0,{l:'🎥 Go live ('+(s.multi?'Glitch + StreamTube':v8STP[s.plat].n)+')',f:()=>v8sGoLive(false)})}return sb(w,t,btns,ex)};try{return _v58hm.apply(this,arguments)}finally{storyBox=sb}};
+
+/* ---- daily: VOD money, sub payouts, followers fall off if you disappear ---- */
+const _v58nd=newDay;newDay=function(){const r=_v58nd.apply(this,arguments);try{if(P&&P.stream&&P.stream.fol>0){const s=v8SP();let pay=0;if(s.plat==='tube'||s.multi)pay+=Math.round(s.fol*.015);if(s.aff)pay+=Math.round(s.fol*.006*(s.partner?2:1));if(pay>0){P.cash+=pay;s.earned+=pay;note('Streaming paid you '+money(pay)+' today (subs + replays).','#c9a6ff')}
+ if(s.lastLive>=0&&P.day-s.lastLive>=3){const lost=Math.ceil(s.fol*.01);s.fol-=lost;if(lost>2)note('You haven\'t streamed in a while. -'+fmtK(lost)+' followers.','#ff8f99')}v8stMisCheck()}}catch(e){console.error('[v58]',e)}return r};
+
+/* ---- TECH stores: where you buy PCs, gear and the IRL rig ---- */
+const v8TECHS=[['Midtown Tech Hub',0,-73.9893,40.7497],['Harlem Tech',0,-73.9450,40.8090],['Fordham Electronics',1,-73.8985,40.8612],['Queens Center Tech',2,-73.8705,40.7343],['Jamaica Ave Gadgets',2,-73.8017,40.7025],['Atlantic Terminal Tech',3,-73.9772,40.6846],['Bed-Stuy Computers',3,-73.9442,40.6872],['Staten Tech Mall',4,-74.1675,40.5822]];
+v8TECHS.forEach(a=>addLL('tech',...a));PCOL.tech='#5ad0ff';GLOWT.tech='#5ad0ff';
+function v8techGPS(){let b=null,bd=1e18;for(const p of POIS){if(p.type!=='tech')continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;b=p}}if(!b)return;waypoint={x:b.x,y:b.y};note('GPS: '+b.name+'. Follow the arrow.','#5ad0ff');tone(660,.06)}
+function techStore(p,tab){const s=v8SP(),mk=1,re=t=>()=>techStore(p,t);let items=[],txt='';
+ const tabs=[['pc','🖥️ PCs'],['gear','🎧 Gear'],['rig','📍 IRL rig']].map(([k,l])=>({l:(tab===k||(!tab&&k==='pc')?'▶ ':'')+'<b>'+l+'</b>',r:'',f:re(k)}));
+ tab=tab||'pc';
+ if(tab==='pc'){txt='<p>Stream PCs. The better the PC, the better your stream looks, the more people watch, and the more followers you get every hour. Buying a new one replaces your old one (trade-in included in the price). It gets set up at every place you live.</p>';
+  items=v8SPC.map((c,i)=>{const own=s.pc>=i+1,cur=s.pc===i+1;return{l:`${cur?'✓ ':''}<b>${c.n}</b> <small>${c.q} · followers/hr x${c.fm} · viewers x${c.vm} · ${c.d}</small>`,r:cur?'YOURS':own?'—':money(c.p*mk),dis:own,f:()=>buy(c.p*mk,()=>{s.pc=i+1;note('New stream PC: '+c.n+'. Go home and pick 🎥 Go live.','#5ad0ff');v8stMisCheck()},re('pc'))}})}
+ else if(tab==='gear'){txt='<p>Add-ons for your setup at home.</p>';items=Object.entries(v8SACC).map(([k,a])=>({l:`${s.acc[k]?'✓ ':''}${a.n} <small>${a.d}</small>`,r:s.acc[k]?'OWNED':money(a.p*mk),dis:!!s.acc[k],f:()=>buy(a.p*mk,()=>{s.acc[k]=1;note('Got the '+a.n,'#5ad0ff')},re('gear'))}))}
+ else{txt='<p>Backpack with bonded 5G, a gimbal and a battery pack. Go live from your phone anywhere in the city: phone › STREAM › Go live IRL.</p>';items=[{l:`${s.rig?'✓ ':''}<b>${v8SRIG.n}</b>`,r:s.rig?'OWNED':money(v8SRIG.p*mk),dis:!!s.rig,f:()=>buy(v8SRIG.p*mk,()=>{s.rig=1;note('IRL rig ready. Go live from the STREAM app.','#5ad0ff');v8stMisCheck()},re('rig'))}]}
+ menu(p.name,`<p style="color:var(--ink)">TECH STORE · Cash ${money(P.cash)}${s.pc?' · your PC: '+esc(v8SPC[s.pc-1].n):''}</p>`+txt,tabs.concat(items))}
+const _v58dp=drawPOI;drawPOI=function(p){if(p.type!=='tech')return _v58dp(p);const x=p.tx*TS-cam.x,y=p.ty*TS-cam.y;if(x<-40||y<-20||x>VW+40||y>VH+20)return;g.fillStyle='#0a1a2a';g.fillRect(x-1,y,10,8);g.fillStyle='#5ad0ff';g.fillRect(x+1,y+1,6,4);g.fillStyle='#222';g.fillRect(x+3,y+5,2,2);sign(x,y,'TECH','#5ad0ff')};
+const _v58int=interact;interact=function(){if(P&&!P.car&&state==='play'){const n=near();if(n&&!n.kind&&n.type==='tech'){const as=typeof actNear==='function'?actNear():null;if(!as){tone(520,.05);return techStore(n)}}}return _v58int.apply(this,arguments)};
+
+const _v58note=note;note=function(m,c){if(typeof m==='string'&&/^Found: .* \(undefined\)$/.test(m))m=m.replace('(undefined)','(tech store)');return _v58note.call(this,m,c)};
+/* ---- STREAM app ---- */
+let v8stView=null;
+function streamTab(view){const s=v8SP();v8stMisCheck();if(view!==undefined)v8stView=view;const v=v8stView,back={l:'‹ Back',r:'',f:()=>streamTab(null)},pl=v8STP[s.plat];
+ const head=`<p style="color:var(--ink)"><b style="color:${pl.c}">${s.multi?'Glitch + StreamTube (multistream)':pl.n}</b> · ${fmtK(s.fol)} followers · peak ${fmtK(s.peak)} live · ${Math.round(s.mins/60)}h streamed · ${money(s.earned)} earned${s.partner?' · <b style="color:#c9a6ff">PARTNER</b>':s.aff?' · <b style="color:#c9a6ff">AFFILIATE</b>':''}</p>`;
+ if(v==='pc'||v==='gear'){const html=(v==='pc'?v8SPC.map((c,i)=>`<p style="color:var(--ink)">${s.pc===i+1?'✓ ':s.pc>i?'· ':''}<b>${c.n}</b> · ${money(c.p)}<br><small>${c.q} · followers/hr x${c.fm} · ${c.d}</small></p>`).join(''):Object.values(v8SACC).map(a=>`<p style="color:var(--ink)"><b>${a.n}</b> · ${money(a.p)} <small>${a.d}</small></p>`).join('')+`<p style="color:var(--ink)"><b>${v8SRIG.n}</b> · ${money(v8SRIG.p)} <small>go live IRL from your phone, anywhere</small></p>`);
+  return menu('PHONE · STREAM · '+(v==='pc'?'PCs':'GEAR'),head+'<p>Buy these at any <b style="color:#5ad0ff">TECH</b> store on the map. Better PC = better stream quality, more viewers and more followers every hour, and fewer dropped frames.</p>'+html,[back,{l:'📍 GPS to the closest TECH store',r:'',f:v8techGPS}],'STREAM')}
+ if(v==='acts'){const html=Object.entries(v8SCAT).map(([c,n])=>`<p><b style="color:#ffd23f">${n}</b><br>${v8SACT.filter(a=>a.cat===c).map(a=>`${s.done[a.id]?'✓':'·'} <b style="color:var(--ink)">${a.n}</b> <small>${a.d}${a.fol?' (needs '+fmtK(a.fol)+' followers)':''}</small>`).join('<br>')}</p>`).join('');
+  return menu('PHONE · STREAM · ACTIVITIES',head+`<p>${v8SACT.length} things to do live. You've tried ${v8sDone(s)}. Switch it up: doing the same thing twice in a row bores chat.</p>`+html,[back],'STREAM')}
+ if(v==='mis'){const m=v8STMIS[s.mis];const html=(m?`<div style="border-left:3px solid #c9a6ff;padding:4px 8px"><b style="color:#c9a6ff">MISSION ${s.mis+1}/30 · ${m[0]}</b><br><i>${esc(m[1])}:</i> "${esc(m[2])}"<br><b>Goal:</b> ${m[3]} · <b>Reward:</b> ${money(m[5])}</div>`:'<p><b style="color:#ffd23f">All 30 streamer missions done. Streamer of the Year.</b></p>')+`<p>${v8STMIS.map((x,i)=>`${i<s.mis?'✓':i===s.mis?'▶':'·'} ${i<=s.mis?esc(x[0]):'???'}`).join('<br>')}</p>`;
+  return menu('PHONE · STREAM · MISSIONS',head+html,[back],'STREAM')}
+ if(v==='plat'){const items=[back].concat(Object.entries(v8STP).map(([k,p])=>({l:`<b style="color:${p.c}">${p.n}</b> <small>${p.d}</small>`,r:s.plat===k?'CURRENT':'SWITCH',dis:s.plat===k,f:()=>{s.plat=k;note('You stream on '+p.n+' now. Your followers came with you.','#c9a6ff');streamTab('plat')}})));
+  if(s.multi)items.push({l:'Multistream is on: you go live on both',r:'✓',dis:true,f:()=>{}});
+  return menu('PHONE · STREAM · PLATFORM',head,items,'STREAM')}
+ if(v==='hist'){const html=s.hist.length?s.hist.map(h=>`<p style="color:var(--ink)">Day ${h.d} · ${esc(h.t)} · ${h.mins?Math.round(h.mins/6)/10+'h · ':''}peak ${fmtK(h.peak)} · +${fmtK(h.fol)} followers${h.cash?' · '+money(h.cash):''}</p>`).join(''):'<p>No streams yet.</p>';return menu('PHONE · STREAM · PAST STREAMS',head+html,[back],'STREAM')}
+ const m=v8STMIS[s.mis],pc=s.pc?v8SPC[s.pc-1]:null,canPC=!!s.pc&&PCM;
+ const items=[
+  {l:'<b style="color:#ff5a5a">🔴 Go live IRL</b> <small>(phone rig, right here)</small>',r:s.rig?'':'need rig',dis:!s.rig,f:()=>v8sGoLive(true)},
+  {l:'<b style="color:#c9a6ff">🎥 Go live on your PC</b> '+(canPC?'<small>(you\'re at your computer)</small>':'<small>(go home, or use your home computer)</small>'),r:'',dis:!canPC,f:()=>{PCM=false;v8sGoLive(false)}},
+  {l:'📋 Missions'+(m?' <small>· '+esc(m[0])+'</small>':' <small>· all done</small>'),r:(s.mis)+'/30',f:()=>streamTab('mis')},
+  {l:'🖥️ PCs <small>· '+(pc?'you have: '+esc(pc.n):'no PC yet')+' · sold at TECH stores</small>',r:v8SPC.length+' PCs',f:()=>streamTab('pc')},
+  {l:'🎧 Gear + IRL rig <small>· sold at TECH stores</small>',r:'',f:()=>streamTab('gear')},
+  {l:'📍 GPS to the closest TECH store',r:'',f:v8techGPS},
+  {l:'🎮 All stream activities',r:v8sDone(s)+'/'+v8SACT.length,f:()=>streamTab('acts')},
+  {l:'🔁 Platform: <b style="color:'+pl.c+'">'+pl.n+'</b>',r:'',f:()=>streamTab('plat')},
+  {l:'📼 Past streams',r:'',f:()=>streamTab('hist')}];
+ menu('PHONE · STREAM',head+`<p>${m?'<b style="color:#c9a6ff">Next:</b> '+esc(m[0])+' · '+m[3]:'Streamer of the Year.'}</p><p>${s.pc?'Your '+esc(pc.n)+' streams at '+pc.q+'.':'Buy a PC at a TECH store to start streaming.'} ${s.aff?'':'Affiliate at 50 followers + 8 hours live (subs unlock). '}${s.partner?'':'Partner at 7,500 followers. '}${s.ban>=P.day?'<b style="color:#ff8f99">Banned until tomorrow.</b>':''} Up to ${Math.round(v8sDayCap()/60)} hours a day.</p>`,items,'STREAM')}
+TABS.splice(TABS.indexOf('UPDATES'),0,'STREAM');APPI.STREAM=['🎥','#9146ff'];
+const _v58ph=phone;phone=function(tab){if(tab==='STREAM')return streamTab();return _v58ph.apply(this,arguments)};
+window.__stream={v8SP,v8SACT,v8SPC,v8STMIS,streamTab,v8sGoLive};
+/* ---------- end v58 STREAMER ---------- */
 
 })().catch(e=>{console.error(e);document.body.insertAdjacentHTML('beforeend','<pre style="color:#f66;position:fixed;top:0;left:0;z-index:99">'+e.stack+'</pre>')});
 </script></body></html>
