@@ -2353,7 +2353,7 @@ const cSolid=(x,y,bike)=>{if(x<0||y<0||x>=MW*TS||y>=MH*TS)return true;const t=ti
 const wtr=(x,y)=>{if(x<0||y<0||x>=MW*TS||y>=MH*TS)return false;const t=tile[tidx(x,y)];return t===WATER||t===BRIDGE};
 const cBlocked=(c,x,y)=>{if(c.boat){const r=CM[c.m].W>8?4:3;return!wtr(x-r,y-r)||!wtr(x+r,y-r)||!wtr(x-r,y+r)||!wtr(x+r,y+r)||!wtr(x,y)}const r=c.bike?1.5:2.5,LL=CM[c.m].L;if(LL>20){const h=LL/2-4,fx=Math.cos(c.a)*h,fy=Math.sin(c.a)*h;if((cSolid(x+fx,y+fy,0)&&!cSolid(c.x+fx,c.y+fy,0))||(cSolid(x-fx,y-fy,0)&&!cSolid(c.x-fx,c.y-fy,0)))return true}return cSolid(x-r,y-r,c.bike)||cSolid(x+r,y-r,c.bike)||cSolid(x-r,y+r,c.bike)||cSolid(x+r,y+r,c.bike)};
 function mkCar(m,x,y,o={}){const M=CM[m];const c={m,x,y,a:0,v:0,hp:M.hp,col:pick(M.cols),bike:!!M.bike,boat:!!M.boat,...o};cars.push(c);return c}
-function spawnTraffic(){if(mwGuest())return;for(let k=0;k<30;k++){const a=rnd(0,6.28),d=rnd(180,300),tx=Math.floor((P.x+Math.cos(a)*d)/TS),ty=Math.floor((P.y+Math.sin(a)*d)/TS);if(!road(tx,ty))continue;
+function spawnTraffic(){if(mwGuest())return;for(let k=0;k<30;k++){const a=rnd(0,6.28),d=rnd(popR()+25,300),tx=Math.floor((P.x+Math.cos(a)*d)/TS),ty=Math.floor((P.y+Math.sin(a)*d)/TS);if(!road(tx,ty))continue;
   const opts=[0,1,2,3].filter(i=>road(tx+DV[i][0],ty+DV[i][1]));if(!opts.length)continue;const x=tx*TS+4,y=ty*TS+4;if(cars.some(c=>Math.hypot(c.x-x,c.y-y)<34))continue;
   const bb=boro[ty*MW+tx];let m=pick(TRAF);if(m==='taxi'&&bb!==0&&Math.random()<.7)m='civic';if(m==='bus'&&bb===4)m='civic';const d0=pick(opts);return mkCar(m,x,y,{ai:'traffic',tx,ty,d:d0,p:0,a:d0*Math.PI/2,drv:1,sp0:m==='bus'?rnd(26,34):rnd(32,48)})}}
 function spawnBoat(){if(mwGuest())return;for(let k=0;k<20;k++){const a=rnd(0,6.28),d=rnd(160,330),tx=Math.floor((P.x+Math.cos(a)*d)/TS),ty=Math.floor((P.y+Math.sin(a)*d)/TS);let ok=true;for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++)if(T(tx+dx,ty+dy)!==WATER){ok=false;break}if(!ok)continue;
@@ -2442,9 +2442,9 @@ function driveP(dt){const c=P.car;if(c.wreck)return exitCar(true);
  const cop=cars.some(o=>o.m==='cop'&&o.drv&&Math.hypot(o.x-c.x,o.y-c.y)<16)||ents.some(e=>e.kind==='cop'&&Math.hypot(e.x-c.x,e.y-c.y)<10);
  if(stars()>=1&&cop&&Math.abs(c.v)<14){P.stopT=(P.stopT||0)+dt;if(P.stopT>1.4){P.stopT=0;exitCar(true);bust()}}else P.stopT=Math.max(0,(P.stopT||0)-dt*2)}
 function carsUpd(dt){carT-=dt;if(carT<=0){carT=.4;const traffic=cars.filter(c=>c.ai==='traffic').length,night=P.time<300||P.time>1260,bb=boro[tidx(P.x,P.y)];
-  const want=(bb===0?11:bb===4?5:8)-(night?3:0);if(traffic<want)spawnTraffic();if(cars.filter(c=>c.ai==='boat').length<3)spawnBoat();
+  const want=popWant('car',HOODS[curHood],0);if(traffic<want){spawnTraffic();if(want-traffic>4)spawnTraffic()}if(cars.filter(c=>c.ai==='boat').length<3)spawnBoat();
   const copWant=P.car?Math.max(0,stars()-1):stars()>=3?1:0,copN=cars.filter(c=>c.ai==='cop').length;if(copN<Math.min(4,copWant))spawnCopCar();
-  cars=cars.filter(c=>c===P.car||!c.gone&&Math.hypot(c.x-P.x,c.y-P.y)<(c.own?2000:c.wreck?500:460))}
+  cars=cars.filter(c=>c===P.car||!c.gone&&Math.hypot(c.x-P.x,c.y-P.y)<(c.own?2000:c.wreck?500:c.ai==='traffic'?380:460))}
  ffT-=dt;if(ffT<=0&&cars.some(c=>c.ai==='cop')){ffT=.4;buildFlow()}
  for(const c of cars){if(c===P.car)continue;if(c.ai==='boat'){boatAI(c,dt);continue}if(c.ai==='traffic')trafficUpd(c,dt);else if(c.ai==='cop'){copCarUpd(c,dt);carHits(c,dt);if(c.hp<=0)boom(c)}else if(c.v){physics(c,dt,0,0,true)}}
  if(P.car)driveP(dt);
@@ -2762,8 +2762,8 @@ function mk(kind,x,y){const e={kind,x,y,hp:40,cd:rnd(.6,1.6),anim:0,dir:rnd(0,6.
  if(kind==='cop'){e.hp=70;e.shirt='#1d3a8f';e.hat=1}
  if(kind==='buyer'){const have=PROD.filter(p=>P.inv[p.id]>0);e.want=(have.length&&Math.random()<.85?pick(have):pick(PROD)).id;e.qty=ri(1,4)}
  ents.push(e);return e}
-function spawn(kind){if(mwGuest()&&(kind==='civ'||kind==='cop'&&!stars()))return;for(let k=0;k<25;k++){const a=rnd(0,6.28),d=rnd(170,280),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,i=tidx(x,y);
- if(solid(x,y)||blocked(x,y))continue;if((kind==='rival'||kind==='ally')&&k<18&&hoodOf[i]!==curHood)continue;return mk(kind,x,y)}}
+function spawn(kind){if(mwGuest()&&(kind==='civ'||kind==='cop'&&!stars()))return;for(let k=0;k<25;k++){const[a,d]=kind==='civ'?popAD():[rnd(0,6.28),rnd(170,280)],x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d,i=tidx(x,y);
+ if(solid(x,y)||blocked(x,y))continue;if(kind==='civ'&&k<22&&!popLOS(x,y))continue;if((kind==='rival'||kind==='ally')&&k<18&&hoodOf[i]!==curHood)continue;return mk(kind,x,y)}}
 function shoot(e,tx,ty,spread,dmg,from){const a=Math.atan2(ty-e.y,tx-e.x)+(Math.random()-.5)*2*spread;bullets.push({x:e.x+Math.cos(a)*5,y:e.y-2+Math.sin(a)*5,vx:Math.cos(a)*330,vy:Math.sin(a)*330,life:.65,dmg,from});
  const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<300)noise(.12,.12*(1-d/300)+.01,from==='p'?1400:900);for(const c of ents)if(c.kind==='civ'||c.kind==='buyer')if(Math.hypot(c.x-e.x,c.y-e.y)<160)c.fear=4}
 function hurtP(d,from){if(P.inv_t>0)return;if(P.armor>0){const a=Math.min(P.armor,d*.7);P.armor-=a;d-=a}P.hp-=d*(P.path==='banger'?.85:1);P.hitT=.15;tone(150,.08,'sawtooth',.05);if(P.hp<=0)die()}
@@ -2822,9 +2822,9 @@ function update(dt){const now=performance.now()/1000;if(GM==='online')wTick();el
  // population
  spawnT-=dt;if(spawnT<=0){spawnT=.3;const c=k=>ents.filter(e=>e.kind===k).length,night=P.time<300||P.time>1260;
   const own=h&&h.owner===P.set,riv=h&&h.owner===RIVAL(),onB=tile[i]===BRIDGE;
-  const want={civ:onB?2:own?8:6,buyer:carried()>0&&!onB?(own?3:2)+(P.path==='dealer'?1:0):0,rival:onB||(h&&h.safe)?0:riv?4+(night?2:0)+Math.min(3,P.day>>2):own?0:1,ally:onB||P.set==='solo'||(h&&h.safe)?0:own?3:riv?0:1,cop:1+stars()*2};
-  for(const k in want)if(c(k)<want[k]){spawn(k);break}
-  ents=ents.filter(e=>Math.hypot(e.x-P.x,e.y-P.y)<440)}
+  const want={civ:onB?2:popWant('civ',h,own),buyer:carried()>0&&!onB?(own?3:2)+(P.path==='dealer'?1:0):0,rival:onB||(h&&h.safe)?0:riv?4+(night?2:0)+Math.min(3,P.day>>2):own?0:1,ally:onB||P.set==='solo'||(h&&h.safe)?0:own?3:riv?0:1,cop:1+stars()*2};
+  for(const k in want)if(c(k)<want[k]){spawn(k);if(k==='civ'&&want.civ-c('civ')>4){spawn('civ');spawn('civ')}break}
+  ents=ents.filter(e=>e.kind==='civ'?popKeep(e):Math.hypot(e.x-P.x,e.y-P.y)<440)}
  carsUpd(dt);
  for(const e of [...ents])upd(e,dt,now);
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;const t=tile[tidx(b.x,b.y)];if(t===BLD||t===NJ){b.life=0;parts.push({x:b.x,y:b.y,vx:rnd(-20,20),vy:rnd(-20,20),life:.2,c:'#ffd'});continue}
@@ -4850,7 +4850,7 @@ function d3CarMesh(c){const T3=D3.T3,M=CM[c.m]||{L:16,W:8},g0=new T3.Group(),col
  if(boat){box(L,1.6,W,col,0,.4,0);box(L*.35,1.4,W*.7,'#e8e8f0',-L*.05,1.9,0)}
  else{const tall=L>24;box(L,tall?4.2:1.5,W,col,0,tall?2.6:1.25,0);if(!tall)box(L*.5,1.3,W*.86,shd(col,.85),-L*.06,2.6,0);box(L*.02+.4,tall?1:.8,W*.8,'#9ac8e8',tall?L/2:L*.2,tall?3.2:2.6,0);
   for(const sx of[-1,1])for(const sz of[-1,1])box(2.2,1.6,.8,'#141414',sx*L*.32,.8,sz*(W/2-.2));box(.3,.6,W*.7,'#fff4c0',L/2,1.4,0);box(.3,.6,W*.7,'#c01818',-L/2,1.4,0)}
- D3.sc.add(g0);return g0}
+ if(!boat)g0.scale.setScalar(.72);D3.sc.add(g0);return g0}
 function d3Txt(t,c){const k=t+'|'+c;let s=D3.txt.get(k);if(s)return s;const T3=D3.T3,cv=document.createElement('canvas'),m=cv.getContext('2d');m.font=FONT;const w=Math.ceil(m.measureText(t).width)+8;cv.width=w;cv.height=14;m.font=FONT;m.textBaseline='top';m.fillStyle='#000c';m.fillRect(0,0,w,14);m.fillStyle=c||'#fff';m.fillText(t,4,3);
  s=new T3.Sprite(new T3.SpriteMaterial({map:d3Tex(T3,cv),depthTest:true,fog:false,sizeAttenuation:true}));s.scale.set(w*.18,14*.18,1);s.center.set(.5,0);D3.txt.set(k,s);return s}
 function d3Dark(){const hr=P.time/60;return hr<5||hr>21.5?.55:hr<7?.55*(7-hr)/2:hr>19.5?.55*(hr-19.5)/2:0}
@@ -4860,10 +4860,10 @@ function d3Frame(){if(!D3.ready)return;const T3=D3.T3;D3.fr=(D3.fr||0)+1;d3Chunk
  D3.pl.intensity=n*60;D3.pl.position.set(P.x,6,P.y);
  // camera: behind the player (or the car), a little above head height, looking slightly down
  const car=P.car,tgt=car?{x:car.x,y:car.y}:P;if(car){let d=car.a-D3.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));D3.yaw+=d*Math.min(1,.06+Math.abs(car.v||0)/900)}
- const M=car?CM[car.m]||{L:16}:null,dist=car?Math.max(20,M.L*1.6):11,hgt=car?7+M.L*.12:5.2,cp=Math.cos(D3.pitch);
+ const M=car?CM[car.m]||{L:16}:null,dist=car?Math.max(14,M.L*1.2):11,hgt=car?5.5+M.L*.09:5.2,cp=Math.cos(D3.pitch);
  let cx=tgt.x-Math.cos(D3.yaw)*dist*cp,cz=tgt.y-Math.sin(D3.yaw)*dist*cp,cy=hgt+Math.sin(D3.pitch)*dist*.6;
  // pull the camera in if a building is in the way
- for(let k=.25;k<=1.001;k+=.125){const qx=tgt.x+(cx-tgt.x)*k,qz=tgt.y+(cz-tgt.y)*k;const t=T(Math.floor(qx/TS),Math.floor(qz/TS));if(t===BLD&&d3Ht(Math.floor(qx/TS),Math.floor(qz/TS))>cy-1){const kk=Math.max(.15,k-.15);cx=tgt.x+(cx-tgt.x)*kk;cz=tgt.y+(cz-tgt.y)*kk;break}}
+ for(let k=.25;k<=1.001;k+=.125){const qx=tgt.x+(cx-tgt.x)*k,qz=tgt.y+(cz-tgt.y)*k;const t=T(Math.floor(qx/TS),Math.floor(qz/TS));if(t===BLD){const bh=d3Ht(Math.floor(qx/TS),Math.floor(qz/TS));if(bh>cy-1){if(bh<22&&!car){}else{const kk=Math.max(.35,k-.15);cx=tgt.x+(cx-tgt.x)*kk;cz=tgt.y+(cz-tgt.y)*kk;break}}}}
  D3.cm.position.set(cx,cy,cz);D3.cm.lookAt(tgt.x+Math.cos(D3.yaw)*6,car?3:3.6,tgt.y+Math.sin(D3.yaw)*6);
  // people
  const all=P.car?[...ents]:[...ents,P];D3.bob+=P.moving?.25:0;
@@ -4903,6 +4903,30 @@ cv.addEventListener('mousedown',()=>{if(D3.on&&state==='play'&&!document.pointer
 document.addEventListener('pointerlockchange',()=>{D3.lock=document.pointerLockElement===cv});
 addEventListener('mousemove',e=>{if(!D3.on||!D3.lock)return;D3.yaw+=e.movementX*.0032;D3.pitch=clamp(D3.pitch+e.movementY*.002,-.1,.9)});
 window.__d3=D3;window.__d3t=d3Toggle;
+
+
+/* ---------- v58: REAL CROWDS + TRAFFIC (density from census population per neighborhood) ---------- */
+// residents per square mile (2020 census, rounded) and a "busy" factor for places that fill up with workers, shoppers and tourists
+const POPB=[74800,34900,21500,39400,8600,9000,3000,1400,1000,4800,1700];
+const POPH={'Inwood':[60000],'Washington Hts':[90000],'Harlem':[75000,1.1],'East Harlem':[65000],'Upper West Side':[105000],'Upper East Side':[110000],"Hell's Kitchen":[80000,1.4],'Midtown':[30000,3.2,1],'Chelsea':[60000,1.3],'Greenwich Village':[65000,1.4,1],'Lower East Side':[90000,1.2,1],'Financial District':[50000,2.2],
+ 'Riverdale':[25000],'Kingsbridge':[50000],'Fordham':[85000,1.3],'Tremont':[70000],'Morrisania':[55000],'Mott Haven':[50000],'Hunts Point':[20000],'Soundview':[45000],'Parkchester':[60000],'Throgs Neck':[15000],'Co-op City':[45000],'Wakefield':[30000],
+ 'Astoria':[45000,1.1],'Long Island City':[25000,1.2],'Sunnyside':[45000],'Jackson Heights':[65000,1.3],'Corona':[55000],'Flushing':[45000,1.6],'Bayside':[12000],'Ridgewood':[45000],'Forest Hills':[40000],'Jamaica':[30000,1.4],'Queens Village':[15000],'South Ozone Park':[18000],'Howard Beach':[10000],'Rockaway Beach':[15000,1.2],'Far Rockaway':[25000],
+ 'Greenpoint':[40000],'Williamsburg':[55000,1.3,1],'Bushwick':[60000],'Bed-Stuy':[60000],'Downtown BK':[50000,1.9],'Red Hook':[15000],'Park Slope':[45000],'Crown Heights':[60000],'Brownsville':[75000],'East New York':[40000],'Flatbush':[70000,1.2],'East Flatbush':[55000],'Sunset Park':[55000],'Bay Ridge':[40000],'Bensonhurst':[45000],'Canarsie':[25000],'Sheepshead Bay':[30000],'Coney Island':[30000,1.5],
+ 'St. George':[15000,1.3],'Stapleton':[15000],'Port Richmond':[15000],'New Springville':[8000],'New Dorp':[10000],'Great Kills':[7000],'Tottenville':[4000],
+ 'Hoboken':[42000,1.3,1],'Jersey City':[18000,1.3],'Union City':[52000],'West New York':[52000],'Newark':[12000,1.3],'Paterson':[18000],'Elizabeth':[13000],'Asbury Park':[10000,1.3,1],'Atlantic City':[2500,2.2,1]};
+const popR=()=>(typeof D3!=='undefined'&&D3.on)?110:Math.hypot(VW,VH)/2/(zCur||3)+10;
+// where new people appear: in 2D just off the edge of the screen; in 3D mostly up the street ahead of the camera, or close behind you
+function popAD(){if(typeof D3!=='undefined'&&D3.on){const r=Math.random();return r<.7?[D3.yaw+rnd(-.5,.5),rnd(60,170)]:[D3.yaw+Math.PI+rnd(-1.1,1.1),rnd(20,80)]}const r0=popR();return[rnd(0,6.28),rnd(r0,r0+40)]}
+// who stays: in 3D, people near you or up the street you're looking at; people far off to the side get recycled to ahead of you
+function popKeep(e){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(typeof D3!=='undefined'&&D3.on){if(d<90)return true;if(d>210)return false;return(dx*Math.cos(D3.yaw)+dy*Math.sin(D3.yaw))/d>.55&&popLOS(e.x,e.y)}return d<popR()+80}
+// 3D: can you actually see that spot up the street (no building in the way)?
+function popLOS(x,y){if(typeof D3==='undefined'||!D3.on)return true;const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(dx*Math.cos(D3.yaw)+dy*Math.sin(D3.yaw)<0)return true;for(let t=6;t<d-4;t+=4){const q=T(Math.floor((P.x+dx*t/d)/TS),Math.floor((P.y+dy*t/d)/TS));if(q===BLD)return false}return true}
+function popInfo(h){const p=h&&POPH[h.n];if(p)return{d:p[0],busy:p[1]||1,late:!!p[2]};const b=h?h.b:boro[tidx(P.x,P.y)];return{d:POPB[b]!=null?POPB[b]:3000,busy:1,late:false}}
+function popWant(kind,h,own){const q=popInfo(h),hr=P.time/60,night=hr<5||hr>=22,dusk=hr>=20&&hr<22||hr>=5&&hr<7,k=night?(q.late?.8:.45):dusk?.75:1,r=q.d/75000;
+ if(kind==='car')return Math.min(32,Math.round(3+20*Math.pow(r,.45)*Math.sqrt(q.busy)*(night?.6:1)));
+ return Math.min(70,Math.round((2+34*Math.pow(r,.6)*q.busy*k)*(own?1.15:1)))}
+// 3D: cars bump each other at a smaller size, to match the smaller 3D cars
+const _v58hit=v51Hit;v51Hit=function(c,o){if(typeof D3==='undefined'||!D3.on)return _v58hit(c,o);const s=1/.72;return _v58hit(c,{...o,x:c.x+(o.x-c.x)*s,y:c.y+(o.y-c.y)*s})};
 
 })().catch(e=>{console.error(e);document.body.insertAdjacentHTML('beforeend','<pre style="color:#f66;position:fixed;top:0;left:0;z-index:99">'+e.stack+'</pre>')});
 </script></body></html>
