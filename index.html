@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v50','this update','MORE PLUGS IN FAR ROCKAWAY: 8 new plugs across Far Rock, each with their own prices and product: Dreads at Mott Ave, Big Shay in Redfern Houses, Wave in Wavecrest, Bay Boy Rell in Bayswater, Unc Pete at the Beach 41st Houses, Tide in Edgemere, Lil Ocean on Beach 32nd and Boardwalk Moe at Beach 9th. Look for the purple dots on the map.'],
+['v51','this update','SP5DER DROP: 16 new pieces in BRANDS at every drip shop. Web hoodies and matching sweats in Black, Sky Blue, Black Punk, Slate Grey, Pink, Beluga Heather and Royal Blue, plus the New York hoodie in black and heather. Every one has the puffy logo, the web and the rhinestones drawn on your body.'],
+['v50','1796930000-v50','MORE PLUGS IN FAR ROCKAWAY: 8 new plugs across Far Rock, each with their own prices and product: Dreads at Mott Ave, Big Shay in Redfern Houses, Wave in Wavecrest, Bay Boy Rell in Bayswater, Unc Pete at the Beach 41st Houses, Tide in Edgemere, Lil Ocean on Beach 32nd and Boardwalk Moe at Beach 9th. Look for the purple dots on the map.'],
 ['v49','1796923000-v49','LIVE GAMES: when you go to a game (phone · TICKETS), you now watch it actually being played: real players with their names and numbers (like BRUNSON 11 hitting a three), live play-by-play, a jersey card for every big play, and a scoreboard that counts up. Works for basketball, football, baseball, hockey and soccer.'],
 ['v48','1796922000-v48','HARDER RANKED RAP: online ranked rap battles are now 35 bars long and much faster (124 to 144 BPM, with more double-time notes). Your result shows how many of the 35 bars you hit.'],
 ['v47','1796921000-v47','BRANDS + CLOTHES PREVIEWS: a new BRANDS section at every drip shop with 57 pieces drawn in detail on your body: Mike Tech fleece (6 colors), Mike Air Force 1 (26 colorways), Mike V5 RNR, and Eric Emanuel tees, hoodies, shorts, sweats and a beanie. Sneaker stores carry the Mike shoes too. Also: every piece at the drip shops and sneaker stores now shows on your character before you buy. Each one has a picture, point at it to see it on you with a close-up, and tap it for the full look with the Buy button.'],
@@ -3990,6 +3991,47 @@ const shoeV5=(u,sw,mid,out,ov)=>({shoe(G){const{rect,ell,s,sx,lw,shd}=G,rx=lw*.7
   ell(ov,cx-s*rx*.35,-1.9,rx*.5,.9,Math.PI,Math.PI*2);rect('#2a2a2e',cx-.6,-3.3,1.2,1.3);for(let i=0;i<3;i++)rect('#e8e8e8',cx-.6,-3.2+i*.42,1.2,.12);BRD.swoosh(G,cx+s*rx*.45,-2.3,rx*.9,sw,s)}});
 for(const[nm,u,sw,mid,out,ov]of V5){const k='mk_v5_'+nm.toLowerCase().replace(/[^a-z]+/g,'_');bAdd({id:'b_'+k,slot:'shoes',n:'Mike V5 RNR ('+nm+')',c:u,p:140,kind:'kick',d:k,brand:'Mike'},shoeV5(u,sw,mid,out,ov))}
 
+/* ===== SP5DER ===== */
+const SP={
+ line(G,col,w,pts,curve){const{c,X,Y,k}=G;c.strokeStyle=col;c.lineWidth=Math.max(.6,w*k);c.lineCap='round';c.beginPath();c.moveTo(X+pts[0][0]*k,Y+pts[0][1]*k);for(let i=1;i<pts.length;i++)c.lineTo(X+pts[i][0]*k,Y+pts[i][1]*k);c.stroke()},
+ web(G,cx,cy,R,col,w){const{c,X,Y,k}=G,N=13,rings=[.12,.25,.4,.56,.73,.9,1.06],ang=[],len=[];for(let i=0;i<N;i++){ang.push(-Math.PI/2+i*2*Math.PI/N+((i*37)%7-3)*.03);len.push(R*(1.08+((i*53)%5)*.06))}
+  c.save();c.strokeStyle=col;c.lineWidth=Math.max(.6,w*k);c.lineCap='round';c.beginPath();
+  for(let i=0;i<N;i++){c.moveTo(X+cx*k,Y+cy*k);c.lineTo(X+(cx+Math.cos(ang[i])*len[i])*k,Y+(cy+Math.sin(ang[i])*len[i]*1.05)*k)}
+  for(const r of rings)for(let i=0;i<N;i++){const a0=ang[i],a1=ang[(i+1)%N]+(i===N-1?2*Math.PI:0),rr=R*r,p0=[cx+Math.cos(a0)*rr,cy+Math.sin(a0)*rr*1.05],p1=[cx+Math.cos(a1)*rr,cy+Math.sin(a1)*rr*1.05],am=(a0+a1)/2,sg=rr*.78,pm=[cx+Math.cos(am)*sg,cy+Math.sin(am)*sg*1.05];
+   c.moveTo(X+p0[0]*k,Y+p0[1]*k);c.quadraticCurveTo(X+pm[0]*k,Y+pm[1]*k,X+p1[0]*k,Y+p1[1]*k)}
+  c.stroke();c.restore()},
+ puff(G,str,cx,cy,R,size,fill,shade,o){o=o||{};const{c,X,Y,k}=G,n=str.length,step=size*(o.sp||.66)/R;c.save();c.translate(X+cx*k,Y+cy*k);if(o.rot)c.rotate(o.rot);
+  c.font=`900 ${size*k}px "Arial Black","Arial Rounded MT Bold",Arial,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  for(const pass of[0,1,2])for(let i=0;i<n;i++){const a=(i-(n-1)/2)*step;c.save();c.translate(R*Math.sin(a)*k,(R-R*Math.cos(a))*k);c.rotate(a+(((i*29)%5)-2)*.05);
+   if(pass===0){c.strokeStyle=shade;c.lineWidth=size*.2*k;c.strokeText(str[i],size*.05*k,size*.1*k)}else if(pass===1){c.strokeStyle=fill;c.lineWidth=size*.12*k;c.strokeText(str[i],0,0);c.fillStyle=fill;c.fillText(str[i],0,0)}
+   else if(o.hi!==false){c.fillStyle='#ffffff55';c.fillRect(-size*.18*k,-size*.34*k,size*.16*k,size*.08*k)}c.restore()}
+  c.restore()},
+ tiny(G,str,x,y,size,col,rot){const{c,X,Y,k}=G;c.save();c.translate(X+x*k,Y+y*k);if(rot)c.rotate(rot);c.font=`bold ${size*k}px monospace`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.fillText(str,0,0);c.restore()},
+ gems(G,x0,y0,x1,y1,n,cols,seed){for(let i=0;i<n;i++){const h=dHash(seed+i),x=x0+(h%1000)/1000*(x1-x0),y=y0+((h>>10)%1000)/1000*(y1-y0),col=cols[(h>>20)%cols.length],r=.22+((h>>4)%3)*.08;G.rect(col,x-r,y-.06,r*2,.12);G.rect(col,x-.06,y-r,.12,r*2);G.ell('#ffffff',x,y,.07,.07)}},
+ star(G,x,y,r,col,rot){const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+(rot||0)+i*Math.PI/5,rr=i%2?r*.45:r;p.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr])}G.poly(col,p)}
+};
+// colorways: [key, name, body, logo, logo shade, web, gems, style]
+const SPC=[['blk','Black Web','#141416','#f4f4f2','#b8b8bc','#f4f4f2',['#f4f4f2','#e84a4a','#5a8af0'],'web'],['sky','Sky Blue','#9cc8ec','#f6fbff','#c4dcf2','#7fb4e4',['#f6fbff'],'web'],
+ ['punk','Black Punk','#141416','#f2a6c8','#b86a90','#2c2c32',['#f2d23a','#8a5ad8','#5ab4f0','#f4f4f2'],'punk'],['slate','Slate Grey','#55585e','#6ad83a','#3a8a1e','#141416',['#f4f4f2','#6ad83a'],'web'],
+ ['pink','Pink','#f2a6c4','#fff4f8','#e0b8c8','#e87aa6',['#fff4f8','#6a8af0'],'web'],['beluga','Beluga Heather','#c4c8d0','#f8f8fa','#d0d2d8','',['#f8f8fa'],'beluga'],
+ ['royal','Royal Blue','#2350c0','#f2c81e','#b8901a','#141416',['#f2c81e','#e83a3a','#5ad86a','#f4f4f2'],'slime']];
+const SPNY=[['nyk','New York Black','#141416','#f2862a','#b0581a','#4a7ae0'],['nyg','New York Heather','#c8cacc','#3a6ad8','#2a4a9a','#f2862a']];
+const spTop=(body,logo,shade,web,gems,style,txt)=>({top(G){BRD.hoodie(G);const{sw,ySh,yHip,Tl}=G,cy=ySh+Tl*.6,R=Math.min(sw*1.08,Tl*.5);
+  BRD.clip(G,BRD.torsoPts(G,1),()=>{if(web)SP.web(G,.4,cy,R,web,.13);if(style==='punk'||style==='slime')SP.gems(G,-sw,ySh+3,sw,yHip-1,style==='punk'?16:9,gems,style);
+   if(style==='beluga'){for(const[x,y,r,a]of[[-2.2,ySh+Tl*.42,1.5,.3],[1.3,ySh+Tl*.5,2,-.2],[-.4,ySh+Tl*.68,1.3,.5],[3.6,ySh+Tl*.38,.8,0],[2.6,ySh+Tl*.72,.7,.4]])SP.star(G,x,y,r,logo,a)}});
+  const ty=ySh+Tl*(txt?.3:.24);SP.puff(G,txt||'sp5der',0,ty,sw*1.15,Math.min(3.2,sw*.34),logo,shade);
+  if(style==='punk'){SP.tiny(G,'censored the punk',-sw*.35,ty-2.3,.75,'#f2d23a');SP.tiny(G,'harms the slime',sw*.35,ty+2.4,.75,'#f2d23a')}
+  if(style==='slime')SP.tiny(G,'...harms the slime',sw*.2,ty+2.5,.9,logo)},
+ arm(G){BRD.cuffL(G);const{s,ex,elb,ySh,x1,wx,wr,aw}=G;if(style==='beluga'){G.ell('#f8f8fa',(x1+ex)/2,(ySh+elb)/2+1,aw*.32,aw*.4);G.ell('#f8f8fa',(ex+wx)/2,(elb+wr)/2,aw*.25,aw*.3)}
+  else if(style==='web'&&s<0)SP.tiny(G,'sp5der',(x1+ex)/2+s*.2,(ySh+elb)/2+1.5,.9,logo,Math.PI/2);if(gems.length>1){const{x0}=G;BRD.clip(G,[[x0,ySh],[x1,ySh],[wx+aw*.5,wr],[wx-aw*.5,wr]],()=>SP.gems(G,Math.min(x0,wx)-aw*.5,ySh+2,Math.max(x1,wx)+aw*.5,wr-2,4,gems,'a'+s))}},over:1});
+const spBot=(body,logo,shade,gems,style)=>({bot(G){const{yHip,kneeY,ankY,xAt}=G;BRD.legCuff(G,G.shd(body,.9));
+  for(const s of[-1,1])BRD.clip(G,BRD.legPts(G,s,yHip-.5,ankY),()=>{const a=xAt(s,kneeY);SP.gems(G,a[0],yHip+2,a[1],ankY-3,style==='beluga'||style==='web'&&gems[0]==='#f8f8fa'?3:5,gems,style+s)});
+  if(style==='punk'||style==='slime'){const a=xAt(1,(yHip+kneeY)/2),x=(a[0]+a[1])/2,y=(yHip+ankY)/2+1;SP.puff(G,style==='punk'?'punk!':'sp5der!',x,y,40,style==='punk'?3.4:2.8,logo,shade,{rot:Math.PI/2,sp:.62});SP.tiny(G,style==='punk'?'harms the slime':'harms the slime',x+2.2,y,.7,style==='punk'?'#f2d23a':logo,Math.PI/2)}
+  else SP.puff(G,'sp5der',0,yHip+3.6,G.hw*1.3,Math.min(2.6,G.hw*.36),logo,shade,{rot:Math.PI})},nobelt:1});
+for(const[k,nm,body,logo,shade,web,gems,style]of SPC){
+ bAdd({id:'b_sp_h_'+k,slot:'shirt',n:'Sp5der hoodie ('+nm+')',c:body,p:280,hood:1,d:'sp_h_'+k,brand:'Sp5der'},spTop(body,logo,shade,web,gems,style,style==='punk'||style==='slime'?'sp5der!':null));
+ bAdd({id:'b_sp_p_'+k,slot:'pants',n:'Sp5der sweatpants ('+nm+')',c:body,p:240,d:'sp_p_'+k,brand:'Sp5der'},spBot(body,logo,shade,gems,style))}
+for(const[k,nm,body,logo,shade,web]of SPNY)bAdd({id:'b_sp_h_'+k,slot:'shirt',n:'Sp5der hoodie ('+nm+')',c:body,p:300,hood:1,d:'sp_h_'+k,brand:'Sp5der'},spTop(body,logo,shade,web,[],'web','new york'));
 for(const f of BRANDFIT)if(!FI[f.id]){FIT.push(f);FI[f.id]=f}
 const BRANDS=[...new Set(BRANDFIT.map(f=>f.brand))];
 var BRANDS_ON=true;
