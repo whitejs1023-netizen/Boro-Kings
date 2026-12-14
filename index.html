@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v51','this update','SP5DER DROP: 16 new pieces in BRANDS at every drip shop. Web hoodies and matching sweats in Black, Sky Blue, Black Punk, Slate Grey, Pink, Beluga Heather and Royal Blue, plus the New York hoodie in black and heather. Every one has the puffy logo, the web and the rhinestones drawn on your body.'],
+['v53','this update','JORDANS: new Jordan tab in BRANDS with Clothes and Shoes, and Shoes splits into Jordan 1 through 14. Jordan 4 is in now with 11 colorways: Black/Pink, Bred, Toro Bravo, Black Cat, Motorsport, Cavs, Tour Yellow, Fire Red Singles Day, Flyknit Hyper Royal, Red Thunder and White Thunder.'],
+['v51','1796931000-v51','SP5DER DROP: 16 new pieces in BRANDS at every drip shop. Web hoodies and matching sweats in Black, Sky Blue, Black Punk, Slate Grey, Pink, Beluga Heather and Royal Blue, plus the New York hoodie in black and heather. Every one has the puffy logo, the web and the rhinestones drawn on your body.'],
 ['v50','1796930000-v50','MORE PLUGS IN FAR ROCKAWAY: 8 new plugs across Far Rock, each with their own prices and product: Dreads at Mott Ave, Big Shay in Redfern Houses, Wave in Wavecrest, Bay Boy Rell in Bayswater, Unc Pete at the Beach 41st Houses, Tide in Edgemere, Lil Ocean on Beach 32nd and Boardwalk Moe at Beach 9th. Look for the purple dots on the map.'],
 ['v49','1796923000-v49','LIVE GAMES: when you go to a game (phone · TICKETS), you now watch it actually being played: real players with their names and numbers (like BRUNSON 11 hitting a three), live play-by-play, a jersey card for every big play, and a scoreboard that counts up. Works for basketball, football, baseball, hockey and soccer.'],
 ['v48','1796922000-v48','HARDER RANKED RAP: online ranked rap battles are now 35 bars long and much faster (124 to 144 BPM, with more double-time notes). Your result shows how many of the 35 bars you hit.'],
@@ -4032,6 +4033,31 @@ for(const[k,nm,body,logo,shade,web,gems,style]of SPC){
  bAdd({id:'b_sp_h_'+k,slot:'shirt',n:'Sp5der hoodie ('+nm+')',c:body,p:280,hood:1,d:'sp_h_'+k,brand:'Sp5der'},spTop(body,logo,shade,web,gems,style,style==='punk'||style==='slime'?'sp5der!':null));
  bAdd({id:'b_sp_p_'+k,slot:'pants',n:'Sp5der sweatpants ('+nm+')',c:body,p:240,d:'sp_p_'+k,brand:'Sp5der'},spBot(body,logo,shade,gems,style))}
 for(const[k,nm,body,logo,shade,web]of SPNY)bAdd({id:'b_sp_h_'+k,slot:'shirt',n:'Sp5der hoodie ('+nm+')',c:body,p:300,hood:1,d:'sp_h_'+k,brand:'Sp5der'},spTop(body,logo,shade,web,[],'web','new york'));
+/* ===== JORDAN ===== */
+const BLINES={Jordan:[1,2,3,4,5,6,7,8,9,10,11,12,13,14]};
+// Jordan 4: [key, name, upper, midsole, outsole, wings(eyelets), side support, mesh, laces, speckle, heel tab]
+const J4=[['black_pink','Black/Pink','#17171a','#e8868a','#202024','#e8868a','#2a2a2e','#c86a74','#17171a','','#2a2a2e'],
+ ['bred','Bred','#17171a','#f2f2f2','#d01a2a','#a8b0bc','#2a2a2e','#2a2a2e','#17171a','','#5a5e66'],
+ ['toro','Toro Bravo','#d0202e','#f4f4f2','#9a9ea6','#a8b0bc','#17171a','#d0202e','#17171a','','#17171a'],
+ ['black_cat','Black Cat','#141416','#1c1c20','#101012','#26262a','#202024','#1c1c20','#141416','','#202024'],
+ ['motorsport','Motorsport','#f4f4f2','#2a5ad8','#dcdcde','#2a5ad8','#17171a','#e8e8ea','#f4f4f2','','#17171a'],
+ ['cavs','Cavs','#17171a','#2a6ad0','#f27a20','#f27a20','#2a6ad0','#2a50b0','#17171a','','#2a6ad0'],
+ ['tour_yellow','Tour Yellow','#f4f4f2','#17171a','#3a3e44','#8a8e96','#17171a','#ece8c8','#f4f4f2','#f2c81e','#3a3e44'],
+ ['fire_red_gum','Fire Red Singles Day','#c8202a','#c8202a','#b5814a','#17171a','#c8202a','#c8202a','#c8202a','','#17171a'],
+ ['hyper_royal','Flyknit Hyper Royal','#2a48e0','#2a48e0','#2440c8','#2a48e0','#2a48e0','#2440c8','#2a48e0','','#2a48e0'],
+ ['red_thunder','Red Thunder','#17171a','#e8202e','#1c1c20','#e8202e','#202024','#e8202e','#17171a','','#202024'],
+ ['white_thunder','White Thunder','#17171a','#f4f4f2','#1c1c20','#f4f4f2','#202024','#f4f4f2','#17171a','','#202024']];
+const shoeJ4=(u,mid,out,wing,sup,mesh,lc,spk)=>({shoe(G){const{rect,ell,poly,s,sx,lw,shd}=G,rx=lw*.7+1.1,cx=sx+s*.3;
+  ell(out,cx,-.3,rx,.5);rect(out,cx-rx,-.75,rx*2,.5);rect(mid,cx-rx,-1.75,rx*2,1.05);ell(mid,cx,-1.2,rx,.7);
+  if(spk)for(let i=0;i<9;i++)ell(spk,cx-rx+.4+(i*.83)%(rx*2-.8),-1.55+((i*5)%3)*.3,.12,.12);
+  rect(shd(mid,.8),cx-rx+.2,-.85,rx*2-.4,.1);ell('#c8d8e8',cx+s*rx*.55,-1.2,.45,.22);
+  {const a=G.xAt(s,G.ankY),w=a[1]-a[0]+1.2;rect(u,a[0]-.6,-4.9,w,3.4);ell(u,(a[0]+a[1])/2,-4.9,w/2,.6);rect(shd(u,.8),a[0]-.6,-4.95,w,.35);rect(shd(lc,.85),(a[0]+a[1])/2-.6,-5.6,1.2,1.4);ell('#f4f4f2',(a[0]+a[1])/2,-5.1,.25,.3)}
+  ell(u,cx,-1.75,rx-.25,2.2,Math.PI,Math.PI*2);
+  for(const side of[-1,1]){const mx=cx+side*rx*.52;for(let i=0;i<4;i++)rect(mesh,mx-.7+i*.4,-3.3,.12,1.4);for(let j=0;j<3;j++)rect(mesh,mx-.75,-3.2+j*.45,1.4,.1)}
+  poly(sup,[[cx+s*rx*.15,-3.9],[cx+s*rx*.98,-1.8],[cx+s*rx*.72,-1.75],[cx+s*rx*.15,-3.3]]);
+  rect(lc,cx-.75,-4.2,1.5,2.3);for(let i=0;i<5;i++)rect(shd(lc,.7),cx-.75,-4.1+i*.45,1.5,.13);
+  for(const side of[-1,1]){rect(wing,cx+side*1-.35,-4.2,.7,1.1);rect(shd(wing,.75),cx+side*1-.18,-4,.36,.22);rect(shd(wing,.75),cx+side*1-.18,-3.6,.36,.22)}}});
+for(const[k,nm,u,mid,out,wing,sup,mesh,lc,spk]of J4)bAdd({id:'b_j4_'+k,slot:'shoes',n:'Jordan 4 ('+nm+')',c:u,p:220,kind:'kick',d:'j4_'+k,brand:'Jordan',line:4},shoeJ4(u,mid,out,wing,sup,mesh,lc,spk));
 for(const f of BRANDFIT)if(!FI[f.id]){FIT.push(f);FI[f.id]=f}
 const BRANDS=[...new Set(BRANDFIT.map(f=>f.brand))];
 var BRANDS_ON=true;
@@ -4048,7 +4074,7 @@ dripShop=function(p,cat){const pm=prem();if(!cat){const items=Object.keys(DSLOT)
 
 /*DRIPPV-START*/
 /* --- v47: drip shop previews: every piece shown on you before you buy (icon, hover preview, tap for full view + Buy) --- */
-const FSLOT={hat:[73.5,15],shirt:[54,30],pants:[22,44],shoes:[2.2,9]};
+const FSLOT={hat:[73.5,15],shirt:[54,30],pants:[22,44],shoes:[3,11]};
 function fitOutfit(id){const o=Object.assign({},myOutfit()),f=FI[id];if(!f)return o;
  if(f.slot==='shirt')o.top={c:f.c,kind:fitKind(f),d:f.d};else if(f.slot==='pants')o.bot={c:f.c,kind:f.kind||'pants',d:f.d};else if(f.slot==='shoes')o.shoe={c:f.c,kind:f.kind||'kick',d:f.d};else o.hat=f.hat?{t:f.hat,c:f.c,d:f.d}:null;return o}
 function fitZoom(x,id,cx,cy,w,h){const f=FI[id];if(!f)return;let ht=1;try{ht=80*curHt(P.body,P.age)/72/77.8}catch(e){}ht=ht||1;const [mid,span]=FSLOT[f.slot]||FSLOT.shirt,k=Math.min(h/(span*ht),w/(span*ht*1.1));
@@ -4071,10 +4097,15 @@ dripShop=function(p,cat){const pm=prem();
   if(BRANDS_ON)items.unshift({l:'<b style="color:#7dff6a">BRANDS</b> <small>('+FIT.filter(f=>f.brand).length+')</small>',r:'',f:()=>dripShop(p,'brand')});items.push({l:'<b style="color:#ffd23f">PREMIUM</b> drip',r:pm?'UNLOCKED':'locked',f:()=>dripShop(p,'prem')});
   return menu(p.name,`<p>Change your look to shake the cops: a fresh fit out of a cop's sight cuts your heat by about two-thirds. Take the bandana off and skip your set's colors to stay low key. ${FIT.filter(f=>f.p>0&&(BRANDS_ON||!f.brand)).length} pieces in stock. Cash ${money(P.cash)}</p>`,items)}
  if(cat==='brand')return menu(p.name+' · BRANDS',`<p>Real labels. Cash ${money(P.cash)}</p>`,[{l:'‹ Back',r:'',f:()=>dripShop(p)}].concat(BRANDS.map(b=>({l:`<b>${b}</b> <small>(${FIT.filter(f=>f.brand===b).length})</small>`,r:'',f:()=>dripShop(p,'brand:'+b)}))));
- const bc=cat.startsWith('brand:')?cat.slice(6):null,L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:bc?f.brand===bc:f.slot===cat&&!f.brand));
- const items=[{l:'‹ Back',r:'',f:()=>dripShop(p,bc?'brand':undefined)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
+ const PT=cat.split('|'),bc=PT[0].startsWith('brand:')?PT[0].slice(6):null,up=PT.length>1?PT.slice(0,-1).join('|'):'brand',sub=PT[1],ln=PT[2];
+ if(bc&&FIT.some(f=>f.brand===bc&&f.line)&&!(sub==='clothes'||ln)){const B=FIT.filter(f=>f.brand===bc),bk={l:'‹ Back',r:'',f:()=>dripShop(p,up)};
+  if(!sub)return menu(p.name+' · '+bc.toUpperCase(),`<p>Cash ${money(P.cash)}</p>`,[bk,{l:'<b>Clothes</b> <small>('+B.filter(f=>f.slot!=='shoes').length+')</small>',r:'',f:()=>dripShop(p,cat+'|clothes')},{l:'<b>Shoes</b> <small>('+B.filter(f=>f.slot==='shoes').length+')</small>',r:'',f:()=>dripShop(p,cat+'|shoes')}]);
+  const lines=[...new Set(B.filter(f=>f.line).map(f=>f.line))],its=[bk];for(const x of (BLINES[bc]||lines)){const n=B.filter(f=>f.line===x).length;its.push({l:`<b>${esc(bc)} ${x}</b> <small>(${n?n:'coming soon'})</small>`,r:'',dis:!n,f:()=>dripShop(p,cat+'|'+x)})}
+  return menu(p.name+' · '+bc.toUpperCase()+' · SHOES',`<p>Pick a model. Cash ${money(P.cash)}</p>`,its)}
+ const L=FIT.filter(f=>f.p>0&&(cat==='prem'?f.prem:bc?f.brand===bc&&(sub==='clothes'?f.slot!=='shoes':ln?String(f.line)===ln:true):f.slot===cat&&!f.brand));
+ const items=[{l:'‹ Back',r:'',f:()=>dripShop(p,bc?up:undefined)}].concat(L.map(f=>{const own=P.closet.includes(f.id),on=P.fit[f.slot]===f.id,lock=f.prem&&!pm&&!own;
   return{l:fIcoTag(f.id)+(f.prem?'<b style="color:#ffd23f">★</b> ':'')+f.n+fitTag(f),r:on?'WEARING':own?'OWNED':lock?'PREMIUM':money(f.p),f:()=>fitView(p,cat,f.id)}}));
- menu(p.name+' · '+(cat==='prem'?'PREMIUM':bc?bc.toUpperCase():DSLOT[cat]),FPHTML+`<p>${cat==='prem'&&!pm?'Premium members can buy these. ':''}Point at a piece to see it on you. Tap it for the full look and to buy. Cash ${money(P.cash)}</p>`,items);fitPrevHook();
+ menu(p.name+' · '+(cat==='prem'?'PREMIUM':bc?(bc+(ln?' '+ln:sub==='clothes'?' · clothes':'')).toUpperCase():DSLOT[cat]),FPHTML+`<p>${cat==='prem'&&!pm?'Premium members can buy these. ':''}Point at a piece to see it on you. Tap it for the full look and to buy. Cash ${money(P.cash)}</p>`,items);fitPrevHook();
  const first=L.find(f=>!P.closet.includes(f.id))||L[0];if(first)setTimeout(()=>fitPrevDraw(first.id),0)};
 /*DRIPPV-END*/
 
