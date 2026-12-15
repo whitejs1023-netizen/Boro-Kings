@@ -847,8 +847,10 @@ function rapDraw(G,R2){const X0=40,W=400,HL=96,Y=24;R2('#000d',X0-6,Y-8,W+12,G.r
 /* rap charts: rivals ranked by fame */
 const RAPR=[['Lil Tremor','Brownsville',4],['Kidd Vapor','Bushwick',9],['Mook Da Menace','Mott Haven',15],['Nita Blaze','Jamaica',22],['Big Murk','Newark',32],['Ghost Ricco','Harlem',45],['Yung Static','Canarsie',60],['Sha Rush','Paterson',80],['Kash Malone','Flatbush',105],['Queen Kaos','Bronx',140],['Polo Pharoah','Asbury Park',190],['King Kairo','Bed-Stuy',260]];
 function rapInit(){const m=P.music;if(m.skill==null)m.skill=0;if(m.hits==null)m.hits=0;if(!m.riv)m.riv=RAPR.map(([n,h,f],i)=>({n,h,f,i,beat:0,last:0}))}
-function rapChart(){rapInit();const m=P.music,me={n:P.name+' (you)',f:m.fame,me:1};const all=[...m.riv,me].sort((a,b)=>b.f-a.f);return all}
-function rapDay(){rapInit();for(const r of P.music.riv)r.f=Math.round(r.f*(1+rnd(0,.025))+rnd(0,1.2)*(r.i<6?1:0))}
+const FAME_MAX=30000;function capFame(){const m=P&&P.music;if(!m)return;if(typeof m.fame!=='number'||!isFinite(m.fame))m.fame=0;else if(m.fame>FAME_MAX)m.fame=FAME_MAX;if(m.riv)for(const r of m.riv)if(r.f>FAME_MAX)r.f=FAME_MAX}
+function fameTxt(f){f=Math.round(+f||0);return f>=FAME_MAX?FAME_MAX.toLocaleString()+' (MAX)':f.toLocaleString()}
+function rapChart(){rapInit();capFame();const m=P.music,me={n:P.name+' (you)',f:m.fame,me:1};const all=[...m.riv,me].sort((a,b)=>b.f-a.f);return all}
+function rapDay(){rapInit();for(const r of P.music.riv)r.f=Math.min(FAME_MAX,Math.round(r.f*(1+rnd(0,.025))+rnd(0,1.2)*(r.i<6?1:0)))}
 function rapNeed(r){return Math.min(.92,.42+r.i*.042+rnd(-.03,.03))}
 function rapBattle(r,back){rapInit();const m=P.music;if(r.last===P.day)return note(`${r.n} already battled you today. Run it back tomorrow.`,'#ff8f99');r.last=P.day;const need=rapNeed(r);
  enterStory({bg:r.i>=9?'stage':'park',who:r.n,title:'Battle'});runGame('rap',{n:8+Math.min(6,r.i>>1),bpm:84+r.i*4,half:.08+r.i*.035,rival:{n:r.n,need}},(sc,h)=>{const w=sc>=need;
@@ -858,7 +860,7 @@ function rapBattle(r,back){rapInit();const m=P.music;if(r.last===P.day)return no
   else{const fl=Math.max(1,Math.round(m.fame*.04));m.fame=Math.max(0,m.fame-fl);r.f+=2;storyBox(r.n,`<b class="st">${esc(r.n).toUpperCase()} WON</b><br>${Math.round(sc*100)}% but you needed ${Math.round(need*100)}%. Fame −${fl}. Get more reps in the booth: skill makes the timing window bigger.`,[{l:'DONE',f:()=>{exitStory();back&&back()}}])}})}
 function rapPractice(cost){if(cost&&P.cash<cost)return note('Need '+money(cost),'#ff3344');P.cash-=cost||0;enterStory({bg:'studio',who:'DJ Smoke',title:'Practice'});
  runGame('rap',{n:10,bpm:80+Math.round(rapSk()/5)},(sc,h,G)=>storyBox('DJ Smoke',`<b class="st">PRACTICE DONE</b><br>${h}/10 on beat, best combo ${G.best}. Skill now <b>${Math.round(rapSk())}</b>/100. Higher skill = bigger timing window and better songs.`,[{l:'DONE',f:exitStory}]))}
-function rapSong(sc,h,G){const m=P.music,qv=sc*.7+rapSk()/100*.3,hit=qv+bmBonus*.12>=.72;let q=Math.round((2+qv*14+m.fame*.05)*(hit?1.6:1)*(1+bmBonus));m.songs++;m.fame+=q;m.last=P.day;if(hit)m.hits++;
+function rapSong(sc,h,G){const m=P.music,qv=sc*.7+rapSk()/100*.3,hit=qv+bmBonus*.12>=.72;let q=Math.round((2+qv*14+m.fame*.05)*(hit?1.6:1)*(1+bmBonus));m.songs++;m.fame+=q;capFame();m.last=P.day;if(hit)m.hits++;
  return{q,hit,txt:`${h}/${G?G.n:8} bars on beat${G?`, best combo ${G.best}`:''}. ${hit?'<b style="color:#ffd23f">THIS ONE IS A HIT!</b>':qv>.5?'Solid track.':'Rough, but it\'s out.'} Fame +${q} (now ${m.fame}). Skill ${Math.round(rapSk())}.`}}
 
 /* ---------- BANKS, STORES, HEISTS, CASINO + STREET DICE ---------- */
@@ -1001,7 +1003,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v62','this update','BEAT MAKER FIX: each beat can only be sold once. Saving the exact same beat again after you sell it no longer lets you sell it again, sold beats stop earning lease money, and the Dead Fresh beat from the barbershop can only be bought and sold once.'],
+['v63','this update','FAME CAP: music fame now maxes out at 30,000. Anything that would push you past it stops at 30,000, saves above it are brought down to 30,000, and your fame shows as 30,000 (MAX) in MUSIC, the rap chart and the global fame board. NPC rappers and the online board are capped too.'],
+['v62','1796939000-v62','BEAT MAKER FIX: each beat can only be sold once. Saving the exact same beat again after you sell it no longer lets you sell it again, sold beats stop earning lease money, and the Dead Fresh beat from the barbershop can only be bought and sold once.'],
 ['v61','1796938000-v61','CLOTHING BRAND: start your own label from the computer (new 🧵 BRAND app). Draw your own clothes pixel by pixel in the Design Studio with pen, fill, mirror, undo and letter stamps, pick the color of the piece and see it on your character as you draw. Make tees, tanks, hoodies, crewnecks, shorts, sweatpants, fitted caps and beanies with a big front print, a small chest logo or an all-over print. Make one for yourself and wear it (it shows in your CLOSET), then make drops that sell by themselves while you play. Grow followers by wearing your stuff around the city, posting on FLIKZ, pop-up shops, gifting influencers, a Lil Static collab and a Fashion Week runway show. Buy gear in the WORKSHOP up to a flagship store on Canal St. 35-mission story in 5 chapters with Kaz, Ms. Dottie, Lil Static and a bootlegger named Vince Canal.'],
 ['v60','1796937000-v60','STREAMER CAREER: become a streamer on Glitch or StreamTube. Buy one of 12 stream PCs (from a $400 laptop to a $150,000 Quantum Battlestation) plus gear and an IRL backpack rig at the new TECH stores (8 across the city). Better PCs mean better stream quality, more viewers and more followers per hour. Go live from your crib (🎥 Go live) or IRL from the phone, pick from 46 things to do on stream (gaming, just chatting, freestyles, food tours, subway IRL, collabs, charity streams, subathons, tournaments and more), handle raids, donations, trolls, sub trains and sponsors in chat, and work through a 30-mission story from your first stream to Streamer of the Year. Open phone › STREAM.'],
 ['v59','1796936000-v59','CUT UP: weave through highway traffic at 50+ mph to chain NEAR MISSES and CLOSE CALLS into combos (crash and you lose it). Highways now fill up with traffic when you cut up. It\'s illegal: every near miss adds heat, a cop who sees it chases you, and big combos can get you a speed camera ticket (up to $2,500) or Highway Patrol on your tail. STREAMERS get cut-up battle invites in the new CUT UP app: put up the stake, go live on the highway for 60 seconds with chat watching, most points takes the pot and their followers. 6 rivals from Lil Lane Change up to the king, Squeez Benz.'],
@@ -1971,9 +1974,9 @@ function hoopsTab(){const hb=hbInit(),sk=hoopSk(),E=P.ls&&P.ls.edu,items=[];let 
  if(hb.hist.length)h+='<p style="color:var(--ink)"><b>SEASONS</b><br>'+hb.hist.slice(-8).map(x=>`Age ${x.age} · ${esc(x.team)} ${x.w}-${x.l} · ${x.ppg} ppg`).join('<br>')+'</p>';
  const ct=POIS.filter(p=>p.type==='court').sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(ct)items.push({l:'Set waypoint: nearest court '+esc(ct.name),r:'GPS',f:()=>{waypoint={x:ct.x,y:ct.y};note('Waypoint: '+ct.name);closeMenu()}});
  menu('PHONE · HOOPS',h,items,'HOOPS')}
-function rapChartHtml(){const all=rapChart();return `<div style="margin:6px 0">${all.map((r,i)=>`<div style="display:flex;justify-content:space-between;padding:2px 4px;${r.me?'background:#b070ff33;color:#fff;font-weight:bold':'color:var(--ink)'}"><span>#${i+1} ${esc(r.n)}${r.h?` <small style="color:#9a98a8">${esc(r.h)}</small>`:''}${r.beat?` <small style="color:#7dff6a">beat ×${r.beat}</small>`:''}</span><span>${r.f} fame</span></div>`).join('')}</div>`}
+function rapChartHtml(){const all=rapChart();return `<div style="margin:6px 0">${all.map((r,i)=>`<div style="display:flex;justify-content:space-between;padding:2px 4px;${r.me?'background:#b070ff33;color:#fff;font-weight:bold':'color:var(--ink)'}"><span>#${i+1} ${esc(r.n)}${r.h?` <small style="color:#9a98a8">${esc(r.h)}</small>`:''}${r.beat?` <small style="color:#7dff6a">beat ×${r.beat}</small>`:''}</span><span>${fameTxt(r.f)} fame</span></div>`).join('')}</div>`}
 function rapBattleItems(back){const all=rapChart(),me=all.findIndex(x=>x.me),ab=all.slice(Math.max(0,me-3),me).filter(r=>!r.me),be=all.slice(me+1,me+2);
- return [...ab.reverse(),...be].map(r=>({l:`Battle ${esc(r.n)} <small>(#${all.indexOf(r)+1} · ${r.f} fame · ${r.i<4?'easy':r.i<8?'medium':'hard'})</small>`,r:r.last===P.day?'tomorrow':'BATTLE',dis:r.last===P.day,f:()=>rapBattle(r,back)}))}
+ return [...ab.reverse(),...be].map(r=>({l:`Battle ${esc(r.n)} <small>(#${all.indexOf(r)+1} · ${fameTxt(r.f)} fame · ${r.i<4?'easy':r.i<8?'medium':'hard'})</small>`,r:r.last===P.day?'tomorrow':'BATTLE',dis:r.last===P.day,f:()=>rapBattle(r,back)}))}
 function runGame(type,o,done){S.game={type,o,done,i:0,n:o.n||(type==='rap'?8:type==='hoop'?5:type==='gun'?8:5),hits:0,t:0,res:[]};const G=S.game;
  if(type==='math')nextQ();else if(type==='rap'){rapInit();rapSetup(G,o);storyBox(S.who,'<b class="st">RHYTHM</b><br>Notes slide toward the line on the beat. Press SPACE or click right when a note hits the line. Bright green = PERFECT. Listen to the click track. Mashing costs you.',[])}
  else if(type==='hoop'){hoopSetup(G,o);storyBox(S.who,`<b class="st">SHOOT</b><br>Press SPACE or click when the white bar is in the green.${o.opp!=null?' After each of your shots the other side shoots back. Outscore them. Ties go to overtime.':''} More hoop skill = bigger green zone.`,[])}
@@ -2306,7 +2309,7 @@ function storyTab(){if(GM==='online')return jobsTab();const items=[];for(const k
  menu('PHONE · STORY',`<p>Story missions pause the street and play out in story mode. Completed: <b style="color:#ffd23f">${Math.min(P.misDone,MIS_TOTAL)}/${MIS_TOTAL}</b></p>`,items,'STORY')}
 function lifeDay(){const msgs=[];const j=P.job;
  if(j.on&&j.last<P.day-1&&P.day>2){j.miss++;if(j.miss>=3){j.on=false;j.miss=0;note('Mr. Hamid fired you for missing shifts.','#ff3344')}else note(`You missed your deli shift (${j.miss}/3 strikes).`,'#ff8f99')}else if(j.on&&j.last===P.day-1)j.miss=0;
- const m=P.music;if(m.songs){const st=Math.round(m.fame*22+m.songs*12);P.cash+=st;msgs.push('streams '+money(st));if(m.fame>=20)m.beef+=ri(2,6)+Math.floor(m.fame/40);if(P.day-m.last>5&&m.fame>0)m.fame=Math.max(0,m.fame-2)}
+ const m=P.music;capFame();if(m.songs){const st=Math.round(m.fame*22+m.songs*12);P.cash+=st;msgs.push('streams '+money(st));if(m.fame>=20)m.beef+=ri(2,6)+Math.floor(m.fame/40);if(P.day-m.last>5&&m.fame>0)m.fame=Math.max(0,m.fame-2)}
  let bz=0;for(const[id,,,inc]of BIZ)if(P.biz[id])bz+=Math.round(inc*rnd(.7,1.3));if(P.flags.partner)bz+=300;if(P.flags.ceo)bz+=1500;if(P.flags.pro)bz+=3000;if(bz){P.cash+=bz;msgs.push('business '+money(bz))}
  flDay(msgs);if(P.v3)mobDay(msgs);rapDay();waDay();bankDay(msgs);bodyDay();lsDay(msgs);homeDay();const L=P.love;if(L.kids.some(k=>(k.age||0)<18)){const c=L.kids.filter(k=>(k.age||0)<18).length*(hasNursery()?30:60);if(P.cash>=c){P.cash-=c;msgs.push('kids −'+money(c))}else{P.heat=Math.min(100,P.heat+15);note('Missed child support. A warrant is out.','#ff3344')}}
  if(L.preg&&!L.preg.due&&P.day>=L.preg.reveal)P.events.push('preg');
@@ -2319,7 +2322,7 @@ function lifeTick(dt){if(P.events.length&&state==='play'){const e=P.events.shift
    note(gang==='opp'?'Opps spotted you. They\'re pulling up!':`${SETN(gang)} hitters found you!`,'#ff3344')}}}
 
 function musicTab(){const m=P.music;rapInit();const st=POIS.filter(p=>p.type==='studio');
- menu('PHONE · MUSIC',`<p style="color:var(--ink)">Songs ${m.songs} · Fame <b style="color:#b070ff">${m.fame}</b> · Beef ${m.beef}<br>Daily streams: ${m.songs?money(Math.round(m.fame*22+m.songs*12)):'$0'}</p><p>Record at a STUDIO. More fame means more streaming money, but once you hit 15 fame, opps start pulling up. At 20+ fame beef builds every day. Drop diss tracks to end it.</p><p style="color:var(--ink)">Skill <b style="color:#7dff6a">${Math.round(m.skill)}/100</b> · Hits ${m.hits}. Skill grows every time you record, practice or battle. It widens your timing window and makes hits easier.</p><p style="color:#ffd23f"><b>RAP CHARTS</b> · battle anyone up to 3 spots above you (one battle per rapper per day). Win to take their fame and climb.</p>${rapChartHtml()}${waHtml()}`,[{l:'<b style="color:#b070ff">BEAT MAKER</b> · make your own beats',r:'OPEN',f:()=>beatMaker(musicTab)},...rapBattleItems(musicTab),...waBattleItems(musicTab),...st.map(p=>({l:'Set waypoint: '+esc(p.name)+' <small>'+BN[p.b]+'</small>',r:'GPS',f:()=>{waypoint={x:p.x,y:p.y};note('Waypoint: '+p.name);closeMenu()}}))],'MUSIC')}
+ menu('PHONE · MUSIC',`<p style="color:var(--ink)">Songs ${m.songs} · Fame <b style="color:#b070ff">${fameTxt(m.fame)}</b> · Beef ${m.beef}<br>Daily streams: ${m.songs?money(Math.round(m.fame*22+m.songs*12)):'$0'}</p><p>Record at a STUDIO. More fame means more streaming money, but once you hit 15 fame, opps start pulling up. At 20+ fame beef builds every day. Drop diss tracks to end it.</p><p style="color:var(--ink)">Skill <b style="color:#7dff6a">${Math.round(m.skill)}/100</b> · Hits ${m.hits}. Skill grows every time you record, practice or battle. It widens your timing window and makes hits easier.</p><p style="color:#ffd23f"><b>RAP CHARTS</b> · battle anyone up to 3 spots above you (one battle per rapper per day). Win to take their fame and climb.</p>${rapChartHtml()}${waHtml()}`,[{l:'<b style="color:#b070ff">BEAT MAKER</b> · make your own beats',r:'OPEN',f:()=>beatMaker(musicTab)},...rapBattleItems(musicTab),...waBattleItems(musicTab),...st.map(p=>({l:'Set waypoint: '+esc(p.name)+' <small>'+BN[p.b]+'</small>',r:'GPS',f:()=>{waypoint={x:p.x,y:p.y};note('Waypoint: '+p.name);closeMenu()}}))],'MUSIC')}
 
 /* ---------- CARS: traffic, carjacking, driving, cop chases, dealers, chop shops ---------- */
 const CM={
@@ -2643,7 +2646,7 @@ function flPost(o){const ig=P.ig;if(ig.day!==P.day){ig.day=P.day;ig.n=0}if(ig.n>
  let likes=Math.round((ig.fol*rnd(.07,.16)+rnd(10,26)+fame*3+P.rep*.2)*o.b*stale*(o.night?1.15:1)*(viral?6:1));
  let gain=Math.round(likes*rnd(.25,.45)+(viral?ig.fol*.3:0));ig.fol+=gain;ig.n++;ig.last=P.day;ig.lastK=o.k;
  const post={img:o.img||flSnap(),cap:o.cap,likes,day:P.day,v:viral?1:0};ig.posts.unshift(post);ig.posts.length=Math.min(ig.posts.length,12);
- const fg=(ig.fol>=500?1:0)+(viral?4:0)+(o.fame||0);if(fg){P.music.fame+=fg}
+ const fg=(ig.fol>=500?1:0)+(viral?4:0)+(o.fame||0);if(fg){P.music.fame+=fg;capFame()}
  if(o.heat){P.heat=Math.min(100,P.heat+o.heat)}if(o.beef){P.music.beef+=o.beef}
  note(`${viral?'🔥 VIRAL! ':''}Flick posted: ${fmtK(likes)} likes, +${fmtK(gain)} followers${fg?' · fame +'+fg:''}${o.heat?' · heat up':''}`,viral?'#ffd23f':'#ff5fa8');
  tone(viral?1175:880,.08,'square',.04);if(!ig.ver&&ig.fol>=10000){ig.ver=1;note('FLIKZ verified you ✓ Blue check unlocked.','#6ad0ff')}
@@ -2813,7 +2816,7 @@ function checkWin(){if(P.set!=='solo'&&!P.wonNJ&&HOODS.filter(h=>h.nj&&!h.safe).
 
 /* ---------- UPDATE ---------- */
 let spawnT=0,discT=0,hudT=0;
-function update(dt){const now=performance.now()/1000;if(GM==='online')wTick();else advance(dt*8);zoomTick(dt);routeTick(dt);if(P.love&&!P.ls)lsInit();lsTick(dt);
+function update(dt){const now=performance.now()/1000;capFame();if(GM==='online')wTick();else advance(dt*8);zoomTick(dt);routeTick(dt);if(P.love&&!P.ls)lsInit();lsTick(dt);
  let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);if(typeof D3!=='undefined'&&D3.on){const r3=d3Move(mx,my,dt);mx=r3[0];my=r3[1]}
  const sp=((keys.ShiftLeft||keys.ShiftRight)?64:38)*(P.body?bStat().spd:1);if(!P.car&&(mx||my)){const l=Math.hypot(mx,my);move(P,mx/l*sp*dt,my/l*sp*dt);P.anim+=dt;P.moving=1}else P.moving=0;
  P.fitCd=Math.max(0,(P.fitCd||0)-dt);P.cd-=dt;P.kick=Math.max(0,(P.kick||0)-dt);P.hitT=Math.max(0,(P.hitT||0)-dt);P.inv_t=Math.max(0,(P.inv_t||0)-dt);
@@ -4337,7 +4340,7 @@ const _v37p=person;person=function(e,isP){if(isP&&P&&P.body){const h=curHt(P.bod
 {const RK={top:[],inc:null,go:null,cur:null,rfT:0,rfF:-1,me:{w:0,l:0}};window.__RK=RK;
  const fmt=n=>Math.round(+n||0).toLocaleString();const rkOpen=()=>{const t=state==='menu'&&$('#panel .wt span');return!!t&&/RANKED RAP/.test(t.textContent)};
  const rkName=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,14);
- const rkF=()=>Math.round((P&&P.music&&P.music.fame)||0);
+ const rkF=()=>Math.min(FAME_MAX,Math.round((P&&P.music&&P.music.fame)||0));
  const rkReport=force=>{if(!P||GM!=='online'||!mwWS())return;const f=rkF(),now=Date.now();if(!force&&f===RK.rfF)return;if(now-RK.rfT<5500)return;RK.rfT=now;RK.rfF=f;mwSend({t:'rf',f})};
  const rkPeers=()=>MP.peers.map(p=>p.presence).filter(q=>q&&typeof q.id==='string'&&typeof q.n==='string');
  // seeded notes so both rappers get the exact same bars
@@ -4361,14 +4364,14 @@ const _v37p=person;person=function(e,isP){if(isP&&P&&P.body){const h=curHt(P.bod
   else if(m.t==='rgo'&&typeof m.bid==='string'){RK.wait=null;const q=rkPeers().find(q=>q.n===m.vs);RK.go={bid:m.bid,vs:String(m.vs||'Rival').slice(0,14),vid:typeof m.vid==='string'?m.vid:q&&q.id,bpm:+m.bpm||92,n:Math.min(40,+m.n||35),half:+m.half||.2,seed:+m.seed||1};note(`🎤 RANKED BATTLE vs ${RK.go.vs}: beat dropping!`,'#ffd23f')}
   else if(m.t==='rres'&&RK.cur&&RK.cur.bid===m.bid){const c=RK.cur;RK.cur=null;const mu=P.music;rapInit();
    if(m.res==='void'){if(state==='story')storyBox('Ranked',`<b class="st">BATTLE CANCELLED</b><br>Nobody finished.`,[{l:'DONE',f:exitStory}]);return}
-   if(m.res==='win'){mu.fame+=m.gain;mu.rw=(mu.rw||0)+1;P.rep+=5;P.cash+=2500;tone(880,.2,'square',.06)}else if(m.res==='loss'){mu.fame=Math.max(0,mu.fame+m.gain);mu.rl=(mu.rl||0)+1}
+   if(m.res==='win'){mu.fame+=m.gain;capFame();mu.rw=(mu.rw||0)+1;P.rep+=5;P.cash+=2500;tone(880,.2,'square',.06)}else if(m.res==='loss'){mu.fame=Math.max(0,mu.fame+m.gain);mu.rl=(mu.rl||0)+1}
    const head=m.res==='win'?'YOU WON THE RANKED BATTLE':m.res==='loss'?`${esc(m.vs).toUpperCase()} WON`:'DEAD EVEN: TIE';
    const body=`${Math.round((m.me||0)*100)}% vs ${esc(m.vs)}'s ${Math.round((m.op||0)*100)}%.<br>`+(m.res==='win'?`Fame <b>+${fmt(m.gain)}</b> and ${money(2500)}.`:m.res==='loss'?`Fame <b>${fmt(m.gain)}</b>. Run it back.`:'No fame changes hands.');
    RK.rfT=0;setTimeout(()=>rkReport(true),300);
    const fin=()=>{if(state==='story')storyBox('Ranked battle',`<b class="st">${head}</b><br>${body}`,[{l:'GLOBAL BOARD',f:()=>{exitStory();rkMenu()}},{l:'DONE',f:exitStory}])};fin();save()}};
  function rkMenu(){if(GM!=='online'||!mwWS()){return menu('PHONE · RANKED RAP','<p>Ranked rap battles need online mode on the game server.</p>',[{l:'BACK',f:()=>phone('ONLINE')}],'ONLINE')}
   const meN=rkName(P.name),ps=rkPeers().filter(q=>rkName(q.n)!==meN);
-  const rows=RK.top.length?RK.top.map((e,i)=>`<tr${rkName(e.n)===meN?' style="color:#ffd23f"':''}><td>#${i+1}</td><td>${esc(e.n)}</td><td style="text-align:right">${fmt(e.f)}</td><td style="text-align:right">${e.w}-${e.l}</td></tr>`).join(''):'<tr><td colspan=4><small>Nobody on the board yet. Be first.</small></td></tr>';
+  const rows=RK.top.length?RK.top.map((e,i)=>`<tr${rkName(e.n)===meN?' style="color:#ffd23f"':''}><td>#${i+1}</td><td>${esc(e.n)}</td><td style="text-align:right">${fameTxt(e.f)}</td><td style="text-align:right">${e.w}-${e.l}</td></tr>`).join(''):'<tr><td colspan=4><small>Nobody on the board yet. Be first.</small></td></tr>';
   const items=[];if(RK.inc&&Date.now()-RK.inc.t<55000)items.push({l:`📨 ${esc(RK.inc.n)} challenged you: answer`,r:'NEW',f:rkInvite});
   for(const q of ps.slice(0,12)){const e=RK.top.find(e=>rkName(e.n)===rkName(q.n));items.push({l:`🎤 Battle <b>${esc(q.n)}</b>`,r:e?fmt(e.f)+' fame':'',dis:!!RK.wait,f:()=>{RK.wait=Date.now();mwSend({t:'rch',to:q.id});note(`Challenge sent to ${q.n}. Waiting for them to accept...`,'#ffd23f');setTimeout(()=>{if(RK.wait&&Date.now()-RK.wait>=59000){RK.wait=null;note('No answer. Challenge expired.','#ff8f99')}},60000);rkMenu()}})}
   items.push({l:'BACK',f:()=>phone('ONLINE')});
@@ -4557,7 +4560,7 @@ function mobMig(m){if(m.v===41)return;m.flags=m.flags||{};
 /* ---------- SAVE ---------- */
 let GM='story';const SKS={story:'borokings_save_v2',online:'borokings_online_v1'};let SK=SKS.story;
 function gameV(){try{return UPDATES[UPDATES.length-1][0]}catch(e){return '?'}}
-function saveObj(){return {P,h:HOODS.map(h=>[h.owner,h.cap]),street,plugPx,log,gv:gameV(),at:Date.now()}}
+function saveObj(){capFame();return {P,h:HOODS.map(h=>[h.owner,h.cap]),street,plugPx,log,gv:gameV(),at:Date.now()}}
 function save(){if(CL.user&&CL.slot){cloudSave();return}try{localStorage.setItem(SK,JSON.stringify(saveObj()))}catch(e){}}
 function saveCode(){return 'BK1:'+btoa(unescape(encodeURIComponent(JSON.stringify(saveObj()))))}
 function readSave(t){t=(t||'').trim();if(/^BK1:/.test(t))t=decodeURIComponent(escape(atob(t.slice(4).replace(/\s/g,''))));const o=JSON.parse(t);if(!o||!o.P||typeof o.P!=='object'||!Array.isArray(o.h))throw new Error('bad');return o}
@@ -4711,7 +4714,7 @@ function frame0(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(state==='play'||state==='menu'){if(state==='menu'){cam.x=clamp(P.x-VW/2,0,MW*TS-VW);cam.y=clamp(P.y-VH/2,0,MH*TS-VH)}}
  render()}
 let glitchN=0,glitchT=0;
-function fixP(){if(!P)return;const N=(k,d,lo,hi)=>{let v=P[k];if(typeof v!=='number'||!isFinite(v))v=d;if(lo!=null)v=Math.max(lo,v);if(hi!=null)v=Math.min(hi,v);P[k]=v};
+function fixP(){if(!P)return;if(P.music)capFame();const N=(k,d,lo,hi)=>{let v=P[k];if(typeof v!=='number'||!isFinite(v))v=d;if(lo!=null)v=Math.max(lo,v);if(hi!=null)v=Math.min(hi,v);P[k]=v};
  N('high',0,0,100);N('hp',P.maxHp||100,1);N('maxHp',100,50);N('armor',0,0,50);N('cash',0,0);N('rep',0,0);N('heat',0,0,100);N('time',600,0,1439);N('day',1,1);N('x',OX*TS+NW*TS/2);N('y',OY*TS+NH*TS/2);
  if(!Array.isArray(P.edibles))P.edibles=[];P.edibles=P.edibles.filter(t=>typeof t==='number'&&isFinite(t));if(!P.stash)P.stash={roll:0,edible:0};if(!P.inv)P.inv={};if(!P.guns||!P.guns.fists)P.guns=Object.assign({fists:1},P.guns||{});if(!W[P.cur]||!P.guns[P.cur])P.cur='fists';
  if(P.acts&&!Array.isArray(P.acts.spots))P.acts.spots=[];if(P.acts)P.acts.spots=P.acts.spots.filter(z=>z&&ACT[z.a]&&isFinite(z.x)&&isFinite(z.y));if(P.wx&&!WXN[P.wx])P.wx='clear';

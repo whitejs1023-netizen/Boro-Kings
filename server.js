@@ -34,9 +34,11 @@ if (world.turfFix !== TURF_FIX) { world.turf = {}; world.seeded = false; world.t
 // ---------- ranked rap battles: server referees, keeps the global fame board ----------
 const battles = new Map(); // id -> {a, b, an, bn, sa, sb, t}
 let bseq = 0;
+const FAME_MAX = 30000; // v63: music fame tops out at 30K
+for (const e of Object.values(world.rap || {})) if (e && e.f > FAME_MAX) e.f = FAME_MAX;
 const rapKey = n => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
 const rapEntry = n => { const k = rapKey(n); if (!k) return null; return world.rap[k] || (world.rap[k] = { n: String(n).slice(0, 14), f: 0, w: 0, l: 0 }); };
-const rapTop = () => Object.values(world.rap).filter(e => e.f > 0 || e.w + e.l > 0).sort((a, b) => b.f - a.f || b.w - a.w).slice(0, 25).map(e => ({ n: e.n, f: e.f, w: e.w, l: e.l }));
+const rapTop = () => Object.values(world.rap).filter(e => e.f > 0 || e.w + e.l > 0).sort((a, b) => b.f - a.f || b.w - a.w).slice(0, 25).map(e => ({ n: e.n, f: Math.min(FAME_MAX, e.f), w: e.w, l: e.l }));
 // ---------- money board: richest online players (kept in the world, so it survives updates) ----------
 const monTop = () => Object.values(world.money).filter(e => e.m > 0).sort((a, b) => b.m - a.m).slice(0, 25).map(e => ({ n: e.n, m: e.m }));
 let monT = null;
@@ -193,7 +195,7 @@ wss.on('connection', ws => {
     }
     if (m.t === 'rf') { // report my music fame for the global board (once every 10s at most)
       const now = Date.now(), f = Math.round(+m.f); if (!(f >= 0 && f <= 5e7) || now - (c.rfT || 0) < 5000 || typeof c.presence.n !== 'string') return;
-      c.rfT = now; const e = rapEntry(c.presence.n); if (!e) return; e.n = c.presence.n; e.f = f; saveWorld(); rapBoard(); return;
+      c.rfT = now; const e = rapEntry(c.presence.n); if (!e) return; e.n = c.presence.n; e.f = Math.min(FAME_MAX, f); saveWorld(); rapBoard(); return;
     }
     if (m.t === 'mf') { // report my money (cash + bank + stash) for the money board
       const now = Date.now(), v = Math.round(+m.m); if (!(v >= 0 && v <= 1e12) || now - (c.mfT || 0) < 5000 || typeof c.presence.n !== 'string') return;
@@ -254,8 +256,8 @@ function rapEnd(b) {
   const ea = rapEntry(b.an), eb = rapEntry(b.bn);
   if (Math.abs(sa - sb) < 0.005) { send(b.wa, { t: 'rres', bid: b.id, res: 'tie', me: sa, op: sb, vs: b.bn, gain: 0 }); send(b.wb, { t: 'rres', bid: b.id, res: 'tie', me: sb, op: sa, vs: b.an, gain: 0 }); return; }
   const aWon = sa > sb, ew = aWon ? ea : eb, el = aWon ? eb : ea;
-  const lf = el ? el.f : 0, gain = Math.min(5000, 15 + Math.round(lf * 0.08)), loss = Math.min(lf, Math.round(lf * 0.04));
-  if (ew) { ew.w++; ew.f += gain; } if (el) { el.l++; el.f = Math.max(0, el.f - loss); }
+  const lf = el ? el.f : 0, gain = Math.max(0, Math.min(5000, 15 + Math.round(lf * 0.08), FAME_MAX - (ew ? ew.f : 0))), loss = Math.min(lf, Math.round(lf * 0.04));
+  if (ew) { ew.w++; ew.f = Math.min(FAME_MAX, ew.f + gain); } if (el) { el.l++; el.f = Math.max(0, el.f - loss); }
   saveWorld();
   send(b.wa, { t: 'rres', bid: b.id, res: aWon ? 'win' : 'loss', me: sa, op: sb, vs: b.bn, gain: aWon ? gain : -loss, f: (ea || {}).f });
   send(b.wb, { t: 'rres', bid: b.id, res: aWon ? 'loss' : 'win', me: sb, op: sa, vs: b.an, gain: aWon ? -loss : gain, f: (eb || {}).f });
