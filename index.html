@@ -999,7 +999,8 @@ const UPDATES=[
 ['v35','1796909000-v35','ONLINE TRAP HOUSE FIX: trap houses you buy online stay yours for good. If another player takes the hood, your trap closes (no payout) until you take it back, instead of vanishing. Traps in your crew\'s hoods now pay out and show on the street. Fixed fake "rivals took your hood" messages online. Buying, hiring for and stocking a trap now saves right away, and the game autosaves every 45 seconds. CHAT FIX: after you send a message, pressing keys no longer sends your old message again.'],
 ['v36','1796910000-v36','WAVY: being high is way more fun. The whole city melts in liquid waves, breathes in and out, rolls side to side, splits into color ghosts and leaves dreamy trails behind everything that moves. Colors cycle through the rainbow, sparkles and smoke rings float up, a dreamy pad hums under the music, and your character has random high thoughts. The higher you are, the harder it hits. Edibles go hardest.'],
 ['v37','1796911000-v37','Really tall characters (over 6\'6") now look taller on the street, up to twice normal size.'],
-['v60','this update','STREAMER CAREER: become a streamer on Glitch or StreamTube. Buy one of 12 stream PCs (from a $400 laptop to a $150,000 Quantum Battlestation) plus gear and an IRL backpack rig at the new TECH stores (8 across the city). Better PCs mean better stream quality, more viewers and more followers per hour. Go live from your crib (🎥 Go live) or IRL from the phone, pick from 46 things to do on stream (gaming, just chatting, freestyles, food tours, subway IRL, collabs, charity streams, subathons, tournaments and more), handle raids, donations, trolls, sub trains and sponsors in chat, and work through a 30-mission story from your first stream to Streamer of the Year. Open phone › STREAM.'],
+['v61','this update','CLOTHING BRAND: start your own label from the computer (new 🧵 BRAND app). Draw your own clothes pixel by pixel in the Design Studio with pen, fill, mirror, undo and letter stamps, pick the color of the piece and see it on your character as you draw. Make tees, tanks, hoodies, crewnecks, shorts, sweatpants, fitted caps and beanies with a big front print, a small chest logo or an all-over print. Make one for yourself and wear it (it shows in your CLOSET), then make drops that sell by themselves while you play. Grow followers by wearing your stuff around the city, posting on FLIKZ, pop-up shops, gifting influencers, a Lil Static collab and a Fashion Week runway show. Buy gear in the WORKSHOP up to a flagship store on Canal St. 35-mission story in 5 chapters with Kaz, Ms. Dottie, Lil Static and a bootlegger named Vince Canal.'],
+['v60','1796937000-v60','STREAMER CAREER: become a streamer on Glitch or StreamTube. Buy one of 12 stream PCs (from a $400 laptop to a $150,000 Quantum Battlestation) plus gear and an IRL backpack rig at the new TECH stores (8 across the city). Better PCs mean better stream quality, more viewers and more followers per hour. Go live from your crib (🎥 Go live) or IRL from the phone, pick from 46 things to do on stream (gaming, just chatting, freestyles, food tours, subway IRL, collabs, charity streams, subathons, tournaments and more), handle raids, donations, trolls, sub trains and sponsors in chat, and work through a 30-mission story from your first stream to Streamer of the Year. Open phone › STREAM.'],
 ['v59','1796936000-v59','CUT UP: weave through highway traffic at 50+ mph to chain NEAR MISSES and CLOSE CALLS into combos (crash and you lose it). Highways now fill up with traffic when you cut up. It\'s illegal: every near miss adds heat, a cop who sees it chases you, and big combos can get you a speed camera ticket (up to $2,500) or Highway Patrol on your tail. STREAMERS get cut-up battle invites in the new CUT UP app: put up the stake, go live on the highway for 60 seconds with chat watching, most points takes the pot and their followers. 6 rivals from Lil Lane Change up to the king, Squeez Benz.'],
 ['v57','1796935000-v57','3D STREET VIEW (new, try it): press V or the 3D button to drop the camera behind your character. Buildings rise up from the real map, streets, parks and rooftops keep their pixel art, and your fit shows on your character. W/S walk, A/D turn, or click the screen to steer with the mouse (Esc frees it). Driving gets a chase cam, night lights up the windows, and your HUD and minimap stay on screen. Press V again for the classic 2D view.'],
 ['v56','1796934000-v56','CLOSET FITS: the CLOSET app shows your character in what you have on, with close-ups of your hat, top, bottoms and shoes. Browse what you own by Tops, Bottoms, Shoes and Hats and point at a piece to see it with your fit. Save up to 20 fits with names, then throw on a whole fit in one tap from MY FITS (update or delete them any time).'],
@@ -5288,5 +5289,285 @@ const _v58ph=phone;phone=function(tab){if(tab==='STREAM')return streamTab();retu
 window.__stream={v8SP,v8SACT,v8SPC,v8STMIS,streamTab,v8sGoLive};
 /* ---------- end v58 STREAMER ---------- */
 
+/* ---------- v61: CLOTHING BRAND: design clothes in a pixel editor, wear them, run your label from the computer, 35-mission story ---------- */
+const CBPAL=['#141416','#f4f4f2','#c0202a','#2a5ad0','#f2c81e','#2f9a4a','#ff7ad9','#8a3ab8','#ff8a2a','#7a7a84','#5ad0ff','#6a3a1a','#e8dcc0','#0e3a20','#b0b0b8','#ffd23f'];
+const CBCOL=[['#141416','Black'],['#f2f2f2','White'],['#9a9ca1','Heather grey'],['#2a2a34','Charcoal'],['#1a2a5a','Navy'],['#2a5ad0','Royal'],['#a81d2a','Red'],['#7a1a2a','Maroon'],['#2f6a3a','Forest'],['#56603a','Olive'],['#e8dcc0','Cream'],['#c8a070','Tan'],['#e88ab0','Pink'],['#6a3a9a','Purple'],['#e8c020','Gold'],['#ff8a2a','Orange'],['#5ad0ff','Sky']];
+const CBPC={
+ tee:{n:'Tee',slot:'shirt',kind:'tee',cost:9,price:45,gear:'sew'},
+ tank:{n:'Tank top',slot:'shirt',kind:'tank',cost:7,price:35,gear:'sew'},
+ hoodie:{n:'Hoodie',slot:'shirt',kind:'hoodie',hood:1,cost:22,price:110,gear:'press'},
+ crew:{n:'Crewneck',slot:'shirt',kind:'sweater',cost:18,price:90,gear:'press'},
+ shorts:{n:'Shorts',slot:'pants',kind:'shorts',cost:12,price:60,gear:'cut'},
+ sweats:{n:'Sweatpants',slot:'pants',kind:'pants',cost:16,price:85,gear:'cut'},
+ cap:{n:'Fitted cap',slot:'hat',hat:'cap',cost:8,price:45,gear:'embroid'},
+ beanie:{n:'Beanie',slot:'hat',hat:'beanie',cost:6,price:35,gear:'embroid'}};
+const CBSZ={big:'Big front print',small:'Small chest logo',all:'All-over print'};
+const CBGEAR={
+ sew:['Used sewing machine',300,'Make tees and tank tops'],
+ press:['Screen-print press',2500,'Make hoodies and crewnecks. Prints come out cleaner (+5 quality)'],
+ cut:['Cut & sew table',4000,'Make shorts and sweatpants'],
+ embroid:['Embroidery machine',6000,'Make fitted caps and beanies (+5 quality)'],
+ ware:['Warehouse in Bushwick',15000,'Drops up to 2,000 pieces, and every piece costs 20% less to make'],
+ pr:['PR team',25000,'+40% new followers from everything you do'],
+ store:['Flagship store on Canal St',60000,'Your pieces sell every day even with no new drop, +50% sales']};
+const CBTIER=[{n:'Cheap',m:.6,dem:1.6},{n:'Fair',m:1,dem:1},{n:'Hype',m:1.8,dem:.55},{n:'Luxury',m:3.5,dem:.22}];
+const CBFONT={A:'111101111101101',B:'110101110101110',C:'111100100100111',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'111100101101111',H:'101101111101101',I:'111010010010111',J:'001001001101111',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'111101101101111',P:'111101111100100',Q:'111101101111001',R:'110101110101101',S:'111100111001111',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111','0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001001010010','8':'111101111101111','9':'111101111001111','!':'010010010000010','-':'000000111000000','.':'000000000000010',' ':'000000000000000','$':'011110010011110','&':'010101010101011'};
+const cbB=()=>P&&P.cb&&P.cb.on?P.cb:null;
+const cbFol=n=>{const B=cbB();if(!B)return 0;n=Math.round(n*(B.gear.pr?1.4:1));B.fol+=n;return n};
+function cbInit(){if(!P.cb)P.cb={on:0};const B=P.cb;B.designs=B.designs||[];B.gear=B.gear||{};B.st=B.st||{};B.log=B.log||[];B.fol=B.fol||0;B.hype=B.hype||0;B.rev=B.rev||0;B.sold=B.sold||0;B.drops=B.drops||0;B.next=B.next||1;B.m=B.m||0;return B}
+function cbLog(t){const B=cbB();if(!B)return;B.log.unshift('Day '+P.day+' · '+t);B.log.length=Math.min(B.log.length,40)}
+/* ----- drawing a design on the body ----- */
+function cbCrop(D){let x0=16,y0=16,x1=-1,y1=-1;D.px.forEach((r,j)=>{for(let i=0;i<16;i++)if(r[i]!=='.'){x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}});
+ if(x1<0)return null;return D.px.slice(y0,y1+1).map(r=>r.slice(x0,x1+1))}
+function cbPalMap(D){const m={};(D.pal||CBPAL).forEach((c,i)=>m[i.toString(16)]=c);return m}
+function cbFD(D){const pc=CBPC[D.pc]||CBPC.tee;const art=()=>{const r=cbCrop(D);return r?[r,cbPalMap(D)]:null};
+ if(pc.slot==='shirt')return{top(G){const a=art();if(!a)return;const[rows,pal]=a,{sw,ySh,Tl}=G;
+   if(D.sz==='all'){BRD.clip(G,BRD.torsoPts(G,0),()=>BRD.tile(G,rows,pal,-sw-2,ySh-1,sw+2,G.yHip+2,.17));return}
+   const cw=D.sz==='small'?Math.min(.2,sw*.45/16):sw*1.12/16,w=rows[0].length*cw,h=rows.length*cw,
+    x=D.sz==='small'?sw*.36-w/2:-w/2,y=D.sz==='small'?ySh+Tl*.22:ySh+Tl*.18+Math.max(0,(16*cw-h)*.25);G.bmp(rows,pal,x,y,cw)},
+  arm(G){if(D.sz!=='all'||G.sleeve==='n')return;const a=art();if(!a)return;const{wx,wr,aw,x0,x1,ySh}=G,yb=G.sleeve==='s'?ySh+G.Tl*.44:wr-1.6;
+   BRD.clip(G,[[x0,ySh],[x1,ySh],[wx+aw*.6,yb],[wx-aw*.6,yb]],()=>BRD.tile(G,a[0],a[1],Math.min(x0,wx)-2,ySh,Math.max(x1,wx)+2,yb,.17))}};
+ if(pc.slot==='pants')return{bot(G){const a=art();if(!a)return;const[rows,pal]=a,yEnd=pc.kind==='shorts'?G.kneeY+1.2:G.ankY;
+   if(D.sz==='all'){for(const s of[-1,1])BRD.clip(G,BRD.legPts(G,s,G.yHip-.5,yEnd),()=>{const q=G.xAt(s,G.yHip);BRD.tile(G,rows,pal,q[0]-3,G.yHip-.5,q[1]+5,yEnd,.17)});return}
+   const q=G.xAt(1,G.yHip+3),wd=q[1]-q[0],cw=wd*(D.sz==='small'?.4:.8)/16,w=rows[0].length*cw;G.bmp(rows,pal,(q[0]+q[1])/2-w/2,G.yHip+(D.sz==='small'?3.5:2.2),cw)}};
+ return{hat(G){const a=art();if(!a)return;const[rows,pal]=a,{c,X,Y,k,capY,rx,ry}=G;c.save();c.beginPath();c.ellipse(X,Y+(capY+.2)*k,rx*1.08*k,ry*.95*k,0,Math.PI,Math.PI*2);c.clip();
+  if(D.sz==='all')BRD.tile(G,rows,pal,-rx-2,capY-ry-1,rx+2,capY+.3,.14);
+  else{const cw=rx*(D.sz==='small'?.5:.95)/16,w=rows[0].length*cw,h=rows.length*cw;G.bmp(rows,pal,-w/2,capY-ry*.42-h/2,cw)}c.restore()}}}
+function cbItem(D){const pc=CBPC[D.pc]||CBPC.tee,B=cbB(),f={id:D.id,slot:pc.slot,n:(B&&B.name?B.name+' ':'')+D.n,c:D.col,p:0,d:D.id,mine:1};
+ if(pc.kind)f.kind=pc.kind;if(pc.hood)f.hood=1;if(pc.hat)f.hat=pc.hat;return f}
+function cbReg(){for(let i=FIT.length-1;i>=0;i--)if(FIT[i].mine)FIT.splice(i,1);for(const k in FI)if(/^cb_/.test(k)){delete FI[k];delete FD[k]}
+ const B=P&&P.cb;if(!B||!B.designs)return;for(const D of B.designs){const f=cbItem(D);FIT.push(f);FI[f.id]=f;FD[D.id]=cbFD(D)}}
+const _v61fi=fitInit;fitInit=function(){if(P)cbInit();cbReg();return _v61fi.apply(this,arguments)};
+const _v61af=applyFit;applyFit=function(){const f=P&&P.fit;if(f){if(['shirt','pants','hat'].some(s=>f[s]&&!FI[f[s]]))cbReg();if(!FI[f.shirt])f.shirt='tee_w';if(!FI[f.pants])f.pants='jn_k';if(!FI[f.hat])f.hat='none'}return _v61af.apply(this,arguments)};
+function cbWorn(){const f=P&&P.fit;if(!f)return[];return['shirt','pants','hat'].map(s=>f[s]).filter(id=>id&&/^cb_/.test(id)&&FI[id])}
+/* ----- quality ----- */
+function cbQual(D){const B=cbB()||{gear:{}};let n=0,sym=0;const cols=new Set();
+ for(let j=0;j<16;j++)for(let i=0;i<16;i++){const ch=D.px[j][i];if(ch!=='.'){n++;cols.add(ch);if(D.px[j][15-i]===ch)sym++}}
+ if(!n)return 0;const cov=n/256;let q=28+Math.min(26,n/3.2)+(cols.size>=2&&cols.size<=6?14:cols.size>6?9:3)+Math.round(sym/n*8)-(cov>.8?10:0)+(D.sz==='all'?4:0);
+ const pc=CBPC[D.pc];if(B.gear.press&&(pc.slot==='shirt'))q+=5;if(B.gear.embroid&&pc.slot==='hat')q+=5;if(D.collab)q+=15;return clamp(Math.round(q),5,100)}
+const cbGrade=q=>q>=90?'S':q>=78?'A':q>=64?'B':q>=48?'C':'D';
+function cbIcon(D,sz){sz=sz||32;const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d'),pal=cbPalMap(D),cw=sz/16;x.fillStyle=D.col;x.fillRect(0,0,sz,sz);
+ D.px.forEach((r,j)=>{for(let i=0;i<16;i++){const q=r[i];if(q!=='.'&&pal[q]){x.fillStyle=pal[q];x.fillRect(i*cw,j*cw,cw,cw)}}});return c.toDataURL()}
+const cbImg=(D,s)=>`<img src="${cbIcon(D,32)}" style="width:${s||22}px;height:${s||22}px;image-rendering:pixelated;vertical-align:middle;border:1px solid #fff4;margin-right:6px">`;
+/* ----- the 35-mission story ----- */
+const CBM=[
+ // chapter 1: Bedroom Brand
+ ['A Name on the Tag','Kaz','named',1,'Kaz is holding up a plain white tee. “Bro, everybody in the hood wears the same three brands. You got taste. Put YOUR name on something.” First step: give your label a name.',300,10],
+ ['The Machine','Ms. Dottie','gear','sew','Ms. Dottie has run a tailor shop in the Garment District for 40 years. “You want to make clothes? Then you need a machine. I got a used one in the back for $300. It still runs like a train.” Buy the sewing machine in the WORKSHOP.',200,10],
+ ['First Sketch','Ms. Dottie','designs',1,'“Everything starts with a drawing, baby.” Open the DESIGN STUDIO and make your first piece. Draw it pixel by pixel, stamp letters on it, pick the color of the shirt. Make it yours.',300,20],
+ ['Wear It Out','Kaz','wear',120,'“Nobody’s gonna buy it if you don’t rock it first.” Make one of your designs for yourself, put it on, and walk around the city in it for 2 minutes.',400,40],
+ ['Twelve Blanks','Ms. Dottie','drops',1,'“Time to make more than one.” Go to DROPS and make your first batch: at least 25 pieces of one design. Pick a fair price for a first drop.',500,30],
+ ['Word Gets Around','Kaz','sold',25,'“People been asking me where I got this shirt.” Sell 25 pieces. Sales come in on their own while you play, and every new day you get a sales report.',800,40],
+ ['Ms. Dottie’s Connect','Ms. Dottie','go','drip','“My cousin runs a drip shop. Walk in there WEARING your stuff and let him see it.” Go to any drip shop in your own piece. (GPS marks the closest one.)',1000,60],
+ // chapter 2: Hype
+ ['The Logo','Kaz','logo',1,'“Every real brand got a logo you can spot from across the street.” In BRAND HQ, set one of your designs as the brand logo. It shows up everywhere your label does.',600,60],
+ ['Flick It','Kaz','posts',1,'“Post it on FLIKZ, bro. Pictures sell clothes.” In MARKETING, post your drop. You get one post a day.',600,80],
+ ['Screen Time','Ms. Dottie','gear','press','“Hoodies are where the money is. For those you need a screen-print press.” Buy the press in the WORKSHOP ($2,500).',800,60],
+ ['Heavyweight','Ms. Dottie','pcs','hoodie,crew','“Now make me a hoodie or a crewneck I’d actually wear to church.” Design a hoodie or a crewneck.',1000,80],
+ ['Pop-Up','Kaz','pop',1,'“My man got an empty storefront on Fordham Road for a day. $500 and it’s ours.” Run a POP-UP SHOP from MARKETING. It sells straight out of your stock.',1200,120],
+ ['250 Strong','Kaz','fol',250,'“We need a real following.” Get your brand to 250 followers. Wear your stuff out, post, run pop-ups.',1500,0],
+ ['Studio Session','Lil Static','go','studio','A text from an unknown number: “yo this Lil Static. saw ur hoodie on FLIKZ. come thru the studio n bring a fit.” Go to any recording studio wearing your brand.',2000,200],
+ // chapter 3: The Line
+ ['Cut & Sew','Ms. Dottie','gear','cut','“Tops are only half a fit. Shorts and sweats need a cut & sew table.” Buy one in the WORKSHOP ($4,000).',1000,80],
+ ['Full Fit','Kaz','full',60,'“Matching sets, bro. Top AND bottoms, all you.” Design shorts or sweatpants, make them for yourself, and walk around in your own top and bottoms for 1 minute.',2000,150],
+ ['Crown Yourself','Ms. Dottie','pcs','cap,beanie','“A hat finishes it.” Buy the embroidery machine and design a fitted cap or a beanie.',2500,150],
+ ['A Real Collection','Ms. Dottie','designs',6,'“One shirt is a merch table. Six pieces is a collection.” Have 6 designs in the studio.',3000,200],
+ ['Sell Out','Kaz','sold',300,'“Let’s empty the shelves.” Sell 300 pieces total.',4000,250],
+ ['Club Night','Kaz','go','club','“Club tonight. Everybody who matters will be there. Wear the newest piece.” Go to any club wearing your brand.',3000,400],
+ ['Bushwick Warehouse','Ms. Dottie','gear','ware','“You’ve outgrown my back room, baby. I’m proud of you.” Buy the warehouse in the WORKSHOP ($15,000). Bigger drops, cheaper to make.',3000,200],
+ // chapter 4: Copycats
+ ['Bootleg','Vince Canal','go','drip:0','Kaz sends a picture: your design, sewn badly, hanging on a rack on Canal St. “Somebody is bootlegging us!” Go to a drip shop in Manhattan wearing your brand and find out who.',4000,300],
+ ['Make Money Moves','Vince Canal','rev',25000,'Vince Canal laughs. “Bootlegs only happen to brands that matter, kid. Make real money and I’ll stop. Maybe.” Make $25,000 in brand sales.',5000,400],
+ ['Big Drop','Kaz','big',500,'“Vince can’t copy what’s already sold out.” Do a single drop of 500 pieces or more.',5000,500],
+ ['Seeding','Kaz','gifts',5,'“Send free pieces to people with followers. That’s how the big brands do it.” Gift pieces to 5 influencers from MARKETING.',4000,500],
+ ['Courtside','Kaz','go','court','“Ballers set trends. Go hoop in it.” Go to a basketball court wearing your brand.',4000,600],
+ ['5K','Kaz','fol',5000,'“We’re close to being a real thing.” Reach 5,000 followers.',8000,0],
+ ['PR Push','Ms. Dottie','gear','pr','“Let somebody else do the talking now.” Hire a PR team in the WORKSHOP ($25,000).',5000,800],
+ // chapter 5: Kingdom
+ ['The Collab','Lil Static','collab',1,'Lil Static’s song is blowing up. “Let’s do a collab drop. My name next to yours.” Start a COLLAB in MARKETING ($5,000). Pick which design gets his name on it.',10000,2000],
+ ['Canal Street Flagship','Ms. Dottie','gear','store','“There’s a store for rent on Canal. Right across from Vince’s bootleg table.” Buy the flagship store ($60,000).',10000,3000],
+ ['Luxury','Ms. Dottie','lux',100,'“Cheap clothes sell. Expensive clothes make a name.” Sell 100 pieces at the Luxury price.',15000,3000],
+ ['Fashion Week','Kaz','show',1,'“Bro. They invited us to Fashion Week.” Throw a runway show from MARKETING ($20,000).',20000,5000],
+ ['Sold Everywhere','Kaz','sold',5000,'“Every borough. Every block.” Sell 5,000 pieces total.',25000,5000],
+ ['Fly Out','Ms. Dottie','go','airport','“Buyers from Paris and Tokyo want a meeting. Go meet them.” Go to an airport wearing your brand.',30000,8000],
+ ['Boro King of Fashion','Kaz','final',1,'“This is it. The whole city knows the name.” Reach 50,000 followers and $250,000 in brand sales to finish the story.',100000,20000]];
+const CBCH=[[0,'Chapter 1: Bedroom Brand'],[7,'Chapter 2: Hype'],[14,'Chapter 3: The Line'],[21,'Chapter 4: Copycats'],[28,'Chapter 5: Kingdom']];
+const cbChap=i=>{let n='';for(const[a,t]of CBCH)if(i>=a)n=t;return n};
+const CBGO={drip:'drip shop',studio:'recording studio',club:'club',court:'basketball court',airport:'airport'};
+function cbProg(m){const B=cbB();if(!B)return[0,1];const[,,ty,v]=m,st=B.st;
+ switch(ty){case'named':return[B.name?1:0,1];case'gear':return[B.gear[v]?1:0,1];case'designs':return[B.designs.length,v];case'wear':return[Math.min(v,st.wear||0),v];
+  case'drops':return[B.drops,v];case'sold':return[B.sold,v];case'logo':return[B.logo?1:0,1];case'posts':return[st.posts||0,v];case'pop':return[st.pop||0,v];case'fol':return[B.fol,v];
+  case'pcs':return[B.designs.some(D=>v.split(',').includes(D.pc))?1:0,1];case'full':return[Math.min(v,st.full||0),v];case'rev':return[B.rev,v];case'big':return[st.big||0,v];
+  case'gifts':return[st.gifts||0,v];case'collab':return[st.collab||0,v];case'lux':return[st.lux||0,v];case'show':return[st.show||0,v];
+  case'go':return[st['go'+B.m]?1:0,1];case'final':return[(B.fol>=50000?.5:0)+(B.rev>=250000?.5:0),1]}return[0,1]}
+function cbCheck(){const B=cbB();if(!B||!B.acc)return;const m=CBM[B.m];if(!m)return;const[a,b]=cbProg(m);if(a<b)return;
+ const[t,who,,,,cash,fol]=m;P.cash+=cash;cbFol(fol);B.acc=0;cbLog('Mission done: '+t);
+ note(`BRAND MISSION ${B.m+1}/35 DONE: ${t}. +${money(cash)}${fol?' +'+fol+' followers':''}`,'#ff7ad9');tone(880,.1);setTimeout(()=>tone(1320,.12),120);
+ if(B.m===13)B.collabOK=1;B.m++;if(B.m>=CBM.length){B.done=1;note('You finished the Clothing Brand story. The whole city wears your name.','#ffd23f')}else note('New brand mission waiting on your computer: '+CBM[B.m][0],'#ff7ad9');if(waypoint&&B.goWp){waypoint=null;B.goWp=0}save()}
+function cbNear(ty,b){let best=null,bd=1e18;for(const p of POIS){if(p.type!==ty||(b!=null&&p.b!==b))continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=p}}return best}
+function cbGoInfo(m){const[ty,b]=String(m[3]).split(':');return{ty,b:b==null?null:+b}}
+function cbStartMission(){const B=cbB(),m=CBM[B.m];if(!m)return;const[t,who,ty,,intro]=m;
+ enterStory({bg:'atelier',who,title:t});
+ storyBox(who,`<b class="st">${esc(cbChap(B.m))} · Mission ${B.m+1}/35: ${esc(t)}</b><br>${esc(intro)}`,[{l:'LET\'S GO',f:()=>{B.acc=1;exitStory();
+  if(ty==='go'){const g=cbGoInfo(m),p=cbNear(g.ty,g.b);if(p){waypoint={x:p.x,y:p.y};B.goWp=1;note('GPS: '+(p.name||CBGO[g.ty])+'. Wear your brand when you get there.','#7dff6a')}}
+  cbCheck()}},{l:'Later',f:exitStory}])}
+/* ----- live world: wearing your stuff, legwork, sales over time ----- */
+let cbT=0,cbS=0;
+setInterval(()=>{const B=cbB();if(!B||!P||state==='title')return;
+ if(state==='play'){const w=cbWorn();if(w.length){B.st.wear=(B.st.wear||0)+1;const sl=w.map(id=>FI[id].slot);if(sl.includes('shirt')&&sl.includes('pants'))B.st.full=(B.st.full||0)+1;
+   if(++cbT%25===0&&!P.car){const n=cbFol(1+Math.random()*(2+B.fol*.0008));if(Math.random()<.35)note(pick(['Somebody on the corner asked where you got your fit.','A girl took a picture of your fit.','“Yo who makes that?” You told him.','Two kids pointed at your hoodie.','A guy asked if you sell those.'])+` (+${n} followers)`,'#ff7ad9')}}
+  const m=CBM[B.m];if(B.acc&&m&&m[2]==='go'&&!B.st['go'+B.m]&&w.length){const g=cbGoInfo(m),p=cbNear(g.ty,g.b);if(p&&Math.hypot(p.x-P.x,p.y-P.y)<40){B.st['go'+B.m]=1;cbStory(m)}}}
+ if(++cbS%30===0)cbSell(.12,false);cbCheck()},1000);
+const CBGOTXT={drip:'The owner holds your piece up to the light. “This is real. I’ll tell people about you.”',studio:'Lil Static looks you up and down. “That’s hard. I’m wearing this in my next video.”',club:'The DJ shouts out your brand on the mic. Phones come out everywhere.',
+ 'drip:0':'Behind the shop you find Vince Canal and a table full of your designs, badly made. He grins. “Flattered?”',court:'Players stop the game to ask where you got your fit. One of them has 200k followers.',airport:'Two buyers in long coats meet you at the gate. “We want your brand in our stores.”'};
+function cbStory(m){note(CBGOTXT[m[3]]||'You made it.','#ff7ad9');cbFol(15+cbB().fol*.02)}
+function cbDemand(D,B){const pc=CBPC[D.pc],tr=CBTIER[D.tier==null?1:D.tier],fresh=D.dropDay!=null?Math.max(1,3-(P.day-D.dropDay)*.5):1,lux=D.tier>=2?1+B.fol/15000:1;
+ return(3+Math.sqrt(B.fol)*1.4+B.fol*.01)*(D.q/60)*tr.dem*lux*(1+B.hype/120)*(B.gear.store?1.5:1)*fresh*(.75+Math.random()*.5)*(pc.slot==='hat'?.8:1)}
+function cbSell(frac,report){const B=cbB();if(!B)return 0;let sold=0,rev=0,top=null,topn=0;
+ for(const D of B.designs){if(!D.stock)continue;let n=cbDemand(D,B)*frac;n=Math.floor(n)+(Math.random()<n%1?1:0);n=Math.min(D.stock,n);if(!n)continue;
+  const price=Math.round(CBPC[D.pc].price*CBTIER[D.tier==null?1:D.tier].m);D.stock-=n;D.sold=(D.sold||0)+n;sold+=n;rev+=n*price;if(D.tier===3)B.st.lux=(B.st.lux||0)+n;if(n>topn){topn=n;top=D}}
+ if(B.gear.store){const sp=Math.round((2+B.fol*.002)*frac*10);if(sp){rev+=sp*40;sold+=sp}}
+ if(sold){P.cash+=rev;B.rev+=rev;B.sold+=sold;cbFol(sold*.4);if(report||sold>=5)note(`${B.name||'Your brand'}: sold ${sold} piece${sold>1?'s':''} for ${money(rev)}${top&&!top.stock?' · '+top.n+' SOLD OUT':''}`,'#ff7ad9');if(report)cbLog(`Sold ${sold} for ${money(rev)}`)}
+ return sold}
+const _v61nd=newDay;newDay=function(){const r=_v61nd.apply(this,arguments);try{const B=cbB();if(B){cbSell(1,true);B.hype=Math.max(0,B.hype*.75-3)}}catch(e){console.error('[v61]',e)}return r};
+/* ----- pixel editor ----- */
+let CBE=null;
+const cbBlank=()=>Array.from({length:16},()=>'.'.repeat(16));
+function cbNew(){const B=cbB();if(!B.gear.sew)return note('Buy a sewing machine in the WORKSHOP first.','#ff8f99');if(B.designs.length>=40)return note('40 designs max. Delete one first.','#ff8f99');
+ CBE={d:{id:null,n:'Design '+B.next,pc:'tee',col:'#141416',sz:'big',px:cbBlank(),pal:CBPAL.slice(),tier:1,stock:0,sold:0},tool:'pen',ci:1,mir:false,undo:[]};cbEditor()}
+function cbEdit(D){CBE={d:JSON.parse(JSON.stringify(D)),tool:'pen',ci:1,mir:false,undo:[]};CBE.d.pal=CBE.d.pal||CBPAL.slice();cbEditor()}
+function cbPrevDraw(){const cv=document.getElementById('cbPrev');if(!cv||!CBE)return;const x=cv.getContext('2d'),D=CBE.d,pc=CBPC[D.pc];x.clearRect(0,0,cv.width,cv.height);x.fillStyle='#1e1a2c';x.fillRect(0,170,cv.width,40);
+ FD.cb_tmp=cbFD(D);const o=Object.assign({},myOutfit()),it={c:D.col,d:'cb_tmp'};
+ if(pc.slot==='shirt')o.top=Object.assign(it,{kind:pc.kind||'tee'});else if(pc.slot==='pants')o.bot=Object.assign(it,{kind:pc.kind||'pants'});else o.hat={t:pc.hat,c:D.col,d:'cb_tmp'};
+ try{drawPerson(x,75,192,1.95*72/Math.max(72,bStat().h),P.body,o,P.age,1)}catch(e){console.error(e)}
+ const z=document.getElementById('cbPrevZ');if(z){const q=z.getContext('2d');q.clearRect(0,0,z.width,z.height);let ht=1;try{ht=80*curHt(P.body,P.age)/72/77.8||1}catch(e){}const[mid,span]=FSLOT[pc.slot]||FSLOT.shirt,kk=Math.min(z.height/(span*ht),z.width/(span*ht*1.1));
+  q.save();q.beginPath();q.rect(0,0,z.width,z.height);q.clip();try{drawPerson(q,z.width/2,z.height/2+mid*ht*kk,kk,P.body,o,P.age,1)}catch(e){}q.restore()}}
+function cbGridDraw(){const cv=document.getElementById('cbGrid');if(!cv||!CBE)return;const x=cv.getContext('2d'),D=CBE.d,pal=D.pal,c=18;x.fillStyle=D.col;x.fillRect(0,0,288,288);
+ for(let j=0;j<16;j++)for(let i=0;i<16;i++){const q=D.px[j][i];if(q!=='.'){x.fillStyle=pal[parseInt(q,16)];x.fillRect(i*c,j*c,c,c)}}
+ x.strokeStyle='rgba(128,128,128,.35)';x.lineWidth=1;for(let i=0;i<=16;i++){x.beginPath();x.moveTo(i*c+.5,0);x.lineTo(i*c+.5,288);x.stroke();x.beginPath();x.moveTo(0,i*c+.5);x.lineTo(288,i*c+.5);x.stroke()}
+ if(CBE.mir){x.strokeStyle='#ff7ad9';x.beginPath();x.moveTo(144,0);x.lineTo(144,288);x.stroke()}}
+function cbSet(i,j,ch){if(i<0||j<0||i>15||j>15)return;const r=CBE.d.px[j];CBE.d.px[j]=r.slice(0,i)+ch+r.slice(i+1)}
+function cbPush(){CBE.undo.push(CBE.d.px.slice());if(CBE.undo.length>40)CBE.undo.shift()}
+function cbFill(i,j,ch){const px=CBE.d.px.map(r=>r.split('')),t=px[j][i];if(t===ch)return;const st=[[i,j]];while(st.length){const[a,b]=st.pop();if(a<0||b<0||a>15||b>15||px[b][a]!==t)continue;px[b][a]=ch;st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}CBE.d.px=px.map(r=>r.join(''))}
+function cbPaint(i,j){const ch=CBE.tool==='erase'?'.':CBE.ci.toString(16);if(CBE.tool==='fill'){cbFill(i,j,ch);if(CBE.mir)cbFill(15-i,j,ch);return}
+ if(CBE.tool==='pick'){const q=CBE.d.px[j][i];if(q!=='.'){CBE.ci=parseInt(q,16);CBE.tool='pen';cbToolsUI()}return}cbSet(i,j,ch);if(CBE.mir)cbSet(15-i,j,ch)}
+function cbStamp(txt){txt=(txt||'').toUpperCase().replace(/[^A-Z0-9!\-.$& ]/g,'').slice(0,8);if(!txt.trim())return note('Type up to 8 letters to stamp.','#ff8f99');cbPush();
+ const lines=txt.length>4?[txt.slice(0,4),txt.slice(4)]:[txt],ch=CBE.ci.toString(16),y0=lines.length>1?2:5;
+ lines.forEach((ln,L)=>{const w=ln.length*4-1,x0=Math.floor((16-w)/2);[...ln].forEach((c,k)=>{const f=CBFONT[c]||CBFONT[' '];for(let r=0;r<5;r++)for(let q=0;q<3;q++)if(f[r*3+q]==='1')cbSet(x0+k*4+q,y0+L*7+r,ch)})})}
+function cbShift(dx,dy){cbPush();const o=CBE.d.px;CBE.d.px=Array.from({length:16},(_,j)=>{let s='';for(let i=0;i<16;i++){const a=i-dx,b=j-dy;s+=a>=0&&a<16&&b>=0&&b<16?o[b][a]:'.'}return s})}
+function cbToolsUI(){const w=document.getElementById('cbTools');if(!w)return;w.querySelectorAll('[data-cbt]').forEach(b=>{const t=b.dataset.cbt,on=t===CBE.tool||t==='mirror'&&CBE.mir;b.style.background=on?'#ff7ad9':'#26203a';b.style.color=on?'#000':'#eee'});
+ document.querySelectorAll('[data-cbc]').forEach(b=>{b.style.outline=+b.dataset.cbc===CBE.ci?'3px solid #fff':'none';b.style.background=CBE.d.pal[+b.dataset.cbc]});
+ const ci=document.getElementById('cbCol');if(ci)ci.value=CBE.d.pal[CBE.ci];const q=document.getElementById('cbQ');if(q){const v=cbQual(CBE.d);q.textContent=v?`Design rating: ${cbGrade(v)} (${v}/100)`:'Draw something!'}}
+const cbBtn=(a,t,extra)=>`<button ${a} style="font:inherit;font-size:11px;background:#26203a;color:#eee;border:1px solid #fff3;padding:5px 7px;margin:2px;cursor:pointer;${extra||''}">${t}</button>`;
+function cbEditor(){const D=CBE.d,pc=CBPC[D.pc],B=cbB();
+ const html=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start">
+ <div><canvas id="cbGrid" width="288" height="288" style="width:288px;height:288px;cursor:crosshair;touch-action:none;image-rendering:pixelated;border:2px solid #ff7ad9"></canvas>
+  <div id="cbPalW" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:6px;width:288px">${D.pal.map((c,i)=>`<button data-cbc="${i}" title="Color ${i+1}" style="height:24px;border:1px solid #0008;background:${c};cursor:pointer"></button>`).join('')}</div>
+  <div style="margin-top:4px;font-size:11px">Change this color: <input type="color" id="cbCol" value="${D.pal[CBE.ci]}" style="vertical-align:middle;width:44px;height:22px;border:0;background:none"></div></div>
+ <div style="flex:1;min-width:170px"><div style="display:flex;gap:6px;align-items:flex-end"><canvas id="cbPrev" width="150" height="200" style="background:#141022;border:1px solid #fff2"></canvas><canvas id="cbPrevZ" width="150" height="150" style="background:#141022;border:1px solid #fff2"></canvas></div>
+  <p id="cbQ" style="color:#ffd23f;margin:4px 0"></p>
+  <div id="cbTools">${cbBtn('data-cbt="pen"','✏️ Pen')}${cbBtn('data-cbt="erase"','🧽 Eraser')}${cbBtn('data-cbt="fill"','🪣 Fill')}${cbBtn('data-cbt="pick"','💧 Pick')}${cbBtn('data-cbt="mirror"','🪞 Mirror')}<br>
+   ${cbBtn('data-cba="undo"','↶ Undo')}${cbBtn('data-cba="clear"','🗑 Clear')}${cbBtn('data-cba="l"','←')}${cbBtn('data-cba="u"','↑')}${cbBtn('data-cba="d"','↓')}${cbBtn('data-cba="r"','→')}<br>${cbBtn('data-cbsave="1"','💾 SAVE DESIGN','background:#2f9a4a;color:#fff;font-weight:bold')}</div>
+  <div style="margin-top:6px;font-size:11px">Stamp letters: <input id="cbTxt" maxlength="8" placeholder="${esc((B.name||'BORO').slice(0,8).toUpperCase())}" style="width:90px;font:inherit;font-size:11px;background:#111;color:#fff;border:1px solid #fff4;padding:3px">${cbBtn('data-cba="stamp"','Stamp')}</div>
+  <div style="margin-top:6px;font-size:11px">Name: <input id="cbNm" maxlength="24" value="${esc(D.n)}" style="width:150px;font:inherit;font-size:11px;background:#111;color:#fff;border:1px solid #fff4;padding:3px"></div>
+  <div style="margin-top:6px;font-size:11px">${esc(pc.n)} color:<br>${CBCOL.map(([c,n])=>`<button data-cbg="${c}" title="${n}" style="width:20px;height:20px;margin:1px;background:${c};border:${c===D.col?'2px solid #ff7ad9':'1px solid #0008'};cursor:pointer"></button>`).join('')}</div>
+ </div></div>`;
+ const pcs=Object.keys(CBPC).filter(k=>B.gear[CBPC[k].gear]),items=[
+  {l:'<b style="color:#7dff6a">💾 Save design</b>',r:'',f:cbSave},
+  {l:`Piece: <b>${esc(pc.n)}</b> <small>(tap to switch${pcs.length<8?', buy gear in WORKSHOP for more':''})</small>`,r:'›',f:()=>{cbRead();const i=pcs.indexOf(D.pc);D.pc=pcs[(i+1)%pcs.length]||'tee';cbEditor()}},
+  {l:`Print: <b>${CBSZ[D.sz]}</b> <small>(tap to switch)</small>`,r:'›',f:()=>{cbRead();const k=Object.keys(CBSZ);D.sz=k[(k.indexOf(D.sz)+1)%k.length];cbEditor()}},
+  {l:'‹ Back without saving',r:'',f:()=>cbHub('studio')}];
+ menu('COMPUTER · BRAND · DESIGN STUDIO',html,items,'BRAND');cbHook()}
+function cbRead(){const n=document.getElementById('cbNm');if(n&&CBE)CBE.d.n=(n.value.trim()||CBE.d.n).slice(0,24)}
+let cbPT=0;
+function cbHook(){const cv=document.getElementById('cbGrid');if(!cv)return;let down=false,last=null;
+ const at=e=>{const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*16),Math.floor((e.clientY-r.top)/r.height*16)]};
+ const go=e=>{const[i,j]=at(e);if(i<0||j<0||i>15||j>15)return;const k=i+','+j;if(k===last)return;last=k;cbPaint(i,j);cbGridDraw();cbToolsUI();clearTimeout(cbPT);cbPT=setTimeout(cbPrevDraw,60)};
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cbPush();down=CBE.tool==='pen'||CBE.tool==='erase';last=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}go(e)});
+ cv.addEventListener('pointermove',e=>{if(down)go(e)});const up=()=>{down=false;last=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ const box=$('#panel');box.querySelectorAll('[data-cbt]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=b.dataset.cbt;if(t==='mirror')CBE.mir=!CBE.mir;else CBE.tool=t;cbToolsUI();cbGridDraw();tone(700,.03)});
+ box.querySelectorAll('[data-cbc]').forEach(b=>b.onclick=e=>{e.stopPropagation();CBE.ci=+b.dataset.cbc;if(CBE.tool==='erase'||CBE.tool==='pick')CBE.tool='pen';cbToolsUI()});
+ box.querySelectorAll('[data-cbg]').forEach(b=>b.onclick=e=>{e.stopPropagation();cbRead();CBE.d.col=b.dataset.cbg;box.querySelectorAll('[data-cbg]').forEach(z=>z.style.border=z===b?'2px solid #ff7ad9':'1px solid #0008');cbGridDraw();cbPrevDraw()});
+ box.querySelectorAll('[data-cba]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.cba;
+  if(a==='undo'){const u=CBE.undo.pop();if(u)CBE.d.px=u}else if(a==='clear'){cbPush();CBE.d.px=cbBlank()}else if(a==='stamp'){const t=document.getElementById('cbTxt');cbStamp(t&&t.value||t&&t.placeholder)}
+  else cbShift(a==='l'?-1:a==='r'?1:0,a==='u'?-1:a==='d'?1:0);cbGridDraw();cbToolsUI();cbPrevDraw()});
+ box.querySelectorAll('[data-cbsave]').forEach(b=>b.onclick=e=>{e.stopPropagation();cbSave()});
+ const ci=document.getElementById('cbCol');if(ci)ci.oninput=()=>{CBE.d.pal[CBE.ci]=ci.value;cbGridDraw();cbToolsUI();clearTimeout(cbPT);cbPT=setTimeout(cbPrevDraw,60)};
+ ['cbTxt','cbNm'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('keydown',e=>e.stopPropagation())});
+ setTimeout(()=>{cbGridDraw();cbToolsUI();cbPrevDraw()},0)}
+function cbSave(){cbRead();const B=cbB(),D=CBE.d;if(!D.px.some(r=>/[^.]/.test(r)))return note('Draw something first.','#ff8f99');D.q=cbQual(D);
+ if(!D.id){D.id='cb_'+B.next++;D.made=P.day;B.designs.push(D);cbLog('New design: '+D.n);note(`Saved ${D.n} (${cbGrade(D.q)} rating). Make it for yourself or drop it in DROPS.`,'#7dff6a')}
+ else{const i=B.designs.findIndex(x=>x.id===D.id);if(i>=0)B.designs[i]=D;for(const k in FICO)if(k.startsWith(D.id+'|'))delete FICO[k];note('Updated '+D.n,'#7dff6a')}
+ delete FD.cb_tmp;cbReg();applyFit();CBE=null;save();cbCheck();cbHub('design',D.id)}
+/* ----- the hub ----- */
+const cbLine=(a,b)=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid #fff1;padding:2px 0"><span>${a}</span><b>${b}</b></div>`;
+function cbHead(B){const lg=B.logo&&B.designs.find(D=>D.id===B.logo);return`<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px">${lg?`<img src="${cbIcon(lg,48)}" style="width:48px;height:48px;image-rendering:pixelated;border:2px solid #ff7ad9">`:''}<div><b style="font-size:15px;color:#ff7ad9">${esc(B.name||'Your brand')}</b><br><small>${fmtK(B.fol)||0} followers · hype ${Math.round(B.hype)} · ${money(B.rev)} in sales</small></div></div>`}
+function cbHub(view,arg){if(P)cbInit();const B=P.cb;
+ if(!PCM){const m=CBM[B.m];return menu('PHONE · BRAND',B.on?cbHead(B)+`<p>Your brand hub runs on a computer. ${m&&!B.done?'Next mission: <b>'+esc(m[0])+'</b>.':''}</p><p><small>Buy a computer for your crib (home upgrades), or a laptop for your room at your mom's, then use it to design clothes, drop them and run the story.</small></p>`:'<p>Start your own CLOTHING BRAND: design clothes in a pixel editor, wear them around the city, sell drops and grow a following. 35-mission story.</p><p><small>You run it from a computer. Buy a computer for your crib (home upgrades), or a laptop for your room at your mom\'s.</small></p>',[{l:'GPS to my crib',r:'',f:()=>{closeMenu();gpsHome()}}],'BRAND')}
+ const back={l:'‹ Brand HQ',r:'',f:()=>cbHub()};let items=[],html='';
+ if(!B.on){html=`<p style="color:#ff7ad9"><b>CLOTHING BRAND</b></p><p>Start your own label. Draw your own clothes pixel by pixel, wear them, make drops, sell them all over the city and grow a following. There's a 35-mission story with Kaz, Ms. Dottie from the Garment District, a rapper named Lil Static, and a bootlegger who copies everything you make.</p>
+  <p>Brand name: <input id="cbBN" maxlength="18" placeholder="BORO STUDIOS" style="font:inherit;background:#111;color:#fff;border:1px solid #fff4;padding:4px;width:180px"></p>`;
+  items=[{l:'<b style="color:#7dff6a">Start my brand</b>',r:'',f:()=>{const el=document.getElementById('cbBN'),n=(el&&el.value.trim()||'').slice(0,18);if(!n)return note('Type a brand name first.','#ff8f99');B.on=1;B.name=n;B.started=P.day;cbLog('Started '+n);tone(880,.08);save();cbHub();setTimeout(cbStartMission,50)}}];
+  menu('COMPUTER · CLOTHING BRAND',html,items,'BRAND');const el=document.getElementById('cbBN');if(el){el.addEventListener('keydown',e=>e.stopPropagation());el.focus()}return}
+ if(!view){const m=CBM[B.m],pr=m?cbProg(m):null,stock=B.designs.reduce((a,D)=>a+(D.stock||0),0);
+  html=cbHead(B)+(m?`<p style="border-left:3px solid #ff7ad9;padding-left:8px"><small>${esc(cbChap(B.m))}</small><br><b>Mission ${B.m+1}/35: ${esc(m[0])}</b><br><small>${B.acc?cbGoal(m)+(pr[1]>1?` · ${fmtK(Math.floor(pr[0]))||0}/${fmtK(pr[1])}`:''):'Tap the mission to start it.'}</small></p>`:'<p style="color:#ffd23f"><b>Story complete. You are the Boro King of Fashion.</b></p>')+
+   cbLine('Designs',B.designs.length)+cbLine('Pieces in stock',stock)+cbLine('Pieces sold',B.sold.toLocaleString())+cbLine('Drops',B.drops);
+  items=[];if(m)items.push({l:`<b style="color:#ff7ad9">▶ ${B.acc?'Mission':'Start mission'} ${B.m+1}: ${esc(m[0])}</b>`,r:'',f:cbStartMission});
+  items.push({l:'🎨 <b>DESIGN STUDIO</b> <small>(draw and edit your clothes)</small>',r:'',f:()=>cbHub('studio')},{l:'📦 <b>DROPS</b> <small>(make stock and sell it)</small>',r:'',f:()=>cbHub('drops')},
+   {l:'📣 <b>MARKETING</b> <small>(FLIKZ, pop-ups, gifts, collabs, shows)</small>',r:'',f:()=>cbHub('mkt')},{l:'🛠 <b>WORKSHOP</b> <small>(machines, warehouse, store)</small>',r:'',f:()=>cbHub('gear')},
+   {l:'📖 <b>STORY</b> <small>(all 35 missions)</small>',r:'',f:()=>cbHub('story')},{l:'🧾 Sales log',r:'',f:()=>cbHub('log')});
+  return menu('COMPUTER · BRAND · '+B.name.toUpperCase(),html,items,'BRAND')}
+ if(view==='studio'){items=[back,{l:'<b style="color:#7dff6a">+ New design</b>',r:'',f:cbNew}].concat(B.designs.map(D=>({l:cbImg(D)+`${esc(D.n)} <small>(${CBPC[D.pc].n}, ${cbGrade(D.q)})</small>`,r:(D.stock||0)+' in stock',f:()=>cbHub('design',D.id)})));
+  return menu('COMPUTER · BRAND · DESIGN STUDIO',cbHead(B)+'<p>Everything you designed. Tap one to wear it, edit it or drop it.</p>',items,'BRAND')}
+ if(view==='design'){const D=B.designs.find(x=>x.id===arg);if(!D)return cbHub('studio');const pc=CBPC[D.pc],own=P.closet.includes(D.id),on=P.fit[pc.slot]===D.id,mk=pc.cost*3;
+  html=`<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><canvas id="cbPrev" width="150" height="200" style="background:#141022;border:1px solid #fff2"></canvas><canvas id="cbPrevZ" width="150" height="150" style="background:#141022;border:1px solid #fff2"></canvas><div>${cbImg(D,64)}<p><b>${esc(D.n)}</b><br>${pc.n} · ${CBSZ[D.sz]}<br>Rating ${cbGrade(D.q)} (${D.q}/100)<br>${D.stock||0} in stock · ${D.sold||0} sold${D.collab?'<br><b style="color:#ffd23f">x Lil Static collab</b>':''}${B.logo===D.id?'<br><b style="color:#ff7ad9">Brand logo</b>':''}</p></div></div>`;
+  items=[{l:'‹ Design studio',r:'',f:()=>cbHub('studio')},
+   own?{l:on?'Take it off':'<b>Wear it</b>',r:on?'WEARING':'',f:()=>{if(on){if(pc.slot==='hat')P.fit.hat='none';else P.fit[pc.slot]=pc.slot==='shirt'?'tee_w':'jn_k';fitChanged()}else wear(D.id);save();cbHub('design',D.id)}}
+     :{l:'<b>Make one for yourself</b>',r:money(mk),f:()=>buy(mk,()=>{P.closet.push(D.id);wear(D.id);note('Made '+D.n+' for yourself. You have it on.','#7dff6a');save()},()=>cbHub('design',D.id))},
+   {l:'✏️ Edit design',r:'',f:()=>cbEdit(D)},{l:'📦 Drop it (make stock)',r:'',f:()=>cbHub('drop',D.id)},
+   {l:B.logo===D.id?'This is your logo':'Set as brand logo',r:'',f:()=>{B.logo=D.id;note('New logo: '+D.n,'#ff7ad9');cbCheck();save();cbHub('design',D.id)}},
+   {l:'<span style="color:#ff8f99">Delete design</span>',r:'',f:()=>D.stock?cbHub('del',D.id):cbDel(D)}];
+  menu('COMPUTER · BRAND · '+D.n.toUpperCase(),html,items,'BRAND');setTimeout(()=>{CBE={d:D};cbPrevDraw();CBE=null},0);return}
+ if(view==='del'){const D=B.designs.find(x=>x.id===arg);if(!D)return cbHub('studio');return menu('DELETE '+D.n.toUpperCase()+'?',`<p>${D.stock} pieces still in stock will be thrown out.</p>`,[{l:'<span style="color:#ff8f99">Delete it anyway</span>',r:'',f:()=>cbDel(D)},{l:'Keep it',r:'',f:()=>cbHub('design',D.id)}],'BRAND')}
+ if(view==='drops'){items=[back].concat(B.designs.map(D=>({l:cbImg(D)+`${esc(D.n)} <small>(${CBTIER[D.tier==null?1:D.tier].n} price, ${money(CBPC[D.pc].price*CBTIER[D.tier==null?1:D.tier].m)})</small>`,r:(D.stock||0)+' left',f:()=>cbHub('drop',D.id)})));
+  if(!B.designs.length)items.push({l:'Design something first',r:'',f:()=>cbHub('studio')});
+  return menu('COMPUTER · BRAND · DROPS',cbHead(B)+'<p>Make a batch of a design and it sells by itself while you play. New drops sell fastest the first few days. Higher prices sell slower, but bigger brands can charge more.</p>',items,'BRAND')}
+ if(view==='drop'){const D=B.designs.find(x=>x.id===arg);if(!D)return cbHub('drops');const pc=CBPC[D.pc],t=D.tier==null?1:D.tier,uc=pc.cost*(B.gear.ware?.8:1),cap=B.gear.ware?2000:500;
+  html=cbHead(B)+`<p>${cbImg(D,40)}<b>${esc(D.n)}</b> · ${D.stock||0} in stock · makes for ${money(uc)} each · sells for <b>${money(pc.price*CBTIER[t].m)}</b></p><p><small>Price: ${CBTIER.map((x,i)=>i===t?'<b style="color:#ff7ad9">'+x.n+'</b>':x.n).join(' · ')}. Bigger drops need the warehouse (max ${cap}).</small></p>`;
+  items=[{l:'‹ Drops',r:'',f:()=>cbHub('drops')},{l:`Price: <b>${CBTIER[t].n}</b> <small>(tap to switch)</small>`,r:money(pc.price*CBTIER[t].m),f:()=>{D.tier=(t+1)%4;cbHub('drop',D.id)}}];
+  for(const q of[25,100,250,500,1000,2000]){const c=Math.round(q*uc);items.push({l:`Make ${q} pieces`,r:money(c),dis:q>cap,f:()=>buy(c,()=>{D.stock=(D.stock||0)+q;D.dropDay=P.day;B.drops++;B.st.big=Math.max(B.st.big||0,q);B.hype+=Math.min(40,q/10);cbLog(`Dropped ${q} ${D.n}`);note(`DROP: ${q} ${D.n} are live. They sell while you play.`,'#ff7ad9');cbCheck();save()},()=>cbHub('drop',D.id))})}
+  return menu('COMPUTER · BRAND · DROP',html,items,'BRAND')}
+ if(view==='mkt'){const st=B.st,post=st.postDay===P.day,pop=st.popDay===P.day,stock=B.designs.reduce((a,D)=>a+(D.stock||0),0);
+  items=[back,{l:'📸 Post your drop on FLIKZ <small>(1 a day)</small>',r:post?'POSTED':'FREE',dis:post||!B.designs.length,f:()=>{st.postDay=P.day;st.posts=(st.posts||0)+1;const n=cbFol(20+B.fol*.06+(P.ig?P.ig.fol*.02:0));B.hype+=25;if(P.ig)P.ig.fol+=Math.round(3+n*.1);note(`Posted your drop on FLIKZ. +${n} brand followers.`,'#ff7ad9');cbCheck();save();cbHub('mkt')}},
+   {l:'🏬 Pop-up shop for a day <small>(sells out of your stock)</small>',r:pop?'DONE TODAY':'$500',dis:pop||!stock,f:()=>buy(500,()=>{st.popDay=P.day;st.pop=(st.pop||0)+1;B.hype+=30;const s=cbSell(4,false);const n=cbFol(10+s*.8);note(`Pop-up: line around the block. Sold ${s} pieces, +${n} followers.`,'#ff7ad9');cbCheck();save()},()=>cbHub('mkt'))},
+   {l:'🎁 Gift 5 pieces to an influencer',r:stock>=5?'5 PIECES':'NEED 5 IN STOCK',dis:stock<5,f:()=>{let left=5;for(const D of B.designs){const k=Math.min(left,D.stock||0);D.stock-=k;left-=k;if(!left)break}st.gifts=(st.gifts||0)+1;const n=cbFol(30+B.fol*.03);B.hype+=15;note(`${pick(['@kaylaxo','@bronxbarbie','@qnsfinest','@bk.dripdaily','@sneakerjoey','@si_sneaks'])} posted your piece. +${n} followers.`,'#ff7ad9');cbCheck();save();cbHub('mkt')}}];
+  if(B.collabOK||B.m>=28)items.push({l:'🎤 Collab drop with Lil Static',r:'$5,000',f:()=>cbHub('collab')});
+  if(B.m>=31||st.show)items.push({l:'👠 Runway show at Fashion Week',r:'$20,000',f:()=>buy(20000,()=>{st.show=(st.show||0)+1;B.hype+=200;const n=cbFol(2000+B.fol*.2);cbLog('Runway show');note(`Your runway show was the talk of Fashion Week. +${n} followers.`,'#ffd23f');cbCheck();save()},()=>cbHub('mkt'))});
+  return menu('COMPUTER · BRAND · MARKETING',cbHead(B)+'<p>Hype makes everything sell faster. It cools off a little every day.</p>',items,'BRAND')}
+ if(view==='collab'){items=[{l:'‹ Marketing',r:'',f:()=>cbHub('mkt')}].concat(B.designs.filter(D=>!D.collab).map(D=>({l:cbImg(D)+esc(D.n),r:'$5,000',f:()=>buy(5000,()=>{D.collab=1;D.n=(D.n+' x Lil Static').slice(0,30);D.q=cbQual(D);D.dropDay=P.day;B.st.collab=(B.st.collab||0)+1;B.hype+=120;cbFol(800+B.fol*.1);cbReg();cbLog('Collab: '+D.n);note(`${D.n} is out. Lil Static posted it to his fans.`,'#ffd23f');cbCheck();save()},()=>cbHub('design',D.id))})));
+  return menu('COMPUTER · BRAND · COLLAB',cbHead(B)+'<p>Pick the design that gets Lil Static\'s name on it. It gets a quality boost, a wave of hype, and sells like a brand-new drop. Drop more of it after.</p>',items,'BRAND')}
+ if(view==='gear'){items=[back].concat(Object.entries(CBGEAR).map(([k,[n,c,d]])=>({l:`<b>${n}</b> <small>${d}</small>`,r:B.gear[k]?'OWNED':money(c),dis:!!B.gear[k],f:()=>buy(c,()=>{B.gear[k]=1;cbLog('Bought '+n);note('Bought '+n+'.','#7dff6a');if(k==='press'||k==='embroid')B.designs.forEach(D=>D.q=cbQual(D));cbCheck();save()},()=>cbHub('gear'))})));
+  return menu('COMPUTER · BRAND · WORKSHOP',cbHead(B)+'<p>Better gear unlocks more pieces and makes better clothes.</p>',items,'BRAND')}
+ if(view==='story'){html=cbHead(B)+CBM.map((m,i)=>{const ch=CBCH.find(c=>c[0]===i);return(ch?`<p style="color:#ffd23f;margin:8px 0 2px"><b>${ch[1]}</b></p>`:'')+`<div style="padding:2px 0;color:${i<B.m?'#7dff6a':i===B.m?'#ff7ad9':'#777'}">${i<B.m?'✓':i===B.m?'▶':'○'} ${i+1}. ${i<=B.m?esc(m[0]):'???'}${i===B.m?' <small>· '+cbGoal(m)+'</small>':''}</div>`}).join('');
+  return menu('COMPUTER · BRAND · STORY',html,[back],'BRAND')}
+ if(view==='log'){return menu('COMPUTER · BRAND · SALES LOG',cbHead(B)+(B.log.length?B.log.map(l=>`<div><small>${esc(l)}</small></div>`).join(''):'<p>Nothing yet.</p>'),[back],'BRAND')}}
+function cbGoal(m){const[,,ty,v]=m;switch(ty){case'named':return'Name your brand';case'gear':return'Buy the '+(CBGEAR[v]||[''])[0];case'designs':return`Have ${v} design${v>1?'s':''}`;
+ case'wear':return`Wear your brand around the city (${Math.round(v/60)} min)`;case'drops':return'Make a drop';case'sold':return`Sell ${v.toLocaleString()} pieces`;case'logo':return'Set a brand logo';case'posts':return'Post on FLIKZ from MARKETING';
+ case'pcs':return'Design a '+String(v).split(',').map(k=>CBPC[k].n.toLowerCase()).join(' or ');case'pop':return'Run a pop-up shop';case'fol':return`Reach ${v.toLocaleString()} followers`;case'full':return'Wear your own top and bottoms (1 min)';
+ case'rev':return`Make ${money(v)} in sales`;case'big':return`One drop of ${v}+ pieces`;case'gifts':return`Gift to ${v} influencers`;case'collab':return'Do a collab drop';case'lux':return`Sell ${v} pieces at Luxury price`;case'show':return'Throw a runway show';
+ case'final':return'50,000 followers and $250,000 in sales';case'go':{const g=cbGoInfo(m);return'Go to a '+CBGO[g.ty]+(g.b!=null?' in '+BN[g.b]:'')+' wearing your brand'}}return''}
+function cbDel(D){const B=cbB();B.designs=B.designs.filter(x=>x!==D);P.closet=P.closet.filter(id=>id!==D.id);if(B.logo===D.id)B.logo=null;for(const s of['shirt','pants','hat'])if(P.fit[s]===D.id)P.fit[s]=s==='shirt'?'tee_w':s==='pants'?'jn_k':'none';
+ if(P.fits)P.fits.forEach(F=>{for(const s of['shirt','pants','hat'])if(F[s]===D.id)F[s]=s==='shirt'?'tee_w':s==='pants'?'jn_k':'none'});cbReg();applyFit();save();note('Deleted '+D.n,'#ff8f99');cbHub('studio')}
+/* ----- story scene: Ms. Dottie's shop ----- */
+const _v61sc=scene;scene=function(bg,t){if(bg!=='atelier')return _v61sc.apply(this,arguments);const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ R('#3a2a3a',0,0,480,270);for(let i=0;i<480;i+=24)R(i%48?'#42303f':'#3e2c3c',i,0,24,170);R('#5a4030',0,170,480,100);for(let i=0;i<480;i+=40)R('#4e3828',i,170,2,100);
+ R('#888',30,40,200,4);const sh=['#f4f4f2','#141416','#c0202a','#2a5ad0','#f2c81e','#ff7ad9','#2f9a4a','#8a3ab8'];for(let i=0;i<8;i++){const x=38+i*24,c=sh[(i+((t*.2)|0))%8];R('#bbb',x+8,44,2,6);R(c,x,50,20,28);R(c,x-4,50,6,12);R(c,x+18,50,6,12)}
+ R('#6a4a2a',250,120,200,12);R('#4a3420',258,132,8,40);R('#4a3420',432,132,8,40);R('#ddd',300,96,60,24);R('#aaa',340,84,14,14);R('#222',300,116,60,4);R('#c0202a',372,112,40,8);
+ for(let i=0;i<3;i++){R('#e8dcc0',258+i*9,30,6,60);R('#222',258+i*9,26,6,6)}R('#ff7ad9',0,0,480,3);
+ g.font=FONT;g.fillStyle='#ffd23f';g.fillText(cbB()&&cbB().name?cbB().name.toUpperCase():'GARMENT DISTRICT',300,20)};
+/* ----- phone/computer app ----- */
+TABS.splice(TABS.indexOf('CLOSET')+1,0,'BRAND');APPI.BRAND=['🧵','#c0306a'];
+const _v61ph=phone;phone=function(tab){if(tab==='BRAND')return cbHub();return _v61ph.apply(this,arguments)};
+window.__cb={cbHub,cbNew,cbSell,cbReg,CBM,get CBE(){return CBE},cbStamp,cbSave,cbCheck,cbQual};
 })().catch(e=>{console.error(e);document.body.insertAdjacentHTML('beforeend','<pre style="color:#f66;position:fixed;top:0;left:0;z-index:99">'+e.stack+'</pre>')});
 </script></body></html>
